@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forbidden</title>
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body data-page="forbidden">
+<header class="hero compact">
+    <div>
+        <p class="eyebrow">Access</p>
+        <h1>Forbidden</h1>
+        <p class="lede">You are authenticated, but this screen is not available for your current permissions.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content">
+    <section class="card">
+        <p>Backend authorization remains authoritative. This page is only the frontend fallback.</p>
+    </section>
+</main>
+
+<script type="module">
+    import { initializeShell } from "/js/app-shell.js";
+    await initializeShell();
+</script>
+</body>
+</html>

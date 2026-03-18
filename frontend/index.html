@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vampire Database</title>
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body data-page="home">
+<header class="hero">
+    <div>
+        <p class="eyebrow">Scaffold</p>
+        <h1>Vampire Database</h1>
+        <p class="lede">Static frontend, Quarkus API, PostgreSQL, Flyway, jOOQ, and starter auth plumbing.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content">
+    <section class="card">
+        <h2>Status</h2>
+        <p>This page is public. Use the menu to sign in and test protected navigation.</p>
+        <pre id="health-output">Loading health...</pre>
+    </section>
+    <section class="card">
+        <h2>Current user</h2>
+        <pre id="me-output">Not loaded</pre>
+    </section>
+</main>
+
+<script type="module">
+    import { apiGet } from "/js/api.js";
+    import { initializeShell } from "/js/app-shell.js";
+    import { loadCurrentUser } from "/js/me.js";
+
+    await initializeShell();
+
+    const healthOutput = document.getElementById("health-output");
+    const meOutput = document.getElementById("me-output");
+
+    try {
+        const health = await apiGet("/api/health", { auth: false });
+        healthOutput.textContent = JSON.stringify(health, null, 2);
+    } catch (error) {
+        healthOutput.textContent = error.message;
+    }
+
+    const user = await loadCurrentUser();
+    meOutput.textContent = user ? JSON.stringify(user, null, 2) : "Anonymous";
+</script>
+</body>
+</html>

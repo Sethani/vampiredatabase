@@ -1,0 +1,6 @@
+target
+.git
+.idea
+.quarkus
+node_modules
+.env

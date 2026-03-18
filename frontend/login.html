@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body data-page="login">
+<header class="hero compact">
+    <div>
+        <p class="eyebrow">Auth</p>
+        <h1>Login</h1>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content">
+    <section class="card narrow">
+        <form id="login-form">
+            <label>
+                Username
+                <input type="text" name="username" autocomplete="username" required>
+            </label>
+            <label>
+                Password
+                <input type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <button type="submit">Sign in</button>
+        </form>
+        <pre id="login-output">Awaiting credentials</pre>
+    </section>
+</main>
+
+<script type="module">
+    import { initializeShell } from "/js/app-shell.js";
+    import { login } from "/js/auth.js";
+
+    await initializeShell();
+
+    const form = document.getElementById("login-form");
+    const output = document.getElementById("login-output");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const formData = new FormData(form);
+        const credentials = {
+            username: String(formData.get("username") || ""),
+            password: String(formData.get("password") || "")
+        };
+
+        try {
+            const response = await login(credentials);
+            output.textContent = JSON.stringify(response, null, 2);
+            window.location.href = "/protected.html";
+        } catch (error) {
+            output.textContent = error.message;
+        }
+    });
+</script>
+</body>
+</html>

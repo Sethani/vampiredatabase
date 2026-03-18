@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protected</title>
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body data-page="protected" data-required-permission="app:read">
+<header class="hero compact">
+    <div>
+        <p class="eyebrow">Protected</p>
+        <h1>Protected Placeholder</h1>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content">
+    <section class="card">
+        <p>This is a placeholder for a permission-guarded page.</p>
+        <pre id="user-output">Loading user...</pre>
+    </section>
+</main>
+
+<script type="module">
+    import { initializeShell } from "/js/app-shell.js";
+    import { guardPage } from "/js/page-guard.js";
+    import { loadCurrentUser } from "/js/me.js";
+
+    await initializeShell();
+    await guardPage();
+
+    const user = await loadCurrentUser();
+    document.getElementById("user-output").textContent = JSON.stringify(user, null, 2);
+</script>
+</body>
+</html>
