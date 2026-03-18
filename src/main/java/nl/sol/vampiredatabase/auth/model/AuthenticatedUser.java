@@ -9,6 +9,4 @@ public record AuthenticatedUser(
     String displayName,
     int clearanceLevel,
     Set<String> roles,
-    Set<String> permissions
-) {
-}
+    Set<String> permissions) {}

@@ -11,18 +11,18 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @ApplicationScoped
 public class MeResource implements MeApi {
 
-    private final AuthService authService;
-    private final JsonWebToken jsonWebToken;
+  private final AuthService authService;
+  private final JsonWebToken jsonWebToken;
 
-    public MeResource(AuthService authService, JsonWebToken jsonWebToken) {
-        this.authService = authService;
-        this.jsonWebToken = jsonWebToken;
-    }
+  public MeResource(AuthService authService, JsonWebToken jsonWebToken) {
+    this.authService = authService;
+    this.jsonWebToken = jsonWebToken;
+  }
 
-    @Authenticated
-    @Tag(name = "Me")
-    @Override
-    public Response getCurrentUser() {
-        return Response.ok(authService.currentUser(jsonWebToken)).build();
-    }
+  @Authenticated
+  @Tag(name = "Me")
+  @Override
+  public Response getCurrentUser() {
+    return Response.ok(authService.currentUser(jsonWebToken)).build();
+  }
 }

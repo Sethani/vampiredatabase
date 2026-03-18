@@ -5,10 +5,12 @@ COPY .mvn .mvn
 COPY mvnw mvnw
 COPY mvnw.cmd mvnw.cmd
 COPY pom.xml pom.xml
+COPY generated-sources generated-sources
 COPY openapi openapi
+COPY scripts scripts
 COPY src src
 
-RUN ./mvnw -B -DskipTests package
+RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app

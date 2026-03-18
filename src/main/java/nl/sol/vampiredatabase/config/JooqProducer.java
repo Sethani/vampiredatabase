@@ -10,9 +10,9 @@ import org.jooq.impl.DSL;
 @ApplicationScoped
 public class JooqProducer {
 
-    @Produces
-    @ApplicationScoped
-    DSLContext dslContext(DataSource dataSource) {
-        return DSL.using(dataSource, SQLDialect.POSTGRES);
-    }
+  @Produces
+  @ApplicationScoped
+  DSLContext dslContext(DataSource dataSource) {
+    return DSL.using(dataSource, SQLDialect.POSTGRES);
+  }
 }

@@ -8,6 +8,4 @@ public record UserAccount(
     String displayName,
     String passwordHash,
     int clearanceLevel,
-    boolean active
-) {
-}
+    boolean active) {}

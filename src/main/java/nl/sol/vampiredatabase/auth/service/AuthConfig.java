@@ -6,17 +6,17 @@ import java.time.Duration;
 @ConfigMapping(prefix = "app.auth")
 public interface AuthConfig {
 
-    Duration accessTokenTtl();
+  Duration accessTokenTtl();
 
-    Duration refreshTokenTtl();
+  Duration refreshTokenTtl();
 
-    String refreshCookieName();
+  String refreshCookieName();
 
-    boolean refreshCookieSecure();
+  boolean refreshCookieSecure();
 
-    String refreshCookiePath();
+  String refreshCookiePath();
 
-    String issuer();
+  String issuer();
 
-    String adminRole();
+  String adminRole();
 }

@@ -13,12 +13,14 @@
         <bcrypt.version>0.10.2</bcrypt.version>
         <build-helper-maven-plugin.version>3.6.1</build-helper-maven-plugin.version>
         <compiler-plugin.version>3.14.1</compiler-plugin.version>
+        <exec-maven-plugin.version>3.6.1</exec-maven-plugin.version>
         <jooq.version>3.19.18</jooq.version>
         <maven.compiler.release>25</maven.compiler.release>
         <maven.resources.plugin.version>3.3.1</maven.resources.plugin.version>
         <openapi-generator.version>7.14.0</openapi-generator.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <spotless-maven-plugin.version>2.44.5</spotless-maven-plugin.version>
         <jooq.generated.directory>${project.basedir}/generated-sources/jooq</jooq.generated.directory>
         <openapi.generated.directory>${project.basedir}/generated-sources/openapi</openapi.generated.directory>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
@@ -179,6 +181,56 @@
                                 </resource>
                             </resources>
                         </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec-maven-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>generate-dev-jwt-keys</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/scripts/GenerateDevJwtKeys.java</argument>
+                                <argument>${project.build.directory}/dev-keys</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>${spotless-maven-plugin.version}</version>
+                <configuration>
+                    <java>
+                        <includes>
+                            <include>src/main/java/**/*.java</include>
+                            <include>src/test/java/**/*.java</include>
+                            <include>scripts/**/*.java</include>
+                        </includes>
+                        <googleJavaFormat>
+                            <version>1.28.0</version>
+                        </googleJavaFormat>
+                        <removeUnusedImports />
+                        <trimTrailingWhitespace />
+                        <endWithNewline />
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>check-java-format</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
                     </execution>
                 </executions>
             </plugin>

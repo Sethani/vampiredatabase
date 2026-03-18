@@ -10,23 +10,23 @@ import nl.sol.vampiredatabase.generated.model.ErrorResponse;
 @Provider
 public class ApiExceptionMapper implements ExceptionMapper<Throwable> {
 
-    @Override
-    public Response toResponse(Throwable exception) {
-        if (exception instanceof WebApplicationException webApplicationException) {
-            Object entity = webApplicationException.getResponse().getEntity();
-            if (entity != null) {
-                return webApplicationException.getResponse();
-            }
+  @Override
+  public Response toResponse(Throwable exception) {
+    if (exception instanceof WebApplicationException webApplicationException) {
+      Object entity = webApplicationException.getResponse().getEntity();
+      if (entity != null) {
+        return webApplicationException.getResponse();
+      }
 
-            return Response.status(webApplicationException.getResponse().getStatus())
-                .type(MediaType.APPLICATION_JSON)
-                .entity(new ErrorResponse().message(webApplicationException.getMessage()))
-                .build();
-        }
-
-        return Response.serverError()
-            .type(MediaType.APPLICATION_JSON)
-            .entity(new ErrorResponse().message("Unexpected server error"))
-            .build();
+      return Response.status(webApplicationException.getResponse().getStatus())
+          .type(MediaType.APPLICATION_JSON)
+          .entity(new ErrorResponse().message(webApplicationException.getMessage()))
+          .build();
     }
+
+    return Response.serverError()
+        .type(MediaType.APPLICATION_JSON)
+        .entity(new ErrorResponse().message("Unexpected server error"))
+        .build();
+  }
 }

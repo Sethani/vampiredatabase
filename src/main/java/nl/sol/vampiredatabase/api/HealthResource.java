@@ -11,15 +11,15 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @PermitAll
 public class HealthResource implements HealthApi {
 
-    private final ApiModelMapper apiModelMapper;
+  private final ApiModelMapper apiModelMapper;
 
-    public HealthResource(ApiModelMapper apiModelMapper) {
-        this.apiModelMapper = apiModelMapper;
-    }
+  public HealthResource(ApiModelMapper apiModelMapper) {
+    this.apiModelMapper = apiModelMapper;
+  }
 
-    @Tag(name = "Health")
-    @Override
-    public Response getHealth() {
-        return Response.ok(apiModelMapper.toHealthResponse("UP", "api")).build();
-    }
+  @Tag(name = "Health")
+  @Override
+  public Response getHealth() {
+    return Response.ok(apiModelMapper.toHealthResponse("UP", "api")).build();
+  }
 }

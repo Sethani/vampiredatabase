@@ -107,6 +107,24 @@ OpenAPI Generator runs during the Maven build and generates:
 
 The handwritten implementations now live under `src/main/java/nl/sol/vampiredatabase/api`, and the mapping layer lives under `src/main/java/nl/sol/vampiredatabase/api/mapper`.
 
+## Java Formatting
+
+Handwritten Java is formatted with Spotless using Google Java Format.
+
+Format sources locally:
+
+```bash
+./mvnw spotless:apply
+```
+
+Check formatting explicitly:
+
+```bash
+./mvnw spotless:check
+```
+
+Formatting is also verified automatically during `verify`, so `./mvnw verify` and builds that reach the verify phase will fail if handwritten Java is not formatted.
+
 ## Testing
 
 ```bash

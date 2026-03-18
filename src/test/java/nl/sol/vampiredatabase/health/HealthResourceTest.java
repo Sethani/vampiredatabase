@@ -12,13 +12,14 @@ import org.junit.jupiter.api.Test;
 @QuarkusTestResource(PostgresTestResource.class)
 class HealthResourceTest {
 
-    @Test
-    void healthEndpointReturnsUp() {
-        given()
-            .when().get("/api/health")
-            .then()
-            .statusCode(200)
-            .body("status", equalTo("UP"))
-            .body("service", equalTo("api"));
-    }
+  @Test
+  void healthEndpointReturnsUp() {
+    given()
+        .when()
+        .get("/api/health")
+        .then()
+        .statusCode(200)
+        .body("status", equalTo("UP"))
+        .body("service", equalTo("api"));
+  }
 }

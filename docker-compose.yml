@@ -21,6 +21,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/vampiredatabase
       DB_USERNAME: vampire
       DB_PASSWORD: vampire
+      QUARKUS_FLYWAY_BASELINE_ON_MIGRATE: "true"
       REFRESH_COOKIE_SECURE: "false"
 
   db:
