@@ -1,0 +1,402 @@
+Project vampiredatabase {
+  database_type: "PostgreSQL"
+  Note: "Derived from src/main/resources/db/migration/schema migrations"
+}
+
+Table users {
+  id uuid [pk]
+  username text [not null, unique]
+  display_name text
+  password_hash text [not null, note: "hashed"]
+  email text
+  person_entity_id uuid
+  language_id char(2) [not null, default: "'EN'"]
+  escape_website text [not null, default: "'www.domain-utrecht.nl'"]
+  active boolean [not null, default: true]
+  created_at timestamptz [not null, default: "now()"]
+  updated_at timestamptz [not null, default: "now()"]
+}
+
+Table refresh_tokens {
+  id uuid [pk]
+  user_id uuid [not null]
+  token_hash text [not null, unique]
+  issued_at timestamptz [not null, default: "now()"]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  replaced_by_token_id uuid
+  last_used_at timestamptz
+  user_agent text
+  ip_address text
+
+  indexes {
+    user_id [name: "idx_refresh_tokens_user_id"]
+    expires_at [name: "idx_refresh_tokens_expires_at"]
+  }
+}
+
+Table index_data_security {
+  id uuid [pk]
+  name text [not null, unique]
+}
+
+Table index_user_permission {
+  id uuid [pk]
+  name text [not null, unique]
+}
+
+Table index_language {
+  id char(2) [pk]
+  name text [not null, unique]
+}
+
+Table index_info {
+  id uuid [pk]
+  name text [not null, unique]
+  index_data_security_id uuid
+  view_order integer [not null, increment]
+}
+
+Table index_category {
+  id uuid [pk]
+  name text [not null, unique]
+  index_data_security_id uuid
+  view_order integer [not null, increment]
+}
+
+Table index_tag {
+  id uuid [pk]
+  name text [not null]
+  related_index_tag_id uuid
+  related_category_id uuid
+  parent_tag_id uuid
+  category_id uuid [not null]
+  index_data_security_id uuid
+  rank_points smallint [not null, default: 0]
+  view_order integer [not null, increment]
+}
+
+Table index_boon {
+  id uuid [pk]
+  name text [not null, unique]
+  size smallint [not null]
+}
+
+Table index_event {
+  id uuid [pk]
+  name text [not null, unique]
+  default_address text
+  default_domain_id uuid
+  default_host_title_id uuid
+  xp smallint [not null, default: 0]
+}
+
+Table history_group {
+  id uuid [pk]
+  occurred_at timestamptz [not null]
+  actor_user_id uuid
+
+  indexes {
+    occurred_at [name: "idx_history_group_occurred_at"]
+  }
+}
+
+Table rollback_group {
+  id uuid [pk]
+  history_group_id uuid [not null]
+
+  indexes {
+    history_group_id [name: "idx_rollback_group_history_group_id"]
+  }
+}
+
+Table rollback_group_target {
+  rollback_group_id uuid [not null]
+  target_type text [not null]
+  target_entity_id uuid [not null]
+
+  indexes {
+    (rollback_group_id, target_type, target_entity_id) [pk]
+    (target_type, target_entity_id) [name: "idx_rollback_group_target_target_lookup"]
+  }
+}
+
+Table change_set {
+  id uuid [pk]
+  rollback_group_id uuid [not null]
+  owner_type text [not null]
+  owner_entity_id uuid [not null]
+
+  indexes {
+    rollback_group_id [name: "idx_change_set_rollback_group_id"]
+    (owner_type, owner_entity_id) [name: "idx_change_set_owner_lookup"]
+  }
+}
+
+Table metadata {
+  id uuid [pk]
+  item_type text [not null]
+  item_id uuid [not null]
+  seen_from timestamptz [not null, default: "now()"]
+  seen_until timestamptz [not null, default: "'9999-12-31 00:00:00+00'"]
+  created_by uuid
+  deleted_by uuid
+  created_change_set_id uuid
+  deleted_change_set_id uuid
+
+  indexes {
+    (item_type, item_id, seen_until) [name: "idx_metadata_item_lookup"]
+    created_change_set_id [name: "idx_metadata_created_change_set_id"]
+    deleted_change_set_id [name: "idx_metadata_deleted_change_set_id"]
+  }
+}
+
+Table person {
+  id uuid [pk]
+  entity_id uuid [not null]
+  index_data_security_id uuid
+  privacy_ind boolean [not null, default: false]
+  current_ind boolean [not null, default: true]
+
+  indexes {
+    entity_id [name: "idx_person_entity_id"]
+    entity_id [name: "uq_person_entity_current", unique, note: "Partial unique where current_ind"]
+  }
+}
+
+Table user_data_security {
+  id uuid [pk]
+  user_id uuid [not null]
+  index_data_security_id uuid [not null]
+
+  indexes {
+    (user_id, index_data_security_id) [unique]
+  }
+}
+
+Table user_permission {
+  id uuid [pk]
+  user_id uuid [not null]
+  index_user_permission_id uuid [not null]
+
+  indexes {
+    (user_id, index_user_permission_id) [unique]
+  }
+}
+
+Table info {
+  id uuid [pk]
+  entity_id uuid [not null]
+  index_id uuid [not null]
+  value text
+  person_id uuid
+  person_entity_id uuid [not null]
+  index_data_security_id uuid
+  privacy_ind boolean [not null, default: false]
+  current_ind boolean [not null, default: true]
+
+  indexes {
+    entity_id [name: "idx_info_entity_id"]
+    person_entity_id [name: "idx_info_person_entity_id"]
+    entity_id [name: "uq_info_entity_current", unique, note: "Partial unique where current_ind"]
+  }
+}
+
+Table tag {
+  id uuid [pk]
+  entity_id uuid [not null]
+  index_id uuid [not null]
+  person_id uuid
+  person_entity_id uuid [not null]
+  related_tag_id uuid
+  related_tag_entity_id uuid
+  related_index_tag_id uuid
+  index_data_security_id uuid
+  privacy_ind boolean [not null, default: false]
+  current_ind boolean [not null, default: true]
+
+  indexes {
+    entity_id [name: "idx_tag_entity_id"]
+    person_entity_id [name: "idx_tag_person_entity_id"]
+    related_tag_entity_id [name: "idx_tag_related_tag_entity_id"]
+    entity_id [name: "uq_tag_entity_current", unique, note: "Partial unique where current_ind"]
+  }
+}
+
+Table boon {
+  id uuid [pk]
+  debtor_id uuid
+  creditor_id uuid
+  debtor_entity_id uuid [not null]
+  creditor_entity_id uuid [not null]
+  index_id uuid [not null]
+  granted_at timestamptz [not null]
+  fulfilled_at timestamptz
+  created_by uuid [not null]
+  index_data_security_id uuid
+  privacy_ind boolean [not null, default: false]
+}
+
+Table event {
+  id uuid [pk]
+  entity_id uuid [not null]
+  name text [not null]
+  address text
+  event_date date
+  start_time timestamptz
+  end_time timestamptz
+  domain_id uuid
+  host_id uuid
+  host_entity_id uuid
+  description text
+  url_en text
+  url_de text
+  url_nl text
+  index_data_security_id uuid
+  privacy_ind boolean [not null, default: false]
+  current_ind boolean [not null, default: true]
+
+  indexes {
+    entity_id [name: "idx_event_entity_id"]
+    entity_id [name: "uq_event_entity_current", unique, note: "Partial unique where current_ind"]
+  }
+}
+
+Table event_participant {
+  id uuid [pk]
+  entity_id uuid [not null]
+  event_id uuid
+  participant_id uuid
+  event_entity_id uuid [not null]
+  participant_entity_id uuid [not null]
+  status text [not null, default: "'maybe'"]
+  current_ind boolean [not null, default: true]
+
+  indexes {
+    entity_id [name: "idx_event_participant_entity_id"]
+    event_entity_id [name: "idx_event_participant_event_entity_id"]
+    participant_entity_id [name: "idx_event_participant_participant_entity_id"]
+    entity_id [name: "uq_event_participant_entity_current", unique, note: "Partial unique where current_ind"]
+  }
+}
+
+Table note {
+  id uuid [pk]
+  entity_id uuid [not null]
+  item_type text [not null]
+  item_id uuid [not null]
+  value text [not null]
+  index_data_security_id uuid
+  privacy_ind boolean [not null, default: false]
+  current_ind boolean [not null, default: true]
+
+  indexes {
+    entity_id [name: "idx_note_entity_id"]
+    entity_id [name: "uq_note_entity_current", unique, note: "Partial unique where current_ind"]
+    (item_type, item_id) [name: "idx_note_target"]
+  }
+}
+
+Table translation {
+  id uuid [pk]
+  index_type text [not null]
+  index_id uuid [not null]
+  language_id char(2) [not null]
+  value text [not null]
+  description text
+
+  Note: "Polymorphic translation target via (index_type, index_id)"
+}
+
+Table translations_info {
+  text_id uuid [pk]
+  index_id uuid [not null]
+  language_id char(2) [not null]
+  input text [not null]
+
+  indexes {
+    (index_id, language_id) [unique]
+  }
+}
+
+Table translations_tags {
+  text_id uuid [pk]
+  index_id uuid [not null]
+  language_id char(2) [not null]
+  input text [not null]
+
+  indexes {
+    (index_id, language_id) [unique]
+  }
+}
+
+Table translations_category {
+  text_id uuid [pk]
+  index_id uuid [not null]
+  language_id char(2) [not null]
+  input text [not null]
+
+  indexes {
+    (index_id, language_id) [unique]
+  }
+}
+
+Ref: refresh_tokens.user_id > users.id [delete: cascade]
+Ref: refresh_tokens.replaced_by_token_id > refresh_tokens.id
+
+Ref: index_info.index_data_security_id > index_data_security.id
+Ref: index_category.index_data_security_id > index_data_security.id
+Ref: index_tag.related_index_tag_id > index_tag.id
+Ref: index_tag.related_category_id > index_category.id
+Ref: index_tag.parent_tag_id > index_tag.id
+Ref: index_tag.category_id > index_category.id
+Ref: index_tag.index_data_security_id > index_data_security.id
+Ref: index_event.default_domain_id > index_tag.id
+Ref: index_event.default_host_title_id > index_tag.id
+
+Ref: users.person_entity_id > person.entity_id
+Ref: users.language_id > index_language.id
+Ref: history_group.actor_user_id > users.id [delete: set null]
+Ref: rollback_group.history_group_id > history_group.id [delete: cascade]
+Ref: rollback_group_target.rollback_group_id > rollback_group.id [delete: cascade]
+Ref: change_set.rollback_group_id > rollback_group.id [delete: cascade]
+Ref: metadata.created_by > users.id
+Ref: metadata.deleted_by > users.id
+Ref: metadata.created_change_set_id > change_set.id
+Ref: metadata.deleted_change_set_id > change_set.id
+
+Ref: person.index_data_security_id > index_data_security.id
+Ref: user_data_security.user_id > users.id [delete: cascade]
+Ref: user_data_security.index_data_security_id > index_data_security.id [delete: cascade]
+Ref: user_permission.user_id > users.id [delete: cascade]
+Ref: user_permission.index_user_permission_id > index_user_permission.id [delete: cascade]
+
+Ref: info.index_id > index_info.id
+Ref: info.person_id > person.id
+Ref: info.person_entity_id > person.entity_id
+Ref: info.index_data_security_id > index_data_security.id
+
+Ref: tag.index_id > index_tag.id
+Ref: tag.person_id > person.id
+Ref: tag.related_tag_id > tag.id
+Ref: tag.person_entity_id > person.entity_id
+Ref: tag.related_tag_entity_id > tag.entity_id
+Ref: tag.related_index_tag_id > index_tag.id
+Ref: tag.index_data_security_id > index_data_security.id
+
+Ref: boon.index_id > index_boon.id
+Ref: boon.created_by > users.id
+Ref: boon.index_data_security_id > index_data_security.id
+
+Ref: event.domain_id > index_tag.id
+Ref: event.index_data_security_id > index_data_security.id
+
+Ref: note.index_data_security_id > index_data_security.id
+
+Ref: translation.language_id > index_language.id
+Ref: translations_info.index_id > index_info.id [delete: cascade]
+Ref: translations_info.language_id > index_language.id
+Ref: translations_tags.index_id > index_tag.id [delete: cascade]
+Ref: translations_tags.language_id > index_language.id
+Ref: translations_category.index_id > index_category.id [delete: cascade]
+Ref: translations_category.language_id > index_language.id

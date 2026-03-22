@@ -1,0 +1,203 @@
+package nl.sol.vampiredatabase.generated.model;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import nl.sol.vampiredatabase.generated.model.Info;
+import nl.sol.vampiredatabase.generated.model.Tag;
+import jakarta.validation.constraints.*;
+import jakarta.validation.Valid;
+
+import java.util.Objects;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.fasterxml.jackson.annotation.JsonTypeName;
+
+/**
+ * Recursive read model for a person aggregate. Tags may contain either person references or nested person objects depending on the requested recursion depth. 
+ **/
+
+@org.eclipse.microprofile.openapi.annotations.media.Schema(description="Recursive read model for a person aggregate. Tags may contain either person references or nested person objects depending on the requested recursion depth. ")
+@JsonTypeName("Person")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+public class Person   {
+  private UUID id;
+  private Integer level;
+  private @Valid List<@Valid Info> infos = new ArrayList<>();
+  private @Valid List<@Valid Tag> tags = new ArrayList<>();
+
+  public Person() {
+  }
+
+  @JsonCreator
+  public Person(
+    @JsonProperty(required = true, value = "id") UUID id,
+    @JsonProperty(required = true, value = "level") Integer level,
+    @JsonProperty(required = true, value = "infos") List<@Valid Info> infos,
+    @JsonProperty(required = true, value = "tags") List<@Valid Tag> tags
+  ) {
+    this.id = id;
+    this.level = level;
+    this.infos = infos;
+    this.tags = tags;
+  }
+
+  /**
+   **/
+  public Person id(UUID id) {
+    this.id = id;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "id")
+  @NotNull public UUID getId() {
+    return id;
+  }
+
+  @JsonProperty(required = true, value = "id")
+  public void setId(UUID id) {
+    this.id = id;
+  }
+
+  /**
+   * minimum: 0
+   **/
+  public Person level(Integer level) {
+    this.level = level;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "level")
+  @NotNull  @Min(0)public Integer getLevel() {
+    return level;
+  }
+
+  @JsonProperty(required = true, value = "level")
+  public void setLevel(Integer level) {
+    this.level = level;
+  }
+
+  /**
+   **/
+  public Person infos(List<@Valid Info> infos) {
+    this.infos = infos;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "infos")
+  @NotNull @Valid public List<@Valid Info> getInfos() {
+    return infos;
+  }
+
+  @JsonProperty(required = true, value = "infos")
+  public void setInfos(List<@Valid Info> infos) {
+    this.infos = infos;
+  }
+
+  public Person addInfosItem(Info infosItem) {
+    if (this.infos == null) {
+      this.infos = new ArrayList<>();
+    }
+
+    this.infos.add(infosItem);
+    return this;
+  }
+
+  public Person removeInfosItem(Info infosItem) {
+    if (infosItem != null && this.infos != null) {
+      this.infos.remove(infosItem);
+    }
+
+    return this;
+  }
+  /**
+   **/
+  public Person tags(List<@Valid Tag> tags) {
+    this.tags = tags;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "tags")
+  @NotNull @Valid public List<@Valid Tag> getTags() {
+    return tags;
+  }
+
+  @JsonProperty(required = true, value = "tags")
+  public void setTags(List<@Valid Tag> tags) {
+    this.tags = tags;
+  }
+
+  public Person addTagsItem(Tag tagsItem) {
+    if (this.tags == null) {
+      this.tags = new ArrayList<>();
+    }
+
+    this.tags.add(tagsItem);
+    return this;
+  }
+
+  public Person removeTagsItem(Tag tagsItem) {
+    if (tagsItem != null && this.tags != null) {
+      this.tags.remove(tagsItem);
+    }
+
+    return this;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    Person person = (Person) o;
+    return Objects.equals(this.id, person.id) &&
+        Objects.equals(this.level, person.level) &&
+        Objects.equals(this.infos, person.infos) &&
+        Objects.equals(this.tags, person.tags);
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(id, level, infos, tags);
+  }
+
+  @Override
+  public String toString() {
+    StringBuilder sb = new StringBuilder();
+    sb.append("class Person {\n");
+    
+    sb.append("    id: ").append(toIndentedString(id)).append("\n");
+    sb.append("    level: ").append(toIndentedString(level)).append("\n");
+    sb.append("    infos: ").append(toIndentedString(infos)).append("\n");
+    sb.append("    tags: ").append(toIndentedString(tags)).append("\n");
+    sb.append("}");
+    return sb.toString();
+  }
+
+  /**
+   * Convert the given object to string with each line indented by 4 spaces
+   * (except the first line).
+   */
+  private String toIndentedString(Object o) {
+    if (o == null) {
+      return "null";
+    }
+    return o.toString().replace("\n", "\n    ");
+  }
+
+
+}
+
