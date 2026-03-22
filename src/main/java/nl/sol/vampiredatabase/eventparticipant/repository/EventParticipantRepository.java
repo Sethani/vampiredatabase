@@ -1,0 +1,105 @@
+package nl.sol.vampiredatabase.eventparticipant.repository;
+
+import static nl.sol.vampiredatabase.jooq.Tables.EVENT_PARTICIPANT;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import java.util.UUID;
+import nl.sol.vampiredatabase.common.metadata.VersionedMetadataQuery;
+import nl.sol.vampiredatabase.common.versioning.AbstractRelationshipVersionedTableRepository;
+import nl.sol.vampiredatabase.common.versioning.VersionedInsertSpec;
+import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantVersion;
+import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantWriteRequest;
+import org.jooq.Field;
+import org.jooq.Record;
+
+@ApplicationScoped
+public class EventParticipantRepository
+    extends AbstractRelationshipVersionedTableRepository<
+        EventParticipantVersion, EventParticipantWriteRequest> {
+
+  private static final Field<UUID> ENTITY_ID_FIELD = uuidField("event_participant", "entity_id");
+  private static final Field<UUID> EVENT_ENTITY_ID_FIELD =
+      uuidField("event_participant", "event_entity_id");
+  private static final Field<UUID> PARTICIPANT_ENTITY_ID_FIELD =
+      uuidField("event_participant", "participant_entity_id");
+  private static final Field<Boolean> CURRENT_IND_FIELD =
+      booleanField("event_participant", "current_ind");
+
+  public EventParticipantRepository(VersionedMetadataQuery versionedMetadataQuery) {
+    super(
+        versionedMetadataQuery,
+        "event_participant",
+        EVENT_PARTICIPANT,
+        EVENT_PARTICIPANT.ID,
+        ENTITY_ID_FIELD,
+        CURRENT_IND_FIELD,
+        null);
+  }
+
+  public java.util.List<EventParticipantVersion> findCurrentByEventId(
+      org.jooq.DSLContext dsl, UUID eventEntityId, UUID callerUserId) {
+    return findCurrentByRelation(dsl, EVENT_ENTITY_ID_FIELD, eventEntityId, callerUserId);
+  }
+
+  public java.util.List<EventParticipantVersion> findByEventIdAt(
+      org.jooq.DSLContext dsl, UUID eventEntityId, java.time.OffsetDateTime timestamp, UUID callerUserId) {
+    return findByRelationAt(dsl, EVENT_ENTITY_ID_FIELD, eventEntityId, timestamp, callerUserId);
+  }
+
+  public java.util.List<EventParticipantVersion> findAllByEventId(
+      org.jooq.DSLContext dsl, UUID eventEntityId, UUID callerUserId) {
+    return findAllByRelation(dsl, EVENT_ENTITY_ID_FIELD, eventEntityId, callerUserId);
+  }
+
+  @Override
+  protected Field<?>[] selectFields() {
+    return versionedSelectFields(
+        EVENT_PARTICIPANT.ID,
+        ENTITY_ID_FIELD,
+        EVENT_ENTITY_ID_FIELD,
+        PARTICIPANT_ENTITY_ID_FIELD,
+        EVENT_PARTICIPANT.STATUS,
+        CURRENT_IND_FIELD);
+  }
+
+  @Override
+  protected EventParticipantVersion mapRecord(Record record) {
+    var lastEdit = lastEdit(record);
+    return new EventParticipantVersion(
+        record.get(EVENT_PARTICIPANT.ID),
+        record.get(ENTITY_ID_FIELD),
+        lastEdit,
+        nextEdit(record),
+        isFirst(record),
+        record.get(EVENT_ENTITY_ID_FIELD),
+        record.get(PARTICIPANT_ENTITY_ID_FIELD),
+        record.get(EVENT_PARTICIPANT.STATUS),
+        Boolean.TRUE.equals(record.get(CURRENT_IND_FIELD)));
+  }
+
+  protected VersionedInsertSpec insertSpec(
+      org.jooq.DSLContext dsl, UUID versionId, UUID entityId, EventParticipantWriteRequest request) {
+    return new VersionedInsertSpec(
+        EVENT_PARTICIPANT,
+        new Field<?>[] {
+          EVENT_PARTICIPANT.ID,
+          uuidField("entity_id"),
+          uuidField("event_entity_id"),
+          uuidField("participant_entity_id"),
+          EVENT_PARTICIPANT.EVENT_ID,
+          EVENT_PARTICIPANT.PARTICIPANT_ID,
+          EVENT_PARTICIPANT.STATUS,
+          booleanField("current_ind")
+        },
+        new Object[] {
+          versionId,
+          entityId,
+          request.eventEntityId(),
+          request.participantEntityId(),
+          null,
+          null,
+          request.status(),
+          true
+        });
+  }
+}

@@ -7,5 +7,4 @@ public record UserAccount(
     String username,
     String displayName,
     String passwordHash,
-    int clearanceLevel,
     boolean active) {}

@@ -320,13 +320,15 @@
                         <database>
                             <name>org.jooq.meta.postgres.PostgresDatabase</name>
                             <inputSchema>public</inputSchema>
-                            <includes>users|roles|permissions|user_roles|role_permissions|refresh_tokens</includes>
+                            <includes>.*</includes>
+                            <excludes>flyway_schema_history|pgp_armor_headers</excludes>
                         </database>
                         <generate>
                             <daos>false</daos>
                             <pojos>false</pojos>
                             <interfaces>false</interfaces>
                             <deprecated>false</deprecated>
+                            <routines>false</routines>
                         </generate>
                         <target>
                             <packageName>nl.sol.vampiredatabase.jooq</packageName>

@@ -17,13 +17,13 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("CurrentUserResponse")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-18T21:45:19.536326300+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class CurrentUserResponse   {
   private UUID id;
   private String username;
   private String displayName;
-  private Integer clearanceLevel;
-  private @Valid List<String> roles = new ArrayList<>();
+  private UUID personEntityId;
+  private Boolean active;
   private @Valid List<String> permissions = new ArrayList<>();
 
   public CurrentUserResponse() {
@@ -33,14 +33,12 @@ public class CurrentUserResponse   {
   public CurrentUserResponse(
     @JsonProperty(required = true, value = "id") UUID id,
     @JsonProperty(required = true, value = "username") String username,
-    @JsonProperty(required = true, value = "clearanceLevel") Integer clearanceLevel,
-    @JsonProperty(required = true, value = "roles") List<String> roles,
+    @JsonProperty(required = true, value = "active") Boolean active,
     @JsonProperty(required = true, value = "permissions") List<String> permissions
   ) {
     this.id = id;
     this.username = username;
-    this.clearanceLevel = clearanceLevel;
-    this.roles = roles;
+    this.active = active;
     this.permissions = permissions;
   }
 
@@ -103,58 +101,42 @@ public class CurrentUserResponse   {
 
   /**
    **/
-  public CurrentUserResponse clearanceLevel(Integer clearanceLevel) {
-    this.clearanceLevel = clearanceLevel;
+  public CurrentUserResponse personEntityId(UUID personEntityId) {
+    this.personEntityId = personEntityId;
     return this;
   }
 
   
-  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
-  @JsonProperty(required = true, value = "clearanceLevel")
-  @NotNull public Integer getClearanceLevel() {
-    return clearanceLevel;
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("personEntityId")
+  public UUID getPersonEntityId() {
+    return personEntityId;
   }
 
-  @JsonProperty(required = true, value = "clearanceLevel")
-  public void setClearanceLevel(Integer clearanceLevel) {
-    this.clearanceLevel = clearanceLevel;
+  @JsonProperty("personEntityId")
+  public void setPersonEntityId(UUID personEntityId) {
+    this.personEntityId = personEntityId;
   }
 
   /**
    **/
-  public CurrentUserResponse roles(List<String> roles) {
-    this.roles = roles;
+  public CurrentUserResponse active(Boolean active) {
+    this.active = active;
     return this;
   }
 
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
-  @JsonProperty(required = true, value = "roles")
-  @NotNull public List<String> getRoles() {
-    return roles;
+  @JsonProperty(required = true, value = "active")
+  @NotNull public Boolean getActive() {
+    return active;
   }
 
-  @JsonProperty(required = true, value = "roles")
-  public void setRoles(List<String> roles) {
-    this.roles = roles;
+  @JsonProperty(required = true, value = "active")
+  public void setActive(Boolean active) {
+    this.active = active;
   }
 
-  public CurrentUserResponse addRolesItem(String rolesItem) {
-    if (this.roles == null) {
-      this.roles = new ArrayList<>();
-    }
-
-    this.roles.add(rolesItem);
-    return this;
-  }
-
-  public CurrentUserResponse removeRolesItem(String rolesItem) {
-    if (rolesItem != null && this.roles != null) {
-      this.roles.remove(rolesItem);
-    }
-
-    return this;
-  }
   /**
    **/
   public CurrentUserResponse permissions(List<String> permissions) {
@@ -203,14 +185,14 @@ public class CurrentUserResponse   {
     return Objects.equals(this.id, currentUserResponse.id) &&
         Objects.equals(this.username, currentUserResponse.username) &&
         Objects.equals(this.displayName, currentUserResponse.displayName) &&
-        Objects.equals(this.clearanceLevel, currentUserResponse.clearanceLevel) &&
-        Objects.equals(this.roles, currentUserResponse.roles) &&
+        Objects.equals(this.personEntityId, currentUserResponse.personEntityId) &&
+        Objects.equals(this.active, currentUserResponse.active) &&
         Objects.equals(this.permissions, currentUserResponse.permissions);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, username, displayName, clearanceLevel, roles, permissions);
+    return Objects.hash(id, username, displayName, personEntityId, active, permissions);
   }
 
   @Override
@@ -221,8 +203,8 @@ public class CurrentUserResponse   {
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
     sb.append("    username: ").append(toIndentedString(username)).append("\n");
     sb.append("    displayName: ").append(toIndentedString(displayName)).append("\n");
-    sb.append("    clearanceLevel: ").append(toIndentedString(clearanceLevel)).append("\n");
-    sb.append("    roles: ").append(toIndentedString(roles)).append("\n");
+    sb.append("    personEntityId: ").append(toIndentedString(personEntityId)).append("\n");
+    sb.append("    active: ").append(toIndentedString(active)).append("\n");
     sb.append("    permissions: ").append(toIndentedString(permissions)).append("\n");
     sb.append("}");
     return sb.toString();

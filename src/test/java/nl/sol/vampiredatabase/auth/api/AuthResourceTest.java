@@ -34,45 +34,38 @@ class AuthResourceTest {
   @BeforeEach
   void setUp() {
     dsl.deleteFrom(table(name("refresh_tokens"))).execute();
-    dsl.deleteFrom(table(name("user_roles"))).execute();
-    dsl.deleteFrom(table(name("role_permissions"))).execute();
-    dsl.deleteFrom(table(name("permissions"))).execute();
-    dsl.deleteFrom(table(name("roles"))).execute();
+    dsl.deleteFrom(table(name("user_permission"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
+    dsl.deleteFrom(table(name("index_user_permission"))).where(field(name("name")).eq("app:read")).execute();
+    dsl.deleteFrom(table(name("index_language"))).where(field(name("id")).eq("EN")).execute();
 
     UUID userId = UUID.randomUUID();
-    UUID roleId = UUID.randomUUID();
     UUID permissionId = UUID.randomUUID();
+
+    dsl.insertInto(table(name("index_language")))
+        .columns(field(name("id")), field(name("name")))
+        .values("EN", "English")
+        .execute();
 
     dsl.insertInto(table(name("users")))
         .columns(
             field(name("id")),
             field(name("username")),
             field(name("display_name")),
+            field(name("language_id")),
             field(name("password_hash")),
-            field(name("clearance_level")),
             field(name("active")))
-        .values(userId, "alice", "Alice", passwordService.hash("secret123"), 20, true)
+        .values(userId, "alice", "Alice", "EN", passwordService.hash("secret123"), true)
         .execute();
 
-    dsl.insertInto(table(name("roles")))
-        .columns(field(name("id")), field(name("role_name")), field(name("description")))
-        .values(roleId, "USER", "Basic user")
+    dsl.insertInto(table(name("index_user_permission")))
+        .columns(field(name("id")), field(name("name")))
+        .values(permissionId, "app:read")
         .execute();
 
-    dsl.insertInto(table(name("permissions")))
-        .columns(field(name("id")), field(name("permission_name")), field(name("description")))
-        .values(permissionId, "app:read", "Read application pages")
-        .execute();
-
-    dsl.insertInto(table(name("user_roles")))
-        .columns(field(name("user_id")), field(name("role_id")))
-        .values(userId, roleId)
-        .execute();
-
-    dsl.insertInto(table(name("role_permissions")))
-        .columns(field(name("role_id")), field(name("permission_id")))
-        .values(roleId, permissionId)
+    dsl.insertInto(table(name("user_permission")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+        .values(UUID.randomUUID(), userId, permissionId)
         .execute();
   }
 
@@ -93,8 +86,7 @@ class AuthResourceTest {
             .then()
             .statusCode(200)
             .body("accessToken", not(isEmptyOrNullString()))
-            .body("user.username", equalTo("alice"))
-            .body("user.clearanceLevel", equalTo(20));
+            .body("user.username", equalTo("alice"));
 
     String refreshCookie = loginResponse.extract().cookie("vd_refresh_token");
 

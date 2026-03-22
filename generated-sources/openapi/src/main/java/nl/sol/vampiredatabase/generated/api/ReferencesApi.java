@@ -30,24 +30,43 @@ import jakarta.validation.Valid;
         scheme = "bearer", bearerFormat = "JWT"
     )
 })
-@Path("/api/references/clans")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-18T21:45:19.536326300+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@Path("/api/references")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public interface ReferencesApi {
 
     @GET
+    @Path("/categories")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
     })
-    @org.eclipse.microprofile.openapi.annotations.Operation(operationId = "getClans", summary = "Get all clans for dropdowns and other frontend controls", description = "")
+    @org.eclipse.microprofile.openapi.annotations.Operation(operationId = "getCategories", summary = "Get all visible categories for dropdowns and other frontend controls", description = "")
     @org.eclipse.microprofile.openapi.annotations.tags.Tag(name="References")
     @org.eclipse.microprofile.openapi.annotations.responses.APIResponses(value = { 
-        @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "200", description = "List of clans",  content = { 
+        @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "200", description = "List of visible categories",  content = { 
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ReferenceOption.class, type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.ARRAY ))
         }),
         @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "401", description = "Missing or invalid access token",  content = { 
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response getClans();
+    Response getCategories();
+
+    @GET
+    @Path("/info-types")
+    @Produces({ "application/json" })
+    @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
+             @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
+    })
+    @org.eclipse.microprofile.openapi.annotations.Operation(operationId = "getInfoTypes", summary = "Get all visible info types for dropdowns and other frontend controls", description = "")
+    @org.eclipse.microprofile.openapi.annotations.tags.Tag(name="References")
+    @org.eclipse.microprofile.openapi.annotations.responses.APIResponses(value = { 
+        @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "200", description = "List of visible info types",  content = { 
+               @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ReferenceOption.class, type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.ARRAY ))
+        }),
+        @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "401", description = "Missing or invalid access token",  content = { 
+               @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
+        })
+    })
+    Response getInfoTypes();
 }

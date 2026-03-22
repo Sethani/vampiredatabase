@@ -1,0 +1,254 @@
+package nl.sol.vampiredatabase.auth.service;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.BadRequestException;
+import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.UUID;
+import nl.sol.vampiredatabase.auth.model.AdminUserAccess;
+import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
+import nl.sol.vampiredatabase.auth.model.UserProfile;
+import nl.sol.vampiredatabase.auth.model.UserUpsertCommand;
+import nl.sol.vampiredatabase.auth.repository.UserRepository;
+import nl.sol.vampiredatabase.generated.model.AdminUserAccessRequest;
+import nl.sol.vampiredatabase.generated.model.UserCreateRequest;
+import nl.sol.vampiredatabase.generated.model.UserUpdateRequest;
+import nl.sol.vampiredatabase.person.repository.PersonRepository;
+import org.jooq.DSLContext;
+import org.jooq.exception.DataAccessException;
+
+@ApplicationScoped
+public class UserService {
+
+  private static final String DEFAULT_LANGUAGE_ID = "EN";
+  private static final String DEFAULT_ESCAPE_WEBSITE = "www.domain-utrecht.nl";
+
+  private final UserRepository userRepository;
+  private final PasswordService passwordService;
+  private final AuthConfig authConfig;
+  private final PersonRepository personRepository;
+  private final DSLContext dsl;
+
+  public UserService(
+      UserRepository userRepository,
+      PasswordService passwordService,
+      AuthConfig authConfig,
+      PersonRepository personRepository,
+      DSLContext dsl) {
+    this.userRepository = userRepository;
+    this.passwordService = passwordService;
+    this.authConfig = authConfig;
+    this.personRepository = personRepository;
+    this.dsl = dsl;
+  }
+
+  public UserProfile create(UserCreateRequest request) {
+    validateCreateRequest(request);
+    boolean bootstrapAdmin = userRepository.countUsers() == 0;
+    try {
+      UserProfile created =
+          userRepository.insert(
+              new UserUpsertCommand(
+                  normalizeUsername(request.getUsername()),
+                  passwordService.hash(request.getPassword().trim()),
+                  normalizeOptionalText(request.getDisplayName()),
+                  normalizeOptionalText(request.getEmail()),
+                  normalizeLanguageId(request.getLanguageId()),
+                  null,
+                  normalizeEscapeWebsite(request.getEscapeWebsite()),
+                  bootstrapAdmin));
+      if (bootstrapAdmin) {
+        userRepository.ensurePermissionExists(authConfig.adminRole());
+        userRepository.replacePermissions(created.id(), Set.of(authConfig.adminRole()));
+      }
+      return created;
+    } catch (DataAccessException exception) {
+      throw new BadRequestException("Invalid or duplicate user data");
+    }
+  }
+
+  public UserProfile getById(AuthenticatedUser actor, UUID targetUserId) {
+    requireSelfOrAdmin(actor, targetUserId);
+    return userRepository
+        .findById(targetUserId)
+        .orElseThrow(() -> new NoSuchElementException("User not found"));
+  }
+
+  public UserProfile update(AuthenticatedUser actor, UUID targetUserId, UserUpdateRequest request) {
+    requireSelfOrAdmin(actor, targetUserId);
+    validateUpdateRequest(request);
+
+    UserProfile existing =
+        userRepository
+            .findById(targetUserId)
+            .orElseThrow(() -> new NoSuchElementException("User not found"));
+    String existingPasswordHash =
+        userRepository
+            .findPasswordHashById(targetUserId)
+            .orElseThrow(() -> new NoSuchElementException("User not found"));
+
+    try {
+      UserProfile updated =
+          userRepository.update(
+              targetUserId,
+              new UserUpsertCommand(
+                  normalizeUsername(request.getUsername()),
+                  request.getPassword() == null || request.getPassword().isBlank()
+                      ? existingPasswordHash
+                      : passwordService.hash(request.getPassword().trim()),
+                  normalizeOptionalText(request.getDisplayName()),
+                  normalizeOptionalText(request.getEmail()),
+                  request.getLanguageId() == null
+                      ? existing.languageId()
+                      : normalizeLanguageId(request.getLanguageId()),
+                  existing.personEntityId(),
+                  request.getEscapeWebsite() == null
+                      ? existing.escapeWebsite()
+                      : normalizeEscapeWebsite(request.getEscapeWebsite()),
+                  existing.active()));
+      if (updated == null) {
+        throw new NoSuchElementException("User not found");
+      }
+      return updated;
+    } catch (DataAccessException exception) {
+      throw new BadRequestException("Invalid or duplicate user data");
+    }
+  }
+
+  public void delete(AuthenticatedUser actor, UUID targetUserId) {
+    requireSelfOrAdmin(actor, targetUserId);
+    if (!userRepository.delete(targetUserId)) {
+      throw new NoSuchElementException("User not found");
+    }
+  }
+
+  public AdminUserAccess getAdminAccess(UUID targetUserId) {
+    UserProfile user =
+        userRepository
+            .findById(targetUserId)
+            .orElseThrow(() -> new NoSuchElementException("User not found"));
+    return new AdminUserAccess(
+        user,
+        userRepository.findPermissionNamesByUserId(targetUserId),
+        userRepository.findDataSecurityIdsByUserId(targetUserId));
+  }
+
+  public AdminUserAccess updateAdminAccess(UUID targetUserId, AdminUserAccessRequest request) {
+    if (request == null) {
+      throw new BadRequestException("Admin access payload is required");
+    }
+
+    UserProfile existing =
+        userRepository
+            .findById(targetUserId)
+            .orElseThrow(() -> new NoSuchElementException("User not found"));
+    String existingPasswordHash =
+        userRepository
+            .findPasswordHashById(targetUserId)
+            .orElseThrow(() -> new NoSuchElementException("User not found"));
+
+    Set<String> permissions =
+        request.getPermissions() == null ? Set.of() : Set.copyOf(request.getPermissions());
+    Set<UUID> dataSecurityIds =
+        request.getDataSecurityIds() == null ? Set.of() : Set.copyOf(request.getDataSecurityIds());
+    UUID personEntityId = request.getPersonEntityId();
+
+    if (personEntityId != null && !personRepository.existsCurrentByEntityId(dsl, personEntityId)) {
+      throw new NoSuchElementException("Person not found");
+    }
+
+    if (userRepository.countPermissionsByName(permissions) != permissions.size()) {
+      throw new BadRequestException("One or more permissions do not exist");
+    }
+
+    if (userRepository.countDataSecurityIds(dataSecurityIds) != dataSecurityIds.size()) {
+      throw new BadRequestException("One or more data security ids do not exist");
+    }
+
+    try {
+      UserProfile updated =
+          userRepository.update(
+              targetUserId,
+              new UserUpsertCommand(
+                  existing.username(),
+                  existingPasswordHash,
+                  existing.displayName(),
+                  existing.email(),
+                  existing.languageId(),
+                  personEntityId,
+                  existing.escapeWebsite(),
+                  Boolean.TRUE.equals(request.getActive())));
+      if (updated == null) {
+        throw new NoSuchElementException("User not found");
+      }
+      userRepository.replacePermissions(targetUserId, permissions);
+      userRepository.replaceDataSecurityIds(targetUserId, dataSecurityIds);
+      return getAdminAccess(targetUserId);
+    } catch (DataAccessException exception) {
+      throw new BadRequestException("Invalid admin access payload");
+    }
+  }
+
+  private void requireSelfOrAdmin(AuthenticatedUser actor, UUID targetUserId) {
+    if (actor.id().equals(targetUserId)) {
+      return;
+    }
+
+    if (actor.active() && actor.permissions().contains(authConfig.adminRole())) {
+      return;
+    }
+
+    throw new SecurityException("User cannot manage this account");
+  }
+
+  private void validateCreateRequest(UserCreateRequest request) {
+    if (request == null) {
+      throw new BadRequestException("User payload is required");
+    }
+    if (isBlank(request.getUsername())) {
+      throw new BadRequestException("Username is required");
+    }
+    if (isBlank(request.getPassword())) {
+      throw new BadRequestException("Password is required");
+    }
+  }
+
+  private void validateUpdateRequest(UserUpdateRequest request) {
+    if (request == null) {
+      throw new BadRequestException("User payload is required");
+    }
+    if (isBlank(request.getUsername())) {
+      throw new BadRequestException("Username is required");
+    }
+  }
+
+  private String normalizeUsername(String username) {
+    return username.trim();
+  }
+
+  private String normalizeOptionalText(String value) {
+    if (value == null) {
+      return null;
+    }
+    String trimmed = value.trim();
+    return trimmed.isEmpty() ? null : trimmed;
+  }
+
+  private String normalizeLanguageId(String languageId) {
+    if (languageId == null || languageId.isBlank()) {
+      return DEFAULT_LANGUAGE_ID;
+    }
+    return languageId.trim().toUpperCase();
+  }
+
+  private String normalizeEscapeWebsite(String escapeWebsite) {
+    if (escapeWebsite == null || escapeWebsite.isBlank()) {
+      return DEFAULT_ESCAPE_WEBSITE;
+    }
+    return escapeWebsite.trim();
+  }
+
+  private boolean isBlank(String value) {
+    return value == null || value.isBlank();
+  }
+}

@@ -2,6 +2,7 @@ package nl.sol.vampiredatabase.auth.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.core.NewCookie;
 import java.time.Instant;
@@ -49,7 +50,6 @@ public class AuthService {
     UserAccount userAccount =
         authRepository
             .findUserByUsername(loginRequest.getUsername())
-            .filter(UserAccount::active)
             .filter(
                 user -> passwordService.matches(loginRequest.getPassword(), user.passwordHash()))
             .orElseThrow(() -> new NotAuthorizedException("Invalid username or password"));
@@ -86,9 +86,25 @@ public class AuthService {
   }
 
   public CurrentUserResponse currentUser(JsonWebToken jwt) {
-    UUID userId = UUID.fromString(jwt.getSubject());
-    AuthenticatedUser user = loadAuthenticatedUser(userId);
+    AuthenticatedUser user = authenticatedUser(jwt);
     return apiModelMapper.toCurrentUserResponse(user);
+  }
+
+  public AuthenticatedUser authenticatedUser(JsonWebToken jwt) {
+    UUID userId = UUID.fromString(jwt.getSubject());
+    return loadAuthenticatedUser(userId);
+  }
+
+  public AuthenticatedUser activeAuthenticatedUser(JsonWebToken jwt) {
+    AuthenticatedUser user = authenticatedUser(jwt);
+    requireActive(user);
+    return user;
+  }
+
+  public void requireActive(AuthenticatedUser user) {
+    if (!user.active()) {
+      throw new ForbiddenException("User account is not active");
+    }
   }
 
   private AuthResult issueTokens(

@@ -64,73 +64,129 @@ public class UsersRecord extends UpdatableRecordImpl<UsersRecord> {
     }
 
     /**
-     * Setter for <code>public.users.password_hash</code>.
+     * Setter for <code>public.users.password_hash</code>. hashed
      */
     public void setPasswordHash(String value) {
         set(3, value);
     }
 
     /**
-     * Getter for <code>public.users.password_hash</code>.
+     * Getter for <code>public.users.password_hash</code>. hashed
      */
     public String getPasswordHash() {
         return (String) get(3);
     }
 
     /**
+     * Setter for <code>public.users.email</code>.
+     */
+    public void setEmail(String value) {
+        set(4, value);
+    }
+
+    /**
+     * Getter for <code>public.users.email</code>.
+     */
+    public String getEmail() {
+        return (String) get(4);
+    }
+
+    /**
+     * Setter for <code>public.users.person_id</code>.
+     */
+    public void setPersonId(UUID value) {
+        set(5, value);
+    }
+
+    /**
+     * Getter for <code>public.users.person_id</code>.
+     */
+    public UUID getPersonId() {
+        return (UUID) get(5);
+    }
+
+    /**
+     * Setter for <code>public.users.language_id</code>.
+     */
+    public void setLanguageId(String value) {
+        set(6, value);
+    }
+
+    /**
+     * Getter for <code>public.users.language_id</code>.
+     */
+    public String getLanguageId() {
+        return (String) get(6);
+    }
+
+    /**
+     * Setter for <code>public.users.escape_website</code>.
+     */
+    public void setEscapeWebsite(String value) {
+        set(7, value);
+    }
+
+    /**
+     * Getter for <code>public.users.escape_website</code>.
+     */
+    public String getEscapeWebsite() {
+        return (String) get(7);
+    }
+
+    /**
      * Setter for <code>public.users.clearance_level</code>.
      */
     public void setClearanceLevel(Integer value) {
-        set(4, value);
+        set(8, value);
     }
 
     /**
      * Getter for <code>public.users.clearance_level</code>.
      */
     public Integer getClearanceLevel() {
-        return (Integer) get(4);
+        return (Integer) get(8);
     }
 
     /**
      * Setter for <code>public.users.active</code>.
      */
     public void setActive(Boolean value) {
-        set(5, value);
+        set(9, value);
     }
 
     /**
      * Getter for <code>public.users.active</code>.
      */
     public Boolean getActive() {
-        return (Boolean) get(5);
+        return (Boolean) get(9);
     }
 
     /**
      * Setter for <code>public.users.created_at</code>.
      */
     public void setCreatedAt(OffsetDateTime value) {
-        set(6, value);
+        set(10, value);
     }
 
     /**
      * Getter for <code>public.users.created_at</code>.
      */
     public OffsetDateTime getCreatedAt() {
-        return (OffsetDateTime) get(6);
+        return (OffsetDateTime) get(10);
     }
 
     /**
      * Setter for <code>public.users.updated_at</code>.
      */
     public void setUpdatedAt(OffsetDateTime value) {
-        set(7, value);
+        set(11, value);
     }
 
     /**
      * Getter for <code>public.users.updated_at</code>.
      */
     public OffsetDateTime getUpdatedAt() {
-        return (OffsetDateTime) get(7);
+        return (OffsetDateTime) get(11);
     }
 
     // -------------------------------------------------------------------------
@@ -156,13 +212,17 @@ public class UsersRecord extends UpdatableRecordImpl<UsersRecord> {
     /**
      * Create a detached, initialised UsersRecord
      */
-    public UsersRecord(UUID id, String username, String displayName, String passwordHash, Integer clearanceLevel, Boolean active, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+    public UsersRecord(UUID id, String username, String displayName, String passwordHash, String email, UUID personId, String languageId, String escapeWebsite, Integer clearanceLevel, Boolean active, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
         super(Users.USERS);
 
         setId(id);
         setUsername(username);
         setDisplayName(displayName);
         setPasswordHash(passwordHash);
+        setEmail(email);
+        setPersonId(personId);
+        setLanguageId(languageId);
+        setEscapeWebsite(escapeWebsite);
         setClearanceLevel(clearanceLevel);
         setActive(active);
         setCreatedAt(createdAt);

@@ -7,6 +7,17 @@ public record AuthenticatedUser(
     UUID id,
     String username,
     String displayName,
-    int clearanceLevel,
-    Set<String> roles,
-    Set<String> permissions) {}
+    String languageId,
+    UUID personEntityId,
+    boolean active,
+    Set<String> permissions) {
+
+  public AuthenticatedUser(
+      UUID id,
+      String username,
+      String displayName,
+      String languageId,
+      Set<String> permissions) {
+    this(id, username, displayName, languageId, null, true, permissions);
+  }
+}

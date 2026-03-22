@@ -7,10 +7,29 @@ package nl.sol.vampiredatabase.jooq;
 import java.util.Arrays;
 import java.util.List;
 
+import nl.sol.vampiredatabase.jooq.tables.Boon;
+import nl.sol.vampiredatabase.jooq.tables.Event;
+import nl.sol.vampiredatabase.jooq.tables.EventParticipant;
+import nl.sol.vampiredatabase.jooq.tables.IndexBoon;
+import nl.sol.vampiredatabase.jooq.tables.IndexCategory;
+import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity;
+import nl.sol.vampiredatabase.jooq.tables.IndexEvent;
+import nl.sol.vampiredatabase.jooq.tables.IndexInfo;
+import nl.sol.vampiredatabase.jooq.tables.IndexLanguage;
+import nl.sol.vampiredatabase.jooq.tables.IndexTag;
+import nl.sol.vampiredatabase.jooq.tables.IndexUserPermission;
+import nl.sol.vampiredatabase.jooq.tables.Info;
+import nl.sol.vampiredatabase.jooq.tables.Metadata;
+import nl.sol.vampiredatabase.jooq.tables.Note;
 import nl.sol.vampiredatabase.jooq.tables.Permissions;
+import nl.sol.vampiredatabase.jooq.tables.Person;
 import nl.sol.vampiredatabase.jooq.tables.RefreshTokens;
 import nl.sol.vampiredatabase.jooq.tables.RolePermissions;
 import nl.sol.vampiredatabase.jooq.tables.Roles;
+import nl.sol.vampiredatabase.jooq.tables.Tag;
+import nl.sol.vampiredatabase.jooq.tables.Translation;
+import nl.sol.vampiredatabase.jooq.tables.UserDataSecurity;
+import nl.sol.vampiredatabase.jooq.tables.UserPermission;
 import nl.sol.vampiredatabase.jooq.tables.UserRoles;
 import nl.sol.vampiredatabase.jooq.tables.Users;
 
@@ -33,9 +52,84 @@ public class Public extends SchemaImpl {
     public static final Public PUBLIC = new Public();
 
     /**
+     * The table <code>public.boon</code>.
+     */
+    public final Boon BOON = Boon.BOON;
+
+    /**
+     * The table <code>public.event</code>.
+     */
+    public final Event EVENT = Event.EVENT;
+
+    /**
+     * The table <code>public.event_participant</code>.
+     */
+    public final EventParticipant EVENT_PARTICIPANT = EventParticipant.EVENT_PARTICIPANT;
+
+    /**
+     * The table <code>public.index_boon</code>.
+     */
+    public final IndexBoon INDEX_BOON = IndexBoon.INDEX_BOON;
+
+    /**
+     * The table <code>public.index_category</code>.
+     */
+    public final IndexCategory INDEX_CATEGORY = IndexCategory.INDEX_CATEGORY;
+
+    /**
+     * The table <code>public.index_data_security</code>.
+     */
+    public final IndexDataSecurity INDEX_DATA_SECURITY = IndexDataSecurity.INDEX_DATA_SECURITY;
+
+    /**
+     * The table <code>public.index_event</code>.
+     */
+    public final IndexEvent INDEX_EVENT = IndexEvent.INDEX_EVENT;
+
+    /**
+     * The table <code>public.index_info</code>.
+     */
+    public final IndexInfo INDEX_INFO = IndexInfo.INDEX_INFO;
+
+    /**
+     * The table <code>public.index_language</code>.
+     */
+    public final IndexLanguage INDEX_LANGUAGE = IndexLanguage.INDEX_LANGUAGE;
+
+    /**
+     * The table <code>public.index_tag</code>.
+     */
+    public final IndexTag INDEX_TAG = IndexTag.INDEX_TAG;
+
+    /**
+     * The table <code>public.index_user_permission</code>.
+     */
+    public final IndexUserPermission INDEX_USER_PERMISSION = IndexUserPermission.INDEX_USER_PERMISSION;
+
+    /**
+     * The table <code>public.info</code>.
+     */
+    public final Info INFO = Info.INFO;
+
+    /**
+     * The table <code>public.metadata</code>.
+     */
+    public final Metadata METADATA = Metadata.METADATA;
+
+    /**
+     * The table <code>public.note</code>.
+     */
+    public final Note NOTE = Note.NOTE;
+
+    /**
      * The table <code>public.permissions</code>.
      */
     public final Permissions PERMISSIONS = Permissions.PERMISSIONS;
+
+    /**
+     * The table <code>public.person</code>.
+     */
+    public final Person PERSON = Person.PERSON;
 
     /**
      * The table <code>public.refresh_tokens</code>.
@@ -51,6 +145,26 @@ public class Public extends SchemaImpl {
      * The table <code>public.roles</code>.
      */
     public final Roles ROLES = Roles.ROLES;
+
+    /**
+     * The table <code>public.tag</code>.
+     */
+    public final Tag TAG = Tag.TAG;
+
+    /**
+     * The table <code>public.translation</code>.
+     */
+    public final Translation TRANSLATION = Translation.TRANSLATION;
+
+    /**
+     * The table <code>public.user_data_security</code>.
+     */
+    public final UserDataSecurity USER_DATA_SECURITY = UserDataSecurity.USER_DATA_SECURITY;
+
+    /**
+     * The table <code>public.user_permission</code>.
+     */
+    public final UserPermission USER_PERMISSION = UserPermission.USER_PERMISSION;
 
     /**
      * The table <code>public.user_roles</code>.
@@ -78,10 +192,29 @@ public class Public extends SchemaImpl {
     @Override
     public final List<Table<?>> getTables() {
         return Arrays.asList(
+            Boon.BOON,
+            Event.EVENT,
+            EventParticipant.EVENT_PARTICIPANT,
+            IndexBoon.INDEX_BOON,
+            IndexCategory.INDEX_CATEGORY,
+            IndexDataSecurity.INDEX_DATA_SECURITY,
+            IndexEvent.INDEX_EVENT,
+            IndexInfo.INDEX_INFO,
+            IndexLanguage.INDEX_LANGUAGE,
+            IndexTag.INDEX_TAG,
+            IndexUserPermission.INDEX_USER_PERMISSION,
+            Info.INFO,
+            Metadata.METADATA,
+            Note.NOTE,
             Permissions.PERMISSIONS,
+            Person.PERSON,
             RefreshTokens.REFRESH_TOKENS,
             RolePermissions.ROLE_PERMISSIONS,
             Roles.ROLES,
+            Tag.TAG,
+            Translation.TRANSLATION,
+            UserDataSecurity.USER_DATA_SECURITY,
+            UserPermission.USER_PERMISSION,
             UserRoles.USER_ROLES,
             Users.USERS
         );

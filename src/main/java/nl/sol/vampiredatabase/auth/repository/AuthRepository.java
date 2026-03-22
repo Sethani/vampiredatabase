@@ -1,11 +1,9 @@
 package nl.sol.vampiredatabase.auth.repository;
 
-import static nl.sol.vampiredatabase.jooq.Tables.PERMISSIONS;
 import static nl.sol.vampiredatabase.jooq.Tables.REFRESH_TOKENS;
-import static nl.sol.vampiredatabase.jooq.Tables.ROLES;
-import static nl.sol.vampiredatabase.jooq.Tables.ROLE_PERMISSIONS;
+import static nl.sol.vampiredatabase.jooq.Tables.INDEX_USER_PERMISSION;
 import static nl.sol.vampiredatabase.jooq.Tables.USERS;
-import static nl.sol.vampiredatabase.jooq.Tables.USER_ROLES;
+import static nl.sol.vampiredatabase.jooq.Tables.USER_PERMISSION;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.OffsetDateTime;
@@ -17,10 +15,16 @@ import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.model.RefreshTokenRecord;
 import nl.sol.vampiredatabase.auth.model.UserAccount;
 import org.jooq.DSLContext;
+import org.jooq.Field;
 import org.jooq.Record;
+import org.jooq.impl.DSL;
+import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class AuthRepository {
+
+  private static final Field<UUID> USERS_PERSON_ENTITY_ID =
+      DSL.field(DSL.name("users", "person_entity_id"), SQLDataType.UUID);
 
   private final DSLContext dsl;
 
@@ -35,7 +39,6 @@ public class AuthRepository {
                 USERS.USERNAME,
                 USERS.DISPLAY_NAME,
                 USERS.PASSWORD_HASH,
-                USERS.CLEARANCE_LEVEL,
                 USERS.ACTIVE)
             .from(USERS)
             .where(USERS.USERNAME.eq(username))
@@ -46,10 +49,15 @@ public class AuthRepository {
 
   public Optional<AuthenticatedUser> findAuthenticatedUser(UUID userId) {
     Record record =
-        dsl.select(USERS.ID, USERS.USERNAME, USERS.DISPLAY_NAME, USERS.CLEARANCE_LEVEL)
+        dsl.select(
+                USERS.ID,
+                USERS.USERNAME,
+                USERS.DISPLAY_NAME,
+                USERS.LANGUAGE_ID,
+                USERS_PERSON_ENTITY_ID,
+                USERS.ACTIVE)
             .from(USERS)
             .where(USERS.ID.eq(userId))
-            .and(USERS.ACTIVE.eq(true))
             .fetchOne();
 
     if (record == null) {
@@ -61,8 +69,9 @@ public class AuthRepository {
             record.get(USERS.ID),
             record.get(USERS.USERNAME),
             record.get(USERS.DISPLAY_NAME),
-            record.get(USERS.CLEARANCE_LEVEL),
-            findRolesForUser(userId),
+            record.get(USERS.LANGUAGE_ID),
+            record.get(USERS_PERSON_ENTITY_ID),
+            Boolean.TRUE.equals(record.get(USERS.ACTIVE)),
             findPermissionsForUser(userId)));
   }
 
@@ -116,33 +125,17 @@ public class AuthRepository {
         .execute();
   }
 
-  public Set<String> findRolesForUser(UUID userId) {
-    var ur = USER_ROLES.as("ur");
-    var r = ROLES.as("r");
-
-    return new LinkedHashSet<>(
-        dsl.select(r.ROLE_NAME)
-            .from(ur)
-            .join(r)
-            .on(ur.ROLE_ID.eq(r.ID))
-            .where(ur.USER_ID.eq(userId))
-            .fetch(r.ROLE_NAME));
-  }
-
   public Set<String> findPermissionsForUser(UUID userId) {
-    var ur = USER_ROLES.as("ur");
-    var rp = ROLE_PERMISSIONS.as("rp");
-    var p = PERMISSIONS.as("p");
+    var up = USER_PERMISSION.as("up");
+    var iup = INDEX_USER_PERMISSION.as("iup");
 
     return new LinkedHashSet<>(
-        dsl.selectDistinct(p.PERMISSION_NAME)
-            .from(ur)
-            .join(rp)
-            .on(ur.ROLE_ID.eq(rp.ROLE_ID))
-            .join(p)
-            .on(rp.PERMISSION_ID.eq(p.ID))
-            .where(ur.USER_ID.eq(userId))
-            .fetch(p.PERMISSION_NAME));
+        dsl.selectDistinct(iup.NAME)
+            .from(up)
+            .join(iup)
+            .on(up.INDEX_USER_PERMISSION_ID.eq(iup.ID))
+            .where(up.USER_ID.eq(userId))
+            .fetch(iup.NAME));
   }
 
   private UserAccount toUserAccount(Record record) {
@@ -151,7 +144,6 @@ public class AuthRepository {
         record.get(USERS.USERNAME),
         record.get(USERS.DISPLAY_NAME),
         record.get(USERS.PASSWORD_HASH),
-        record.get(USERS.CLEARANCE_LEVEL),
         Boolean.TRUE.equals(record.get(USERS.ACTIVE)));
   }
 

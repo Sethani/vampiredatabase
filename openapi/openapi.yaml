@@ -10,14 +10,16 @@ tags:
     description: Authentication and refresh-token lifecycle.
   - name: Me
     description: Current-user identity and authorization context.
+  - name: Users
+    description: User account registration and self-service account management.
   - name: Health
     description: Service health endpoints.
   - name: References
     description: Reference-data endpoints for frontend controls.
   - name: Queries
     description: Paged query endpoints for larger result sets.
-  - name: Kindred
-    description: Kindred CRUD and detail endpoints.
+  - name: Person
+    description: Person CRUD and detail endpoints.
   - name: Admin
     description: Example administrative extension point.
 
@@ -109,119 +111,89 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /api/references/clans:
-    get:
-      tags: [References]
-      operationId: getClans
-      summary: Get all clans for dropdowns and other frontend controls
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: List of clans
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ReferenceOption"
-        "401":
-          description: Missing or invalid access token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
-  /api/kindred:
+  /api/users:
     post:
-      tags: [Kindred]
-      operationId: createKindred
-      summary: Create a kindred
-      security:
-        - bearerAuth: []
+      tags: [Users]
+      operationId: createUser
+      summary: Register a new user account
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/KindredWithIds"
+              $ref: "#/components/schemas/UserCreateRequest"
       responses:
         "201":
-          description: Kindred created
+          description: User account created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/KindredWithObjects"
+                $ref: "#/components/schemas/UserResponse"
         "400":
-          description: Invalid kindred payload
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Missing or invalid access token
+          description: Invalid user payload or duplicate username
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /api/kindred/{id}:
+  /api/users/{id}:
     get:
-      tags: [Kindred]
-      operationId: getKindredById
-      summary: Get full kindred details
-      description: >
-        Returns full recursive kindred details. If recursionDepth is omitted, the backend
-        may expand to the full available depth allowed by the domain and permissions.
+      tags: [Users]
+      operationId: getUserById
+      summary: Get a user account
       security:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/Id"
-        - $ref: "#/components/parameters/RecursionDepth"
       responses:
         "200":
-          description: Full kindred details
+          description: User account
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/KindredWithObjects"
+                $ref: "#/components/schemas/UserResponse"
         "401":
           description: Missing or invalid access token
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not allowed to view this account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Kindred not found
+          description: User not found
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
     put:
-      tags: [Kindred]
-      operationId: replaceKindred
-      summary: Replace a kindred
+      tags: [Users]
+      operationId: replaceUser
+      summary: Replace editable user account fields
       security:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/Id"
-        - $ref: "#/components/parameters/RecursionDepth"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/KindredWithIds"
+              $ref: "#/components/schemas/UserUpdateRequest"
       responses:
         "200":
-          description: Updated kindred
+          description: Updated user account
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/KindredWithObjects"
+                $ref: "#/components/schemas/UserResponse"
         "400":
-          description: Invalid kindred payload
+          description: Invalid user payload or duplicate username
           content:
             application/json:
               schema:
@@ -232,55 +204,59 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not allowed to update this account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Kindred not found
+          description: User not found
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
     delete:
-      tags: [Kindred]
-      operationId: deleteKindred
-      summary: Delete a kindred
+      tags: [Users]
+      operationId: deleteUser
+      summary: Delete a user account
       security:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/Id"
       responses:
         "204":
-          description: Kindred deleted
+          description: User account deleted
         "401":
           description: Missing or invalid access token
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not allowed to delete this account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Kindred not found
+          description: User not found
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /api/kindred/{id}/sire-candidates:
-    post:
-      tags: [Queries]
-      operationId: getSireCandidates
-      summary: Get possible sire candidates for a kindred
+  /api/references/info-types:
+    get:
+      tags: [References]
+      operationId: getInfoTypes
+      summary: Get all visible info types for dropdowns and other frontend controls
       security:
         - bearerAuth: []
-      parameters:
-        - $ref: "#/components/parameters/Id"
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SireCandidateQuery"
       responses:
         "200":
-          description: List of possible sire candidates
+          description: List of visible info types
           content:
             application/json:
               schema:
@@ -293,18 +269,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "404":
-          description: Kindred not found
+
+  /api/references/categories:
+    get:
+      tags: [References]
+      operationId: getCategories
+      summary: Get all visible categories for dropdowns and other frontend controls
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of visible categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReferenceOption"
+        "401":
+          description: Missing or invalid access token
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /api/queries/kindred/search:
+  /api/person:
     post:
-      tags: [Queries]
-      operationId: searchKindred
-      summary: Search kindred
+      tags: [Person]
+      operationId: createPerson
+      summary: Create a person aggregate
+      description: >
+        Creates a person and its directly owned infos and tags. The request body is a write model
+        and therefore does not contain the person id.
       security:
         - bearerAuth: []
       requestBody:
@@ -312,14 +308,278 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/KindredSearchRequest"
+              $ref: "#/components/schemas/PersonWriteRequest"
+      responses:
+        "201":
+          description: Person created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          description: Invalid person payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/person/{id}:
+    get:
+      tags: [Person]
+      operationId: getPersonById
+      summary: Get person details
+      description: >
+        Returns recursive person details. The recursion depth controls whether related people
+        inside tags are returned as UUID references or nested Person objects.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/RecursionDepth"
+      responses:
+        "200":
+          description: Person details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "401":
+          description: Missing or invalid access token
+          content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Person not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      tags: [Person]
+      operationId: replacePerson
+      summary: Replace a person aggregate
+      description: >
+        Replaces the editable state of a person aggregate identified by the path id. The request
+        body is a write model and therefore does not contain the person id.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/RecursionDepth"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonWriteRequest"
+      responses:
+        "200":
+          description: Updated person
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          description: Invalid person payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Person not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      tags: [Person]
+      operationId: deletePerson
+      summary: Delete a person aggregate
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Person deleted
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Person not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/admin/person/{id}/history:
+    get:
+      tags: [Admin]
+      operationId: getPersonHistoryById
+      summary: Get historical person details
+      description: >
+        Returns a historical recursive person snapshot for administrative use. Only the top-level
+        person carries revision navigation metadata; nested infos and tags only indicate whether
+        they changed in the last revision.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/RecursionDepth"
+        - name: at
+          in: query
+          required: false
+          description: >
+            Historical timestamp to resolve. If omitted, the backend may use the latest available
+            version visible to the caller.
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Historical person details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoricalPerson"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not authorized for historical data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Person not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/admin/users/{id}/access:
+    get:
+      tags: [Admin]
+      operationId: getUserAccessById
+      summary: Get admin-managed access state for a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: User access state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserAccessResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not authorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      tags: [Admin]
+      operationId: replaceUserAccessById
+      summary: Replace person link, permissions, data-security grants, and activation for a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserAccessRequest"
+      responses:
+        "200":
+          description: Updated user access state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserAccessResponse"
+        "400":
+          description: Invalid access payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not authorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User or linked person not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/queries/person/search:
+    post:
+      tags: [Queries]
+      operationId: searchPerson
+      summary: Search people
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonSearchRequest"
       responses:
         "200":
           description: Paged search results
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PageResponseKindredWithNames"
+                $ref: "#/components/schemas/PageResponsePersonSearchResult"
         "400":
           description: Invalid search request
           content:
@@ -405,8 +665,8 @@ components:
       in: query
       required: false
       description: >
-        Maximum recursion depth for recursively expanded linked kindred. If omitted,
-        the backend may return the full permitted recursive depth.
+        Maximum recursion depth for recursively expanded related people. If omitted,
+        the backend may return the default permitted recursive depth.
       schema:
         type: integer
         minimum: 0
@@ -440,7 +700,7 @@ components:
 
     CurrentUserResponse:
       type: object
-      required: [id, username, clearanceLevel, roles, permissions]
+      required: [id, username, active, permissions]
       properties:
         id:
           type: string
@@ -450,16 +710,131 @@ components:
         displayName:
           type: string
           nullable: true
-        clearanceLevel:
-          type: integer
-        roles:
-          type: array
-          items:
-            type: string
+        personEntityId:
+          type: string
+          format: uuid
+          nullable: true
+        active:
+          type: boolean
         permissions:
           type: array
           items:
             type: string
+      additionalProperties: false
+
+    UserResponse:
+      type: object
+      required: [id, username, languageId, escapeWebsite, active]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        displayName:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+          nullable: true
+        languageId:
+          type: string
+        personEntityId:
+          type: string
+          format: uuid
+          nullable: true
+        escapeWebsite:
+          type: string
+        active:
+          type: boolean
+      additionalProperties: false
+
+    UserCreateRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+        displayName:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+          nullable: true
+        languageId:
+          type: string
+          nullable: true
+        escapeWebsite:
+          type: string
+          nullable: true
+      additionalProperties: false
+
+    UserUpdateRequest:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+          nullable: true
+        displayName:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+          nullable: true
+        languageId:
+          type: string
+          nullable: true
+        escapeWebsite:
+          type: string
+          nullable: true
+      additionalProperties: false
+
+    AdminUserAccessRequest:
+      type: object
+      required: [active]
+      properties:
+        personEntityId:
+          type: string
+          format: uuid
+          nullable: true
+        active:
+          type: boolean
+        permissions:
+          type: array
+          items:
+            type: string
+        dataSecurityIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+
+    AdminUserAccessResponse:
+      type: object
+      required: [user, permissions, dataSecurityIds]
+      properties:
+        user:
+          $ref: "#/components/schemas/UserResponse"
+        permissions:
+          type: array
+          items:
+            type: string
+        dataSecurityIds:
+          type: array
+          items:
+            type: string
+            format: uuid
       additionalProperties: false
 
     HealthResponse:
@@ -522,103 +897,400 @@ components:
           minimum: 0
       additionalProperties: false
 
-    KindredWithIds:
+    Edit:
       type: object
+      required: [editedAt]
       properties:
+        editedAt:
+          type: string
+          format: date-time
+        userId:
+          type: string
+          format: uuid
+          nullable: true
+        username:
+          type: string
+          nullable: true
+        displayName:
+          type: string
+          nullable: true
+      additionalProperties: false
+
+    Info:
+      type: object
+      required: [id, indexId, value]
+      properties:
+        id:
+          type: string
+          format: uuid
+        indexId:
+          type: string
+          format: uuid
+        value:
+          type: string
+          nullable: true
+      additionalProperties: false
+
+    PersonReference:
+      type: object
+      description: Reference to a person when recursive expansion is not requested or not available.
+      required: [id]
+      properties:
+        id:
+          type: string
+          format: uuid
+      additionalProperties: false
+
+    PersonRelation:
+      description: Either a lightweight person reference or a recursively expanded person object.
+      oneOf:
+        - $ref: "#/components/schemas/PersonReference"
+        - $ref: "#/components/schemas/Person"
+
+    TagTarget:
+      type: object
+      description: >
+        Typed target of a title/tag. For person targets, `person` may be a lightweight reference
+        or a recursively expanded person depending on requested depth. For tag targets, `name` may
+        contain the referenced index-tag display value.
+      required: [id, type]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [person, tag]
         name:
           type: string
           nullable: true
-        email:
+        person:
+          allOf:
+            - $ref: "#/components/schemas/PersonRelation"
+          nullable: true
+      additionalProperties: false
+
+    Tag:
+      type: object
+      description: >
+        A current title/tag on a person. `id` is the tag aggregate id that can be used for delete
+        operations. `target` describes the direct thing this title points at when known.
+        `children` contains reverse-linked titles such as an Elder's Ancilla or a Sire's Childer.
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        target:
+          allOf:
+            - $ref: "#/components/schemas/TagTarget"
+          nullable: true
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+          nullable: true
+      additionalProperties: false
+
+    Person:
+      type: object
+      description: >
+        Recursive read model for a person aggregate. Tags may contain either person references or
+        nested person objects depending on the requested recursion depth.
+      required: [id, infos, tags, level]
+      properties:
+        id:
+          type: string
+          format: uuid
+        level:
+          type: integer
+          minimum: 0
+        infos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Info"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+      additionalProperties: false
+
+    HistoricalInfo:
+      type: object
+      description: Historical info value with change highlighting for the latest revision step.
+      required: [id, indexId, value, wasEditedInLastRevision]
+      properties:
+        id:
+          type: string
+          format: uuid
+        indexId:
+          type: string
+          format: uuid
+        value:
           type: string
           nullable: true
-        phoneNumber:
+        wasEditedInLastRevision:
+          type: boolean
+      additionalProperties: false
+
+    HistoricalPersonRelation:
+      description: Either a lightweight person reference or a recursively expanded historical person object.
+      oneOf:
+        - $ref: "#/components/schemas/PersonReference"
+        - $ref: "#/components/schemas/HistoricalPerson"
+
+    HistoricalTagTarget:
+      type: object
+      required: [id, type]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [person, tag]
+        name:
           type: string
           nullable: true
-        city:
-          type: string
+        person:
+          allOf:
+            - $ref: "#/components/schemas/HistoricalPersonRelation"
           nullable: true
-        clanId:
+      additionalProperties: false
+
+    HistoricalTag:
+      type: object
+      description: Historical tag value with change highlighting for the latest revision step.
+      required: [id, name, wasEditedInLastRevision]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        target:
+          allOf:
+            - $ref: "#/components/schemas/HistoricalTagTarget"
+          nullable: true
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoricalTag"
+          nullable: true
+        wasEditedInLastRevision:
+          type: boolean
+      additionalProperties: false
+
+    HistoricalPerson:
+      type: object
+      description: >
+        Recursive historical read model for administrative use. Revision navigation metadata is
+        exposed only on the top-level person aggregate.
+      required: [id, infos, tags, level, lastEdit, isFirst]
+      properties:
+        id:
+          type: string
+          format: uuid
+        level:
+          type: integer
+          minimum: 0
+        infos:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoricalInfo"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoricalTag"
+        lastEdit:
+          $ref: "#/components/schemas/Edit"
+        nextEdit:
+          allOf:
+            - $ref: "#/components/schemas/Edit"
+          nullable: true
+        isFirst:
+          type: boolean
+      additionalProperties: false
+
+    InfoWriteRequest:
+      type: object
+      description: >
+        Write model for a single info row. Existing rows may include an id; new rows omit it.
+      required: [indexId]
+      properties:
+        id:
           type: string
           format: uuid
           nullable: true
-        sireId:
+        indexId:
+          type: string
+          format: uuid
+        value:
+          type: string
+          nullable: true
+      additionalProperties: false
+
+    TagWriteRequest:
+      type: object
+      description: >
+        Write model for a single tag row. Existing rows may include an id; new rows omit it.
+        `relatedPersonId` is only a helper input for resolving or creating a required parent tag.
+        `relatedPersonIds` is the parent-side helper input for creating counterpart tags on one or
+        more selected people, such as assigning multiple Childer from a Sire tag.
+      required: [indexId]
+      properties:
+        id:
           type: string
           format: uuid
           nullable: true
-        parentIds:
+        indexId:
+          type: string
+          format: uuid
+        relatedTagId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedIndexTagId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedPersonId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedPersonIds:
           type: array
           items:
             type: string
             format: uuid
       additionalProperties: false
 
-    KindredWithNames:
+    PersonWriteRequest:
       type: object
-      required: [id]
+      description: >
+        Write model for a person aggregate. The person identifier is supplied in the URL, not in
+        this object.
+      properties:
+        infos:
+          type: array
+          items:
+            $ref: "#/components/schemas/InfoWriteRequest"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/TagWriteRequest"
+      additionalProperties: false
+
+    InfoFilter:
+      type: object
+      description: Filter on a person info entry by index and value.
+      required: [indexId]
+      properties:
+        indexId:
+          type: string
+          format: uuid
+        value:
+          type: string
+          nullable: true
+      additionalProperties: false
+
+    TagFilter:
+      type: object
+      description: Filter on a person tag entry by exact tag or by tag category.
+      properties:
+        indexId:
+          type: string
+          format: uuid
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedTagId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedIndexTagId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedPersonId:
+          type: string
+          format: uuid
+          nullable: true
+      additionalProperties: false
+
+    PersonSearchFilters:
+      type: object
+      description: Filters that decide which people are included in the result set.
       properties:
         id:
           type: string
           format: uuid
-        name:
+          nullable: true
+        infos:
+          type: array
+          items:
+            $ref: "#/components/schemas/InfoFilter"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/TagFilter"
+      additionalProperties: false
+
+    SortDirection:
+      type: string
+      enum: [asc, desc]
+
+    PersonSort:
+      type: object
+      description: >
+        One sort rule. Set exactly one target: either a core person field, an info index, or a
+        tag category.
+      properties:
+        direction:
+          $ref: "#/components/schemas/SortDirection"
+        personField:
           type: string
+          enum: [id]
           nullable: true
-        email:
+        infoIndexId:
           type: string
+          format: uuid
           nullable: true
-        phoneNumber:
+        tagCategoryId:
           type: string
+          format: uuid
           nullable: true
-        city:
-          type: string
+      additionalProperties: false
+
+    PersonSearchProjection:
+      type: object
+      description: >
+        Defines which slices of each matching person should be returned in the search result.
+      properties:
+        recursionDepth:
+          type: integer
+          minimum: 0
           nullable: true
-        clan:
-          allOf:
-            - $ref: "#/components/schemas/ReferenceOption"
-          nullable: true
-        sireName:
-          type: string
-          nullable: true
-        parentNames:
+        infoIndexIds:
           type: array
           items:
             type: string
-      additionalProperties: false
-
-    KindredWithObjects:
-      type: object
-      required: [id]
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-          nullable: true
-        email:
-          type: string
-          nullable: true
-        phoneNumber:
-          type: string
-          nullable: true
-        city:
-          type: string
-          nullable: true
-        clan:
-          allOf:
-            - $ref: "#/components/schemas/ReferenceOption"
-          nullable: true
-        sire:
-          allOf:
-            - $ref: "#/components/schemas/KindredWithObjects"
-          nullable: true
-        parents:
+            format: uuid
+        tagCategoryIds:
           type: array
           items:
-            $ref: "#/components/schemas/KindredWithObjects"
+            type: string
+            format: uuid
       additionalProperties: false
 
-    KindredSearchRequest:
+    PersonSearchRequest:
       type: object
+      description: >
+        Person search request with explicit filtering, sorting, and projection control.
       properties:
         page:
           type: integer
@@ -629,44 +1301,69 @@ components:
           minimum: 1
           maximum: 100
           default: 20
+        filters:
+          $ref: "#/components/schemas/PersonSearchFilters"
         sort:
-          type: string
-          nullable: true
-        recursionDepth:
-          type: integer
-          minimum: 0
-          nullable: true
+          type: array
+          items:
+            $ref: "#/components/schemas/PersonSort"
+        projection:
+          $ref: "#/components/schemas/PersonSearchProjection"
+      additionalProperties: false
+
+    SearchInfo:
+      type: object
+      description: A projected info value included in a person search result row.
+      required: [id, indexId]
+      properties:
         id:
           type: string
           format: uuid
-          nullable: true
-        name:
-          type: string
-          nullable: true
-        email:
-          type: string
-          nullable: true
-        phoneNumber:
-          type: string
-          nullable: true
-        city:
-          type: string
-          nullable: true
-        clanId:
+        indexId:
           type: string
           format: uuid
-          nullable: true
-        sireId:
+        value:
           type: string
-          format: uuid
-          nullable: true
-        parentId:
-          type: string
-          format: uuid
           nullable: true
       additionalProperties: false
 
-    PageResponseKindredWithNames:
+    SearchTag:
+      type: object
+      description: A projected tag value included in a person search result row.
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        target:
+          allOf:
+            - $ref: "#/components/schemas/TagTarget"
+          nullable: true
+      additionalProperties: false
+
+    PersonSearchResult:
+      type: object
+      description: >
+        A compact person row shaped according to the requested search projection.
+      required: [id, infos, tags]
+      properties:
+        id:
+          type: string
+          format: uuid
+        infos:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchInfo"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchTag"
+      additionalProperties: false
+
+    PageResponsePersonSearchResult:
+      description: Paged result set of projected person search rows.
       allOf:
         - $ref: "#/components/schemas/PageResponse"
         - type: object
@@ -674,16 +1371,4 @@ components:
             content:
               type: array
               items:
-                $ref: "#/components/schemas/KindredWithNames"
-
-    SireCandidateQuery:
-      type: object
-      properties:
-        clanId:
-          type: string
-          format: uuid
-          nullable: true
-        searchText:
-          type: string
-          nullable: true
-      additionalProperties: false
+                $ref: "#/components/schemas/PersonSearchResult"

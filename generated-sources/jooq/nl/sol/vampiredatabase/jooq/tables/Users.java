@@ -12,8 +12,15 @@ import java.util.UUID;
 
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
+import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
+import nl.sol.vampiredatabase.jooq.tables.IndexLanguage.IndexLanguagePath;
+import nl.sol.vampiredatabase.jooq.tables.IndexUserPermission.IndexUserPermissionPath;
+import nl.sol.vampiredatabase.jooq.tables.Metadata.MetadataPath;
+import nl.sol.vampiredatabase.jooq.tables.Person.PersonPath;
 import nl.sol.vampiredatabase.jooq.tables.RefreshTokens.RefreshTokensPath;
 import nl.sol.vampiredatabase.jooq.tables.Roles.RolesPath;
+import nl.sol.vampiredatabase.jooq.tables.UserDataSecurity.UserDataSecurityPath;
+import nl.sol.vampiredatabase.jooq.tables.UserPermission.UserPermissionPath;
 import nl.sol.vampiredatabase.jooq.tables.UserRoles.UserRolesPath;
 import nl.sol.vampiredatabase.jooq.tables.records.UsersRecord;
 
@@ -76,9 +83,29 @@ public class Users extends TableImpl<UsersRecord> {
     public final TableField<UsersRecord, String> DISPLAY_NAME = createField(DSL.name("display_name"), SQLDataType.CLOB, this, "");
 
     /**
-     * The column <code>public.users.password_hash</code>.
+     * The column <code>public.users.password_hash</code>. hashed
      */
-    public final TableField<UsersRecord, String> PASSWORD_HASH = createField(DSL.name("password_hash"), SQLDataType.CLOB.nullable(false), this, "");
+    public final TableField<UsersRecord, String> PASSWORD_HASH = createField(DSL.name("password_hash"), SQLDataType.CLOB.nullable(false), this, "hashed");
+
+    /**
+     * The column <code>public.users.email</code>.
+     */
+    public final TableField<UsersRecord, String> EMAIL = createField(DSL.name("email"), SQLDataType.CLOB, this, "");
+
+    /**
+     * The column <code>public.users.person_id</code>.
+     */
+    public final TableField<UsersRecord, UUID> PERSON_ID = createField(DSL.name("person_id"), SQLDataType.UUID, this, "");
+
+    /**
+     * The column <code>public.users.language_id</code>.
+     */
+    public final TableField<UsersRecord, String> LANGUAGE_ID = createField(DSL.name("language_id"), SQLDataType.CHAR(2).nullable(false).defaultValue(DSL.field(DSL.raw("'EN'::bpchar"), SQLDataType.CHAR)), this, "");
+
+    /**
+     * The column <code>public.users.escape_website</code>.
+     */
+    public final TableField<UsersRecord, String> ESCAPE_WEBSITE = createField(DSL.name("escape_website"), SQLDataType.CLOB.nullable(false).defaultValue(DSL.field(DSL.raw("'www.domain-utrecht.nl'::text"), SQLDataType.CLOB)), this, "");
 
     /**
      * The column <code>public.users.clearance_level</code>.
@@ -177,6 +204,88 @@ public class Users extends TableImpl<UsersRecord> {
         return Arrays.asList(Keys.USERS_USERNAME_KEY);
     }
 
+    @Override
+    public List<ForeignKey<UsersRecord, ?>> getReferences() {
+        return Arrays.asList(Keys.USERS__FK_USERS_LANGUAGE, Keys.USERS__FK_USERS_PERSON);
+    }
+
+    private transient IndexLanguagePath _indexLanguage;
+
+    /**
+     * Get the implicit join path to the <code>public.index_language</code>
+     * table.
+     */
+    public IndexLanguagePath indexLanguage() {
+        if (_indexLanguage == null)
+            _indexLanguage = new IndexLanguagePath(this, Keys.USERS__FK_USERS_LANGUAGE, null);
+
+        return _indexLanguage;
+    }
+
+    private transient PersonPath _person;
+
+    /**
+     * Get the implicit join path to the <code>public.person</code> table.
+     */
+    public PersonPath person() {
+        if (_person == null)
+            _person = new PersonPath(this, Keys.USERS__FK_USERS_PERSON, null);
+
+        return _person;
+    }
+
+    private transient MetadataPath _fkMetadataCreatedBy;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.metadata</code>
+     * table, via the <code>fk_metadata_created_by</code> key
+     */
+    public MetadataPath fkMetadataCreatedBy() {
+        if (_fkMetadataCreatedBy == null)
+            _fkMetadataCreatedBy = new MetadataPath(this, null, Keys.METADATA__FK_METADATA_CREATED_BY.getInverseKey());
+
+        return _fkMetadataCreatedBy;
+    }
+
+    private transient MetadataPath _fkMetadataDeletedBy;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.metadata</code>
+     * table, via the <code>fk_metadata_deleted_by</code> key
+     */
+    public MetadataPath fkMetadataDeletedBy() {
+        if (_fkMetadataDeletedBy == null)
+            _fkMetadataDeletedBy = new MetadataPath(this, null, Keys.METADATA__FK_METADATA_DELETED_BY.getInverseKey());
+
+        return _fkMetadataDeletedBy;
+    }
+
+    private transient UserDataSecurityPath _userDataSecurity;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.user_data_security</code> table
+     */
+    public UserDataSecurityPath userDataSecurity() {
+        if (_userDataSecurity == null)
+            _userDataSecurity = new UserDataSecurityPath(this, null, Keys.USER_DATA_SECURITY__FK_USER_DATA_SECURITY_USER.getInverseKey());
+
+        return _userDataSecurity;
+    }
+
+    private transient UserPermissionPath _userPermission;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.user_permission</code> table
+     */
+    public UserPermissionPath userPermission() {
+        if (_userPermission == null)
+            _userPermission = new UserPermissionPath(this, null, Keys.USER_PERMISSION__FK_USER_PERMISSION_USER.getInverseKey());
+
+        return _userPermission;
+    }
+
     private transient RefreshTokensPath _refreshTokens;
 
     /**
@@ -201,6 +310,22 @@ public class Users extends TableImpl<UsersRecord> {
             _userRoles = new UserRolesPath(this, null, Keys.USER_ROLES__USER_ROLES_USER_ID_FKEY.getInverseKey());
 
         return _userRoles;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.index_data_security</code> table
+     */
+    public IndexDataSecurityPath indexDataSecurity() {
+        return userDataSecurity().indexDataSecurity();
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.index_user_permission</code> table
+     */
+    public IndexUserPermissionPath indexUserPermission() {
+        return userPermission().indexUserPermission();
     }
 
     /**

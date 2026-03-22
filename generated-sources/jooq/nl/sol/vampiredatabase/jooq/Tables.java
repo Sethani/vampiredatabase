@@ -4,10 +4,29 @@
 package nl.sol.vampiredatabase.jooq;
 
 
+import nl.sol.vampiredatabase.jooq.tables.Boon;
+import nl.sol.vampiredatabase.jooq.tables.Event;
+import nl.sol.vampiredatabase.jooq.tables.EventParticipant;
+import nl.sol.vampiredatabase.jooq.tables.IndexBoon;
+import nl.sol.vampiredatabase.jooq.tables.IndexCategory;
+import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity;
+import nl.sol.vampiredatabase.jooq.tables.IndexEvent;
+import nl.sol.vampiredatabase.jooq.tables.IndexInfo;
+import nl.sol.vampiredatabase.jooq.tables.IndexLanguage;
+import nl.sol.vampiredatabase.jooq.tables.IndexTag;
+import nl.sol.vampiredatabase.jooq.tables.IndexUserPermission;
+import nl.sol.vampiredatabase.jooq.tables.Info;
+import nl.sol.vampiredatabase.jooq.tables.Metadata;
+import nl.sol.vampiredatabase.jooq.tables.Note;
 import nl.sol.vampiredatabase.jooq.tables.Permissions;
+import nl.sol.vampiredatabase.jooq.tables.Person;
 import nl.sol.vampiredatabase.jooq.tables.RefreshTokens;
 import nl.sol.vampiredatabase.jooq.tables.RolePermissions;
 import nl.sol.vampiredatabase.jooq.tables.Roles;
+import nl.sol.vampiredatabase.jooq.tables.Tag;
+import nl.sol.vampiredatabase.jooq.tables.Translation;
+import nl.sol.vampiredatabase.jooq.tables.UserDataSecurity;
+import nl.sol.vampiredatabase.jooq.tables.UserPermission;
 import nl.sol.vampiredatabase.jooq.tables.UserRoles;
 import nl.sol.vampiredatabase.jooq.tables.Users;
 
@@ -19,9 +38,84 @@ import nl.sol.vampiredatabase.jooq.tables.Users;
 public class Tables {
 
     /**
+     * The table <code>public.boon</code>.
+     */
+    public static final Boon BOON = Boon.BOON;
+
+    /**
+     * The table <code>public.event</code>.
+     */
+    public static final Event EVENT = Event.EVENT;
+
+    /**
+     * The table <code>public.event_participant</code>.
+     */
+    public static final EventParticipant EVENT_PARTICIPANT = EventParticipant.EVENT_PARTICIPANT;
+
+    /**
+     * The table <code>public.index_boon</code>.
+     */
+    public static final IndexBoon INDEX_BOON = IndexBoon.INDEX_BOON;
+
+    /**
+     * The table <code>public.index_category</code>.
+     */
+    public static final IndexCategory INDEX_CATEGORY = IndexCategory.INDEX_CATEGORY;
+
+    /**
+     * The table <code>public.index_data_security</code>.
+     */
+    public static final IndexDataSecurity INDEX_DATA_SECURITY = IndexDataSecurity.INDEX_DATA_SECURITY;
+
+    /**
+     * The table <code>public.index_event</code>.
+     */
+    public static final IndexEvent INDEX_EVENT = IndexEvent.INDEX_EVENT;
+
+    /**
+     * The table <code>public.index_info</code>.
+     */
+    public static final IndexInfo INDEX_INFO = IndexInfo.INDEX_INFO;
+
+    /**
+     * The table <code>public.index_language</code>.
+     */
+    public static final IndexLanguage INDEX_LANGUAGE = IndexLanguage.INDEX_LANGUAGE;
+
+    /**
+     * The table <code>public.index_tag</code>.
+     */
+    public static final IndexTag INDEX_TAG = IndexTag.INDEX_TAG;
+
+    /**
+     * The table <code>public.index_user_permission</code>.
+     */
+    public static final IndexUserPermission INDEX_USER_PERMISSION = IndexUserPermission.INDEX_USER_PERMISSION;
+
+    /**
+     * The table <code>public.info</code>.
+     */
+    public static final Info INFO = Info.INFO;
+
+    /**
+     * The table <code>public.metadata</code>.
+     */
+    public static final Metadata METADATA = Metadata.METADATA;
+
+    /**
+     * The table <code>public.note</code>.
+     */
+    public static final Note NOTE = Note.NOTE;
+
+    /**
      * The table <code>public.permissions</code>.
      */
     public static final Permissions PERMISSIONS = Permissions.PERMISSIONS;
+
+    /**
+     * The table <code>public.person</code>.
+     */
+    public static final Person PERSON = Person.PERSON;
 
     /**
      * The table <code>public.refresh_tokens</code>.
@@ -37,6 +131,26 @@ public class Tables {
      * The table <code>public.roles</code>.
      */
     public static final Roles ROLES = Roles.ROLES;
+
+    /**
+     * The table <code>public.tag</code>.
+     */
+    public static final Tag TAG = Tag.TAG;
+
+    /**
+     * The table <code>public.translation</code>.
+     */
+    public static final Translation TRANSLATION = Translation.TRANSLATION;
+
+    /**
+     * The table <code>public.user_data_security</code>.
+     */
+    public static final UserDataSecurity USER_DATA_SECURITY = UserDataSecurity.USER_DATA_SECURITY;
+
+    /**
+     * The table <code>public.user_permission</code>.
+     */
+    public static final UserPermission USER_PERMISSION = UserPermission.USER_PERMISSION;
 
     /**
      * The table <code>public.user_roles</code>.
