@@ -24,9 +24,10 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Either a lightweight person reference or a recursively expanded historical person object.")
 @JsonTypeName("HistoricalPersonRelation")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class HistoricalPersonRelation   {
   private UUID id;
+  private String displayName;
   private Integer level;
   private @Valid List<@Valid HistoricalInfo> infos = new ArrayList<>();
   private @Valid List<@Valid HistoricalTag> tags = new ArrayList<>();
@@ -40,6 +41,7 @@ public class HistoricalPersonRelation   {
   @JsonCreator
   public HistoricalPersonRelation(
     @JsonProperty(required = true, value = "id") UUID id,
+    @JsonProperty(required = true, value = "displayName") String displayName,
     @JsonProperty(required = true, value = "level") Integer level,
     @JsonProperty(required = true, value = "infos") List<@Valid HistoricalInfo> infos,
     @JsonProperty(required = true, value = "tags") List<@Valid HistoricalTag> tags,
@@ -47,6 +49,7 @@ public class HistoricalPersonRelation   {
     @JsonProperty(required = true, value = "isFirst") Boolean isFirst
   ) {
     this.id = id;
+    this.displayName = displayName;
     this.level = level;
     this.infos = infos;
     this.tags = tags;
@@ -71,6 +74,25 @@ public class HistoricalPersonRelation   {
   @JsonProperty(required = true, value = "id")
   public void setId(UUID id) {
     this.id = id;
+  }
+
+  /**
+   **/
+  public HistoricalPersonRelation displayName(String displayName) {
+    this.displayName = displayName;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "displayName")
+  @NotNull public String getDisplayName() {
+    return displayName;
+  }
+
+  @JsonProperty(required = true, value = "displayName")
+  public void setDisplayName(String displayName) {
+    this.displayName = displayName;
   }
 
   /**
@@ -231,6 +253,7 @@ public class HistoricalPersonRelation   {
     }
     HistoricalPersonRelation historicalPersonRelation = (HistoricalPersonRelation) o;
     return Objects.equals(this.id, historicalPersonRelation.id) &&
+        Objects.equals(this.displayName, historicalPersonRelation.displayName) &&
         Objects.equals(this.level, historicalPersonRelation.level) &&
         Objects.equals(this.infos, historicalPersonRelation.infos) &&
         Objects.equals(this.tags, historicalPersonRelation.tags) &&
@@ -241,7 +264,7 @@ public class HistoricalPersonRelation   {
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, level, infos, tags, lastEdit, nextEdit, isFirst);
+    return Objects.hash(id, displayName, level, infos, tags, lastEdit, nextEdit, isFirst);
   }
 
   @Override
@@ -250,6 +273,7 @@ public class HistoricalPersonRelation   {
     sb.append("class HistoricalPersonRelation {\n");
     
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
+    sb.append("    displayName: ").append(toIndentedString(displayName)).append("\n");
     sb.append("    level: ").append(toIndentedString(level)).append("\n");
     sb.append("    infos: ").append(toIndentedString(infos)).append("\n");
     sb.append("    tags: ").append(toIndentedString(tags)).append("\n");

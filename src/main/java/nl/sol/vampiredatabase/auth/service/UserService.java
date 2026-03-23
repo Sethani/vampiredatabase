@@ -22,6 +22,7 @@ public class UserService {
 
   private static final String DEFAULT_LANGUAGE_ID = "EN";
   private static final String DEFAULT_ESCAPE_WEBSITE = "www.domain-utrecht.nl";
+  private static final String DEFAULT_STYLESHEET = "business";
 
   private final UserRepository userRepository;
   private final PasswordService passwordService;
@@ -56,6 +57,7 @@ public class UserService {
                   normalizeLanguageId(request.getLanguageId()),
                   null,
                   normalizeEscapeWebsite(request.getEscapeWebsite()),
+                  normalizeStylesheet(request.getStylesheet()),
                   bootstrapAdmin));
       if (bootstrapAdmin) {
         userRepository.ensurePermissionExists(authConfig.adminRole());
@@ -105,6 +107,9 @@ public class UserService {
                   request.getEscapeWebsite() == null
                       ? existing.escapeWebsite()
                       : normalizeEscapeWebsite(request.getEscapeWebsite()),
+                  request.getStylesheet() == null
+                      ? existing.stylesheet()
+                      : normalizeStylesheet(request.getStylesheet()),
                   existing.active()));
       if (updated == null) {
         throw new NoSuchElementException("User not found");
@@ -177,6 +182,7 @@ public class UserService {
                   existing.languageId(),
                   personEntityId,
                   existing.escapeWebsite(),
+                  existing.stylesheet(),
                   Boolean.TRUE.equals(request.getActive())));
       if (updated == null) {
         throw new NoSuchElementException("User not found");
@@ -246,6 +252,13 @@ public class UserService {
       return DEFAULT_ESCAPE_WEBSITE;
     }
     return escapeWebsite.trim();
+  }
+
+  private String normalizeStylesheet(String stylesheet) {
+    if (stylesheet == null || stylesheet.isBlank()) {
+      return DEFAULT_STYLESHEET;
+    }
+    return "warm".equalsIgnoreCase(stylesheet.trim()) ? "warm" : DEFAULT_STYLESHEET;
   }
 
   private boolean isBlank(String value) {

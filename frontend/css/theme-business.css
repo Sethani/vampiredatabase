@@ -1,0 +1,25 @@
+:root {
+    --font-body: "Segoe UI", Tahoma, Geneva, Arial, sans-serif;
+    --font-display: "Segoe UI", Tahoma, Geneva, Arial, sans-serif;
+    --page-background:
+        linear-gradient(180deg, #f8f9f9 0%, #f2f3f5 100%);
+    --auth-background:
+        radial-gradient(circle at 18% 18%, rgba(36, 122, 172, 0.14), transparent 25%),
+        linear-gradient(180deg, #f8f9f9 0%, #eef1f4 100%);
+    --ink: #576074;
+    --muted: #6c7689;
+    --accent: #247aac;
+    --accent-strong: #1e648c;
+    --accent-soft: rgba(36, 122, 172, 0.08);
+    --accent-2: #82aeca;
+    --panel-bg: rgba(255, 255, 255, 0.96);
+    --panel-bg-strong: #ffffff;
+    --menu-panel-bg: rgba(255, 255, 255, 0.99);
+    --input-bg: #ffffff;
+    --border: rgba(87, 96, 116, 0.16);
+    --border-strong: rgba(87, 96, 116, 0.24);
+    --shadow: 0 20px 42px rgba(87, 96, 116, 0.12);
+    --table-header-bg: rgba(36, 122, 172, 0.08);
+    --quiet-bg: rgba(87, 96, 116, 0.06);
+    --button-text: #ffffff;
+}

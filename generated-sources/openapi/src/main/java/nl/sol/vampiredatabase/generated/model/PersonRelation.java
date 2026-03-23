@@ -23,9 +23,10 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Either a lightweight person reference or a recursively expanded person object.")
 @JsonTypeName("PersonRelation")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class PersonRelation   {
   private UUID id;
+  private String displayName;
   private Integer level;
   private @Valid List<@Valid Info> infos = new ArrayList<>();
   private @Valid List<@Valid Tag> tags = new ArrayList<>();
@@ -36,11 +37,13 @@ public class PersonRelation   {
   @JsonCreator
   public PersonRelation(
     @JsonProperty(required = true, value = "id") UUID id,
+    @JsonProperty(required = true, value = "displayName") String displayName,
     @JsonProperty(required = true, value = "level") Integer level,
     @JsonProperty(required = true, value = "infos") List<@Valid Info> infos,
     @JsonProperty(required = true, value = "tags") List<@Valid Tag> tags
   ) {
     this.id = id;
+    this.displayName = displayName;
     this.level = level;
     this.infos = infos;
     this.tags = tags;
@@ -63,6 +66,25 @@ public class PersonRelation   {
   @JsonProperty(required = true, value = "id")
   public void setId(UUID id) {
     this.id = id;
+  }
+
+  /**
+   **/
+  public PersonRelation displayName(String displayName) {
+    this.displayName = displayName;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "displayName")
+  @NotNull public String getDisplayName() {
+    return displayName;
+  }
+
+  @JsonProperty(required = true, value = "displayName")
+  public void setDisplayName(String displayName) {
+    this.displayName = displayName;
   }
 
   /**
@@ -166,6 +188,7 @@ public class PersonRelation   {
     }
     PersonRelation personRelation = (PersonRelation) o;
     return Objects.equals(this.id, personRelation.id) &&
+        Objects.equals(this.displayName, personRelation.displayName) &&
         Objects.equals(this.level, personRelation.level) &&
         Objects.equals(this.infos, personRelation.infos) &&
         Objects.equals(this.tags, personRelation.tags);
@@ -173,7 +196,7 @@ public class PersonRelation   {
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, level, infos, tags);
+    return Objects.hash(id, displayName, level, infos, tags);
   }
 
   @Override
@@ -182,6 +205,7 @@ public class PersonRelation   {
     sb.append("class PersonRelation {\n");
     
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
+    sb.append("    displayName: ").append(toIndentedString(displayName)).append("\n");
     sb.append("    level: ").append(toIndentedString(level)).append("\n");
     sb.append("    infos: ").append(toIndentedString(infos)).append("\n");
     sb.append("    tags: ").append(toIndentedString(tags)).append("\n");

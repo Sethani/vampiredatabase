@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Person</title>
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="person" data-authenticated-only="true" data-active-only="true">
+<header class="hero app-hero">
+    <div>
+        <p class="eyebrow">Person</p>
+        <h1 id="person-title">Person</h1>
+        <p id="person-subtitle" class="lede">Loading person details.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content person-content">
+    <section class="person-main">
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2>Information</h2>
+                    <p id="person-status" class="status" role="status" aria-live="polite"></p>
+                </div>
+            </div>
+            <div id="person-info-list" class="detail-list"></div>
+        </section>
+
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2>Tags</h2>
+                    <p class="hint">Current tags and their linked targets.</p>
+                </div>
+            </div>
+            <div id="person-tag-list"></div>
+        </section>
+    </section>
+
+    <aside class="person-sidebar">
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2>Actions</h2>
+                    <p class="hint">Editing and history entry points live here.</p>
+                </div>
+            </div>
+            <div id="person-action-bar" class="person-action-bar"></div>
+        </section>
+    </aside>
+</main>
+
+<script type="module" src="/js/person-page.js"></script>
+</body>
+</html>

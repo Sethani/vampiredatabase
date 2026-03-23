@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Person Editor</title>
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="person-editor" data-authenticated-only="true" data-active-only="true" data-required-permission-any="Write,Admin">
+<header class="hero app-hero">
+    <div>
+        <p class="eyebrow">Person</p>
+        <h1 id="editor-title">Person Editor</h1>
+        <p id="editor-subtitle" class="lede">Create or edit a person and their visible information.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content person-content">
+    <section class="person-main">
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2>Information</h2>
+                    <p class="hint">These rows become versioned info fields on the person.</p>
+                </div>
+                <button id="add-info-button" type="button">Add Info</button>
+            </div>
+            <div id="editor-info-list" class="editor-stack"></div>
+        </section>
+
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2>Tags</h2>
+                    <p class="hint">Tag relations can point to another tag or another person.</p>
+                </div>
+                <button id="add-tag-button" type="button">Add Tag</button>
+            </div>
+            <div id="editor-tag-list" class="editor-stack"></div>
+        </section>
+    </section>
+
+    <aside class="person-sidebar">
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2>Save</h2>
+                    <p class="hint">Saving writes one new historical person edit.</p>
+                </div>
+            </div>
+            <div class="stack">
+                <p id="editor-status" class="status" role="status" aria-live="polite"></p>
+                <div class="person-action-bar">
+                    <button id="save-person-button" type="button">Save Person</button>
+                    <a id="cancel-person-link" href="/">Cancel</a>
+                </div>
+            </div>
+        </section>
+    </aside>
+</main>
+
+<script type="module" src="/js/person-editor-page.js"></script>
+</body>
+</html>

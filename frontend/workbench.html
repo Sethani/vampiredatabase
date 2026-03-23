@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend Workbench</title>
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="workbench" data-authenticated-only="true" data-active-only="true">
+<header class="hero compact">
+    <div>
+        <p class="eyebrow">Workbench</p>
+        <h1>Frontend Primitives</h1>
+        <p class="lede">Generic API, table, and dropdown patterns wired to the live backend.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content">
+    <section class="card stack">
+        <div>
+            <h2>Saved Layout Form</h2>
+            <p class="hint">This uses the generic API client, reference loaders, and reusable select builders.</p>
+        </div>
+
+        <form id="layout-form">
+            <div class="split">
+                <label>
+                    Layout name
+                    <input type="text" name="name" placeholder="Search layout name" required>
+                </label>
+                <label>
+                    Sort target
+                    <select name="sortTarget"></select>
+                </label>
+            </div>
+
+            <div class="split">
+                <label>
+                    Sort direction
+                    <select name="sortDirection"></select>
+                </label>
+                <label>
+                    Sort option
+                    <select name="sortValue"></select>
+                </label>
+            </div>
+
+            <label>
+                Info columns
+                <select name="infoIndexIds" multiple></select>
+            </label>
+
+            <label>
+                Tag categories
+                <select name="tagCategoryIds" multiple></select>
+            </label>
+
+            <label>
+                <input type="checkbox" name="defaultLayout">
+                Make this the default layout
+            </label>
+
+            <div class="toolbar">
+                <button type="submit">Create layout</button>
+                <button type="button" id="refresh-layouts">Refresh layouts</button>
+            </div>
+        </form>
+
+        <p id="form-status" class="status">Ready</p>
+    </section>
+
+    <section class="card stack">
+        <div>
+            <h2>Live References</h2>
+            <p class="hint">These dropdowns are generated from generic `ReferenceOption` lists.</p>
+        </div>
+        <div class="split">
+            <label>
+                Category dropdown
+                <select id="category-preview"></select>
+            </label>
+            <label>
+                Info type dropdown
+                <select id="info-preview"></select>
+            </label>
+        </div>
+    </section>
+
+    <section class="card stack">
+        <div class="toolbar">
+            <h2>Saved Layouts</h2>
+            <button type="button" id="reload-table">Reload</button>
+        </div>
+        <div id="layout-table"></div>
+    </section>
+</main>
+
+<script type="module">
+    import { initializeShell } from "/js/app-shell.js";
+    import { guardPage } from "/js/page-guard.js";
+    import { personSearchLayoutApi, referenceApi } from "/js/resources.js";
+    import { asSelectOptions, populateSelect, selectedValues } from "/js/ui/select.js";
+    import { renderTable } from "/js/ui/table.js";
+
+    await initializeShell();
+    await guardPage();
+
+    const form = document.getElementById("layout-form");
+    const status = document.getElementById("form-status");
+    const infoSelect = form.elements.namedItem("infoIndexIds");
+    const tagCategorySelect = form.elements.namedItem("tagCategoryIds");
+    const sortTargetSelect = form.elements.namedItem("sortTarget");
+    const sortDirectionSelect = form.elements.namedItem("sortDirection");
+    const sortValueSelect = form.elements.namedItem("sortValue");
+    const categoryPreview = document.getElementById("category-preview");
+    const infoPreview = document.getElementById("info-preview");
+    const layoutTableRoot = document.getElementById("layout-table");
+
+    let references = {
+        categories: [],
+        infoTypes: []
+    };
+
+    await loadReferences();
+    await loadLayouts();
+
+    document.getElementById("refresh-layouts").addEventListener("click", () => loadLayouts());
+    document.getElementById("reload-table").addEventListener("click", () => loadLayouts());
+    sortTargetSelect.addEventListener("change", updateSortValueSelect);
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        try {
+            setStatus("Saving layout...");
+            await personSearchLayoutApi.create(buildPayload());
+            form.reset();
+            updateSortValueSelect();
+            await loadLayouts();
+            setStatus("Layout saved.");
+        } catch (error) {
+            setStatus(error.message, true);
+        }
+    });
+
+    async function loadReferences() {
+        try {
+            const [categories, infoTypes] = await Promise.all([
+                referenceApi.categories(),
+                referenceApi.infoTypes()
+            ]);
+
+            references = { categories, infoTypes };
+
+            populateSelect(categoryPreview, {
+                placeholder: "Choose a category",
+                options: asSelectOptions(categories)
+            });
+            populateSelect(infoPreview, {
+                placeholder: "Choose an info type",
+                options: asSelectOptions(infoTypes)
+            });
+            populateSelect(infoSelect, {
+                multiple: true,
+                options: asSelectOptions(infoTypes)
+            });
+            populateSelect(tagCategorySelect, {
+                multiple: true,
+                options: asSelectOptions(categories)
+            });
+            populateSelect(sortTargetSelect, {
+                options: [
+                    { value: "", label: "No sort" },
+                    { value: "personField", label: "Person field" },
+                    { value: "infoIndexId", label: "Info column" },
+                    { value: "tagCategoryId", label: "Tag category" }
+                ]
+            });
+            populateSelect(sortDirectionSelect, {
+                options: [
+                    { value: "asc", label: "Ascending" },
+                    { value: "desc", label: "Descending" }
+                ],
+                value: "asc"
+            });
+            updateSortValueSelect();
+        } catch (error) {
+            setStatus(`Failed to load references: ${error.message}`, true);
+        }
+    }
+
+    function updateSortValueSelect() {
+        const target = sortTargetSelect.value;
+
+        if (target === "personField") {
+            populateSelect(sortValueSelect, {
+                placeholder: "Choose a person field",
+                options: [{ value: "id", label: "ID" }]
+            });
+            return;
+        }
+
+        if (target === "infoIndexId") {
+            populateSelect(sortValueSelect, {
+                placeholder: "Choose an info type",
+                options: asSelectOptions(references.infoTypes)
+            });
+            return;
+        }
+
+        if (target === "tagCategoryId") {
+            populateSelect(sortValueSelect, {
+                placeholder: "Choose a category",
+                options: asSelectOptions(references.categories)
+            });
+            return;
+        }
+
+        populateSelect(sortValueSelect, {
+            placeholder: "No sort target selected",
+            options: []
+        });
+    }
+
+    async function loadLayouts() {
+        try {
+            const layouts = await personSearchLayoutApi.list();
+            renderLayouts(layouts);
+        } catch (error) {
+            setStatus(`Failed to load layouts: ${error.message}`, true);
+        }
+    }
+
+    function renderLayouts(layouts) {
+        const infoNames = new Map(references.infoTypes.map((item) => [item.id, item.displayName]));
+        const categoryNames = new Map(references.categories.map((item) => [item.id, item.displayName]));
+
+        renderTable(layoutTableRoot, {
+            emptyMessage: "No saved layouts yet.",
+            columns: [
+                { header: "Name", key: "name" },
+                {
+                    header: "Default",
+                    render: (layout) => (layout.defaultLayout ? "Yes" : "No")
+                },
+                {
+                    header: "Info Columns",
+                    render: (layout) => renderPills(layout.infoIndexIds, infoNames)
+                },
+                {
+                    header: "Tag Categories",
+                    render: (layout) => renderPills(layout.tagCategoryIds, categoryNames)
+                },
+                {
+                    header: "Sort",
+                    render: (layout) => formatSort(layout.sort, infoNames, categoryNames)
+                },
+                {
+                    header: "Actions",
+                    render: (layout) => {
+                        const button = document.createElement("button");
+                        button.type = "button";
+                        button.textContent = "Delete";
+                        button.addEventListener("click", async () => {
+                            try {
+                                setStatus("Deleting layout...");
+                                await personSearchLayoutApi.remove(layout.id);
+                                await loadLayouts();
+                                setStatus("Layout deleted.");
+                            } catch (error) {
+                                setStatus(error.message, true);
+                            }
+                        });
+                        return button;
+                    }
+                }
+            ],
+            rows: layouts
+        });
+    }
+
+    function renderPills(ids, labelMap) {
+        if (!ids || ids.length === 0) {
+            return "None";
+        }
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "pill-list";
+
+        for (const id of ids) {
+            const pill = document.createElement("span");
+            pill.className = "pill";
+            pill.textContent = labelMap.get(id) || id;
+            wrapper.appendChild(pill);
+        }
+
+        return wrapper;
+    }
+
+    function formatSort(sort, infoNames, categoryNames) {
+        if (!sort) {
+            return "None";
+        }
+        if (sort.personField) {
+            return `${sort.direction} person.${sort.personField}`;
+        }
+        if (sort.infoIndexId) {
+            return `${sort.direction} info:${infoNames.get(sort.infoIndexId) || sort.infoIndexId}`;
+        }
+        if (sort.tagCategoryId) {
+            return `${sort.direction} category:${categoryNames.get(sort.tagCategoryId) || sort.tagCategoryId}`;
+        }
+        return "None";
+    }
+
+    function buildPayload() {
+        const sortTarget = sortTargetSelect.value;
+        const sortValue = sortValueSelect.value;
+        const sort = !sortTarget || !sortValue
+            ? null
+            : {
+                direction: sortDirectionSelect.value,
+                [sortTarget]: sortValue
+            };
+
+        return {
+            name: String(form.elements.namedItem("name").value || "").trim(),
+            defaultLayout: form.elements.namedItem("defaultLayout").checked,
+            infoIndexIds: selectedValues(infoSelect),
+            tagCategoryIds: selectedValues(tagCategorySelect),
+            sort
+        };
+    }
+
+    function setStatus(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle("error", isError);
+    }
+</script>
+</body>
+</html>

@@ -23,9 +23,16 @@ import org.jooq.impl.SQLDataType;
 public class IndexInfoRepository {
 
   private static final org.jooq.Table<?> TRANSLATIONS_INFO = DSL.table(DSL.name("translations_info"));
+  private static final Field<Boolean> INDEX_INFO_BASE_INFO =
+      DSL.field(DSL.name("base_info"), SQLDataType.BOOLEAN.nullable(false));
 
   public List<IndexInfo> findAll(DSLContext dsl) {
-    return dsl.select(INDEX_INFO.ID, INDEX_INFO.NAME, INDEX_INFO.INDEX_DATA_SECURITY_ID, INDEX_INFO.VIEW_ORDER)
+    return dsl.select(
+            INDEX_INFO.ID,
+            INDEX_INFO.NAME,
+            INDEX_INFO.INDEX_DATA_SECURITY_ID,
+            INDEX_INFO.VIEW_ORDER,
+            INDEX_INFO_BASE_INFO)
         .from(INDEX_INFO)
         .orderBy(INDEX_INFO.VIEW_ORDER.asc(), INDEX_INFO.NAME.asc())
         .fetch(this::mapRecord);
@@ -69,7 +76,12 @@ public class IndexInfoRepository {
   }
 
   public Optional<IndexInfo> findById(DSLContext dsl, UUID id) {
-    return dsl.select(INDEX_INFO.ID, INDEX_INFO.NAME, INDEX_INFO.INDEX_DATA_SECURITY_ID, INDEX_INFO.VIEW_ORDER)
+    return dsl.select(
+            INDEX_INFO.ID,
+            INDEX_INFO.NAME,
+            INDEX_INFO.INDEX_DATA_SECURITY_ID,
+            INDEX_INFO.VIEW_ORDER,
+            INDEX_INFO_BASE_INFO)
         .from(INDEX_INFO)
         .where(INDEX_INFO.ID.eq(id))
         .fetchOptional(this::mapRecord);
@@ -78,8 +90,8 @@ public class IndexInfoRepository {
   public IndexInfo insert(DSLContext dsl, IndexInfoWriteRequest request) {
     UUID id = UUID.randomUUID();
     dsl.insertInto(INDEX_INFO)
-        .columns(INDEX_INFO.ID, INDEX_INFO.NAME, INDEX_INFO.INDEX_DATA_SECURITY_ID)
-        .values(id, request.name(), request.indexDataSecurityId())
+        .columns(INDEX_INFO.ID, INDEX_INFO.NAME, INDEX_INFO.INDEX_DATA_SECURITY_ID, INDEX_INFO_BASE_INFO)
+        .values(id, request.name(), request.indexDataSecurityId(), request.baseInfo())
         .execute();
     return findById(dsl, id).orElseThrow();
   }
@@ -89,6 +101,7 @@ public class IndexInfoRepository {
         dsl.update(INDEX_INFO)
                 .set(INDEX_INFO.NAME, request.name())
                 .set(INDEX_INFO.INDEX_DATA_SECURITY_ID, request.indexDataSecurityId())
+                .set(INDEX_INFO_BASE_INFO, request.baseInfo())
                 .where(INDEX_INFO.ID.eq(id))
                 .execute()
             == 1;
@@ -131,6 +144,7 @@ public class IndexInfoRepository {
         record.get(INDEX_INFO.ID),
         record.get(INDEX_INFO.NAME),
         record.get(INDEX_INFO.INDEX_DATA_SECURITY_ID),
-        record.get(INDEX_INFO.VIEW_ORDER));
+        record.get(INDEX_INFO.VIEW_ORDER),
+        Boolean.TRUE.equals(record.get(INDEX_INFO_BASE_INFO)));
   }
 }

@@ -20,9 +20,10 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="A current title/tag on a person. `id` is the tag aggregate id that can be used for delete operations. `target` describes the direct thing this title points at when known. `children` contains reverse-linked titles such as an Elder's Ancilla or a Sire's Childer. ")
 @JsonTypeName("Tag")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class Tag   {
   private UUID id;
+  private UUID indexId;
   private String name;
   private TagTarget target;
   private @Valid List<@Valid Tag> children = new ArrayList<>();
@@ -33,9 +34,11 @@ public class Tag   {
   @JsonCreator
   public Tag(
     @JsonProperty(required = true, value = "id") UUID id,
+    @JsonProperty(required = true, value = "indexId") UUID indexId,
     @JsonProperty(required = true, value = "name") String name
   ) {
     this.id = id;
+    this.indexId = indexId;
     this.name = name;
   }
 
@@ -56,6 +59,25 @@ public class Tag   {
   @JsonProperty(required = true, value = "id")
   public void setId(UUID id) {
     this.id = id;
+  }
+
+  /**
+   **/
+  public Tag indexId(UUID indexId) {
+    this.indexId = indexId;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "indexId")
+  @NotNull public UUID getIndexId() {
+    return indexId;
+  }
+
+  @JsonProperty(required = true, value = "indexId")
+  public void setIndexId(UUID indexId) {
+    this.indexId = indexId;
   }
 
   /**
@@ -142,6 +164,7 @@ public class Tag   {
     }
     Tag tag = (Tag) o;
     return Objects.equals(this.id, tag.id) &&
+        Objects.equals(this.indexId, tag.indexId) &&
         Objects.equals(this.name, tag.name) &&
         Objects.equals(this.target, tag.target) &&
         Objects.equals(this.children, tag.children);
@@ -149,7 +172,7 @@ public class Tag   {
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, name, target, children);
+    return Objects.hash(id, indexId, name, target, children);
   }
 
   @Override
@@ -158,6 +181,7 @@ public class Tag   {
     sb.append("class Tag {\n");
     
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
+    sb.append("    indexId: ").append(toIndentedString(indexId)).append("\n");
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
     sb.append("    target: ").append(toIndentedString(target)).append("\n");
     sb.append("    children: ").append(toIndentedString(children)).append("\n");

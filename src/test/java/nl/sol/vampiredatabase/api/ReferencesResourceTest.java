@@ -13,8 +13,16 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.service.PasswordService;
+import nl.sol.vampiredatabase.info.model.InfoWriteRequest;
+import nl.sol.vampiredatabase.info.service.InfoService;
+import nl.sol.vampiredatabase.note.model.NoteWriteRequest;
+import nl.sol.vampiredatabase.note.service.NoteService;
+import nl.sol.vampiredatabase.person.model.PersonWriteRequest;
+import nl.sol.vampiredatabase.person.service.PersonService;
 import nl.sol.vampiredatabase.testing.PostgresTestResource;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,14 +34,32 @@ class ReferencesResourceTest {
 
   private final DSLContext dsl;
   private final PasswordService passwordService;
+  private final NoteService noteService;
+  private final PersonService personService;
+  private final InfoService infoService;
 
-  ReferencesResourceTest(DSLContext dsl, PasswordService passwordService) {
+  ReferencesResourceTest(
+      DSLContext dsl,
+      PasswordService passwordService,
+      NoteService noteService,
+      PersonService personService,
+      InfoService infoService) {
     this.dsl = dsl;
     this.passwordService = passwordService;
+    this.noteService = noteService;
+    this.personService = personService;
+    this.infoService = infoService;
   }
 
   @BeforeEach
   void setUp() {
+    dsl.deleteFrom(table(name("note"))).execute();
+    dsl.deleteFrom(table(name("metadata"))).where(field(name("item_type")).eq("note")).execute();
+    dsl.deleteFrom(table(name("translations_tags"))).execute();
+    dsl.deleteFrom(table(name("index_tag"))).where(field(name("name")).like("ref_tag_%")).execute();
+    dsl.deleteFrom(table(name("translations_category"))).execute();
+    dsl.deleteFrom(table(name("index_category"))).where(field(name("name")).like("ref_cat_%")).execute();
+    dsl.deleteFrom(table(name("translations_info"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
     dsl.deleteFrom(table(name("index_language"))).where(field(name("id")).eq("EN")).execute();
@@ -134,6 +160,62 @@ class ReferencesResourceTest {
   }
 
   @Test
+  void tagEndpointReturnsTranslatedDisplayNameAndCurrentNotes() {
+    UUID userId = UUID.randomUUID();
+    UUID categoryId = UUID.randomUUID();
+    UUID tagId = UUID.randomUUID();
+
+    dsl.insertInto(table(name("users")))
+        .columns(
+            field(name("id")),
+            field(name("username")),
+            field(name("display_name")),
+            field(name("language_id")),
+            field(name("password_hash")),
+            field(name("active")))
+        .values(userId, "tag-user", "Tag User", "EN", passwordService.hash("secret123"), true)
+        .execute();
+
+    dsl.insertInto(table(name("index_category")))
+        .columns(field(name("id")), field(name("name")))
+        .values(categoryId, "ref_cat_domain")
+        .execute();
+
+    dsl.insertInto(table(name("translations_category")))
+        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .values(UUID.randomUUID(), categoryId, "EN", "Domain")
+        .execute();
+
+    dsl.insertInto(table(name("index_tag")))
+        .columns(field(name("id")), field(name("name")), field(name("category_id")))
+        .values(tagId, "ref_tag_utrecht", categoryId)
+        .execute();
+
+    dsl.insertInto(table(name("translations_tags")))
+        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .values(UUID.randomUUID(), tagId, "EN", "Domain Utrecht")
+        .execute();
+
+    noteService.create(
+        new AuthenticatedUser(userId, "tag-user", "Tag User", "EN", null, "business", true, Set.of()),
+        new NoteWriteRequest("index_tag", tagId, "The city domain.", null, false));
+
+    String accessToken = loginAndGetAccessToken("tag-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .when()
+        .get("/api/references/tags/{id}", tagId)
+        .then()
+        .statusCode(200)
+        .body("displayName", equalTo("Domain Utrecht"))
+        .body("notes", hasSize(1))
+        .body("notes[0].value", equalTo("The city domain."));
+  }
+
+  @Test
   void inactiveUserCannotAccessReferenceEndpoints() {
     UUID userId = UUID.randomUUID();
 
@@ -158,6 +240,113 @@ class ReferencesResourceTest {
         .get("/api/references/info-types")
         .then()
         .statusCode(403);
+  }
+
+  @Test
+  void peopleReferenceSearchReturnsVisibleDisplayNames() {
+    UUID userId = UUID.randomUUID();
+    UUID firstNameInfoId = UUID.randomUUID();
+    UUID lastNameInfoId = UUID.randomUUID();
+
+    dsl.insertInto(table(name("users")))
+        .columns(
+            field(name("id")),
+            field(name("username")),
+            field(name("display_name")),
+            field(name("language_id")),
+            field(name("password_hash")),
+            field(name("active")))
+        .values(userId, "person-ref-user", "Person Ref User", "EN", passwordService.hash("secret123"), true)
+        .execute();
+
+    dsl.insertInto(table(name("index_info")))
+        .columns(field(name("id")), field(name("name")), field(name("view_order")), field(name("base_info")))
+        .values(firstNameInfoId, "first_name", 0, true)
+        .values(lastNameInfoId, "last_name", 1, true)
+        .execute();
+
+    AuthenticatedUser actor =
+        new AuthenticatedUser(
+            userId, "person-ref-user", "Person Ref User", "EN", null, "business", true, Set.of("Write"));
+    var andreas = personService.create(actor, new PersonWriteRequest(null, false));
+    var helena = personService.create(actor, new PersonWriteRequest(null, false));
+    infoService.create(actor, new InfoWriteRequest(firstNameInfoId, "Andreas", andreas.entityId(), null, false));
+    infoService.create(actor, new InfoWriteRequest(lastNameInfoId, "Backlund", andreas.entityId(), null, false));
+    infoService.create(actor, new InfoWriteRequest(firstNameInfoId, "Helena", helena.entityId(), null, false));
+    infoService.create(actor, new InfoWriteRequest(lastNameInfoId, "Vale", helena.entityId(), null, false));
+
+    String accessToken = loginAndGetAccessToken("person-ref-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .queryParam("query", "Andreas Backlund")
+        .when()
+        .get("/api/references/people")
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(1))
+        .body("[0].id", equalTo(andreas.entityId().toString()))
+        .body("[0].displayName", equalTo("Andreas Backlund"));
+  }
+
+  @Test
+  void tagDefinitionsExposeRelationMetadata() {
+    UUID userId = UUID.randomUUID();
+    UUID categoryId = UUID.randomUUID();
+    UUID relatedCategoryId = UUID.randomUUID();
+    UUID tagId = UUID.randomUUID();
+
+    dsl.insertInto(table(name("users")))
+        .columns(
+            field(name("id")),
+            field(name("username")),
+            field(name("display_name")),
+            field(name("language_id")),
+            field(name("password_hash")),
+            field(name("active")))
+        .values(userId, "tag-def-user", "Tag Def User", "EN", passwordService.hash("secret123"), true)
+        .execute();
+
+    dsl.insertInto(table(name("index_category")))
+        .columns(field(name("id")), field(name("name")))
+        .values(categoryId, "ref_cat_role")
+        .values(relatedCategoryId, "ref_cat_domain")
+        .execute();
+
+    dsl.insertInto(table(name("translations_category")))
+        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .values(UUID.randomUUID(), categoryId, "EN", "Role")
+        .values(UUID.randomUUID(), relatedCategoryId, "EN", "Domain")
+        .execute();
+
+    dsl.insertInto(table(name("index_tag")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("related_category_id")),
+            field(name("category_id")))
+        .values(tagId, "ref_tag_sheriff", relatedCategoryId, categoryId)
+        .execute();
+
+    dsl.insertInto(table(name("translations_tags")))
+        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .values(UUID.randomUUID(), tagId, "EN", "Sheriff")
+        .execute();
+
+    String accessToken = loginAndGetAccessToken("tag-def-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .when()
+        .get("/api/references/tag-definitions")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == '%s' }.displayName".formatted(tagId), equalTo("Sheriff"))
+        .body("find { it.id == '%s' }.relatedCategoryId".formatted(tagId), equalTo(relatedCategoryId.toString()));
   }
 
   private UUID ensureSecurityTag(String name) {

@@ -156,6 +156,23 @@ public class TagRepository
         .fetch(this::mapRecord);
   }
 
+  public List<TagVersion> findAllCurrent(org.jooq.DSLContext dsl, UUID callerUserId) {
+    return dsl.select(selectFields())
+        .from(TAG)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("tag"))
+        .and(METADATA.ITEM_ID.eq(TAG.ID))
+        .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(TAG.CURRENT_IND.eq(true))
+        .and(TAG.PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .orderBy(PERSON_ENTITY_ID_FIELD.asc(), METADATA.SEEN_FROM.asc())
+        .fetch(this::mapRecord);
+  }
+
   public List<TagVersion> findCurrentByRelatedTagId(
       org.jooq.DSLContext dsl, UUID relatedTagId, UUID callerUserId) {
     return findCurrentByRelation(dsl, RELATED_TAG_ENTITY_ID_FIELD, relatedTagId, callerUserId);

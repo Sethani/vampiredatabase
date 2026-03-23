@@ -3,50 +3,181 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vampire Database</title>
-    <link rel="stylesheet" href="/css/site.css">
+    <title>People</title>
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
 </head>
-<body data-page="home">
-<header class="hero">
+<body data-page="home" data-authenticated-only="true" data-active-only="true">
+<header class="hero app-hero">
     <div>
-        <p class="eyebrow">Scaffold</p>
-        <h1>Vampire Database</h1>
-        <p class="lede">Static frontend, Quarkus API, PostgreSQL, Flyway, jOOQ, and starter auth plumbing.</p>
+        <p class="eyebrow">Search</p>
+        <h1 id="search-page-title">People</h1>
+        <p id="search-scope" class="lede">All visible people.</p>
     </div>
     <nav id="top-menu"></nav>
 </header>
 
-<main class="content">
-    <section class="card">
-        <h2>Status</h2>
-        <p>This page is public. Use the menu to sign in and test protected navigation.</p>
-        <pre id="health-output">Loading health...</pre>
+<main class="content search-content">
+    <section class="card search-toolbar-card">
+        <form id="search-form" class="search-form" novalidate>
+            <div class="search-toolbar">
+                <label class="search-input">
+                    <span>Look In Any Data</span>
+                    <input id="search-text" type="search" name="query" autocomplete="off" placeholder="Search across connected people too">
+                </label>
+                <label class="layout-input">
+                    <span>Layout</span>
+                    <select id="layout-select" name="layout"></select>
+                </label>
+                <button type="submit">Run search</button>
+                <button id="search-reset" type="button" class="quiet-button">Reset</button>
+            </div>
+
+            <div class="search-controls-bar" role="tablist" aria-label="Search controls">
+                <button id="toggle-fields" type="button" class="quiet-button search-toggle" aria-expanded="false">
+                    Show fields <span id="fields-count" class="search-toggle-count">(0 active)</span>
+                </button>
+                <button id="toggle-filters" type="button" class="quiet-button search-toggle" aria-expanded="false">
+                    Extra search criteria <span id="filters-count" class="search-toggle-count">(0 active)</span>
+                </button>
+                <button id="toggle-sorting" type="button" class="quiet-button search-toggle" aria-expanded="false">
+                    Sorting order <span id="sorting-count" class="search-toggle-count">(0 active)</span>
+                </button>
+            </div>
+        </form>
+        <p id="search-status" class="status" role="status" aria-live="polite"></p>
     </section>
+
+    <section id="fields-panel" class="card search-panel hidden">
+        <div class="panel-header">
+            <div>
+                <h2>Show Fields</h2>
+                <p class="hint">Choose which info and tag columns are visible, and reorder them.</p>
+            </div>
+            <button type="button" class="editor-icon-button panel-close-button" data-close-panel="fields" aria-label="Close show fields">×</button>
+        </div>
+        <div class="stack">
+            <div id="fields-list" class="editor-list"></div>
+            <div class="split panel-add-grid">
+                <div class="inline-editor">
+                    <label>
+                        Add info field
+                        <select id="add-info-field-select"></select>
+                    </label>
+                    <button id="add-info-field-button" type="button">Add info</button>
+                </div>
+                <div class="inline-editor">
+                    <label>
+                        Add tag field
+                        <select id="add-tag-field-select"></select>
+                    </label>
+                    <button id="add-tag-field-button" type="button">Add tag</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="filters-panel" class="card search-panel hidden">
+        <div class="panel-header">
+            <div>
+                <h2>Extra Search Criteria</h2>
+                <p class="hint">All active precise filters are visible here, including route-locked ones.</p>
+            </div>
+            <button type="button" class="editor-icon-button panel-close-button" data-close-panel="filters" aria-label="Close extra search criteria">×</button>
+        </div>
+        <div class="stack">
+            <div id="active-filters" class="chip-list"></div>
+            <div class="split panel-add-grid">
+                <div class="stack">
+                    <h3 class="panel-subtitle">Add tag filter</h3>
+                    <div class="inline-editor">
+                        <label>
+                            Category
+                            <select id="filter-category-select"></select>
+                        </label>
+                        <label>
+                            Tag
+                            <select id="filter-tag-select"></select>
+                        </label>
+                        <button id="add-tag-filter-button" type="button">Add filter</button>
+                    </div>
+                </div>
+                <div class="stack">
+                    <h3 class="panel-subtitle">Add info filter</h3>
+                    <div class="inline-editor">
+                        <label>
+                            Info field
+                            <select id="filter-info-select"></select>
+                        </label>
+                        <label>
+                            Value
+                            <input id="filter-info-value" type="search" autocomplete="off" placeholder="Enter a value">
+                        </label>
+                        <button id="add-info-filter-button" type="button">Add filter</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="sorting-panel" class="card search-panel hidden">
+        <div class="panel-header">
+            <div>
+                <h2>Sorting Order</h2>
+                <p class="hint">Primary sort appears in the results header. Drag to reorder precedence.</p>
+            </div>
+            <button type="button" class="editor-icon-button panel-close-button" data-close-panel="sorting" aria-label="Close sorting order">×</button>
+        </div>
+        <div class="stack">
+            <div id="sort-list" class="editor-list"></div>
+            <div class="inline-editor">
+                <label>
+                    Add sort field
+                    <select id="sort-field-select"></select>
+                </label>
+                <button id="add-sort-field-button" type="button">Add sort</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="tag-context-card" class="card hidden">
+        <div class="search-results-head">
+            <div>
+                <h2 id="tag-context-title">Selected tag</h2>
+                <p class="hint">Current notes on the selected tag index.</p>
+            </div>
+        </div>
+        <div id="tag-context-notes" class="stack"></div>
+    </section>
+
     <section class="card">
-        <h2>Current user</h2>
-        <pre id="me-output">Not loaded</pre>
+        <div class="search-results-head">
+            <div>
+                <h2>Results</h2>
+                <p id="result-count" class="hint">Loading...</p>
+            </div>
+            <form id="pagination-form" class="pagination-controls" novalidate>
+                <div class="pagination-buttons">
+                    <button id="page-first" type="button" class="quiet-button" aria-label="First page">&lt;&lt;</button>
+                    <button id="page-previous" type="button" class="quiet-button" aria-label="Previous page">&lt;</button>
+                </div>
+                <label class="pagination-page-input">
+                    <span>Page</span>
+                    <input id="page-number-input" type="number" min="1" step="1" inputmode="numeric">
+                </label>
+                <p id="page-total" class="hint pagination-total">of 1</p>
+                <button id="page-go" type="submit" class="quiet-button">Go</button>
+                <div class="pagination-buttons">
+                    <button id="page-next" type="button" class="quiet-button" aria-label="Next page">&gt;</button>
+                    <button id="page-last" type="button" class="quiet-button" aria-label="Last page">&gt;&gt;</button>
+                </div>
+            </form>
+        </div>
+        <div id="search-results"></div>
     </section>
 </main>
 
-<script type="module">
-    import { apiGet } from "/js/api.js";
-    import { initializeShell } from "/js/app-shell.js";
-    import { loadCurrentUser } from "/js/me.js";
-
-    await initializeShell();
-
-    const healthOutput = document.getElementById("health-output");
-    const meOutput = document.getElementById("me-output");
-
-    try {
-        const health = await apiGet("/api/health", { auth: false });
-        healthOutput.textContent = JSON.stringify(health, null, 2);
-    } catch (error) {
-        healthOutput.textContent = error.message;
-    }
-
-    const user = await loadCurrentUser();
-    meOutput.textContent = user ? JSON.stringify(user, null, 2) : "Anonymous";
-</script>
+<script type="module" src="/js/index-page.js"></script>
 </body>
 </html>

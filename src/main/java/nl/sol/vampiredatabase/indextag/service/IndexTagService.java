@@ -47,12 +47,36 @@ public class IndexTagService {
     return repository.findVisibleReferences(dsl, languageId, grantedTags, privileged);
   }
 
+  public List<IndexTagReference> listVisibleReferencesByCategory(
+      AuthenticatedUser actor, UUID categoryId) {
+    String languageId = actor.languageId() == null ? "EN" : actor.languageId();
+    return listVisible(actor).stream()
+        .filter(tag -> categoryId.equals(tag.categoryId()))
+        .sorted(
+            java.util.Comparator.comparing(IndexTagDefinition::viewOrder)
+                .thenComparing(IndexTagDefinition::name))
+        .map(
+            tag ->
+                repository
+                    .findReferenceById(dsl, tag.id(), languageId)
+                    .orElse(new IndexTagReference(tag.id(), tag.name())))
+        .toList();
+  }
+
   public IndexTagDefinition getVisibleById(AuthenticatedUser actor, UUID id) {
     Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
     IndexTagDefinition tag =
         repository.findById(dsl, id).orElseThrow(() -> new NoSuchElementException("Index tag not found"));
     securityTagAccessService.requireAccess(actor, tag.indexDataSecurityId(), false, grantedTags);
     return tag;
+  }
+
+  public IndexTagReference getVisibleReferenceById(AuthenticatedUser actor, UUID id) {
+    getVisibleById(actor, id);
+    String languageId = actor.languageId() == null ? "EN" : actor.languageId();
+    return repository
+        .findReferenceById(dsl, id, languageId)
+        .orElseThrow(() -> new NoSuchElementException("Index tag not found"));
   }
 
   public List<IndexTagDefinition> listAll() {

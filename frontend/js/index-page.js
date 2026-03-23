@@ -1,0 +1,1459 @@
+import { initializeShell } from "/js/app-shell.js";
+import { guardPage } from "/js/page-guard.js";
+import { formatDisplayLabel } from "/js/labels.js";
+import { personSearchApi, personSearchLayoutApi, referenceApi } from "/js/resources.js";
+import { renderTable } from "/js/ui/table.js";
+
+const STORAGE_KEY = "vd.personSearch.state.v2";
+const CUSTOM_LAYOUT_ID = "__custom__";
+const PANEL_FIELDS = "fields";
+const PANEL_FILTERS = "filters";
+const PANEL_SORTING = "sorting";
+
+await guardPage();
+const user = await initializeShell();
+if (!user) {
+    window.location.replace("/login.html");
+}
+
+const routeParams = new URLSearchParams(window.location.search);
+const lockedPersonId = routeParams.get("personId");
+const lockedCategoryId = routeParams.get("categoryId");
+const lockedTagIndexId = routeParams.get("tagIndexId");
+
+const searchForm = document.getElementById("search-form");
+const searchText = document.getElementById("search-text");
+const layoutSelect = document.getElementById("layout-select");
+const resetButton = document.getElementById("search-reset");
+const searchStatus = document.getElementById("search-status");
+const resultCount = document.getElementById("result-count");
+const searchScope = document.getElementById("search-scope");
+const searchPageTitle = document.getElementById("search-page-title");
+const resultsRoot = document.getElementById("search-results");
+const paginationForm = document.getElementById("pagination-form");
+const pageFirstButton = document.getElementById("page-first");
+const pagePreviousButton = document.getElementById("page-previous");
+const pageNumberInput = document.getElementById("page-number-input");
+const pageTotal = document.getElementById("page-total");
+const pageGoButton = document.getElementById("page-go");
+const pageNextButton = document.getElementById("page-next");
+const pageLastButton = document.getElementById("page-last");
+const tagContextCard = document.getElementById("tag-context-card");
+const tagContextTitle = document.getElementById("tag-context-title");
+const tagContextNotes = document.getElementById("tag-context-notes");
+
+const fieldsToggle = document.getElementById("toggle-fields");
+const filtersToggle = document.getElementById("toggle-filters");
+const sortingToggle = document.getElementById("toggle-sorting");
+const fieldsCount = document.getElementById("fields-count");
+const filtersCount = document.getElementById("filters-count");
+const sortingCount = document.getElementById("sorting-count");
+
+const fieldsPanel = document.getElementById("fields-panel");
+const filtersPanel = document.getElementById("filters-panel");
+const sortingPanel = document.getElementById("sorting-panel");
+const panelCloseButtons = document.querySelectorAll("[data-close-panel]");
+
+const fieldsList = document.getElementById("fields-list");
+const addInfoFieldSelect = document.getElementById("add-info-field-select");
+const addTagFieldSelect = document.getElementById("add-tag-field-select");
+const addInfoFieldButton = document.getElementById("add-info-field-button");
+const addTagFieldButton = document.getElementById("add-tag-field-button");
+
+const activeFiltersRoot = document.getElementById("active-filters");
+const filterCategorySelect = document.getElementById("filter-category-select");
+const filterTagSelect = document.getElementById("filter-tag-select");
+const filterInfoSelect = document.getElementById("filter-info-select");
+const filterInfoValue = document.getElementById("filter-info-value");
+const addTagFilterButton = document.getElementById("add-tag-filter-button");
+const addInfoFilterButton = document.getElementById("add-info-filter-button");
+
+const sortList = document.getElementById("sort-list");
+const sortFieldSelect = document.getElementById("sort-field-select");
+const addSortFieldButton = document.getElementById("add-sort-field-button");
+
+const [infoTypes, categories, rawLayouts, rawDefaultLayout] = await Promise.all([
+    referenceApi.infoTypes().catch(() => []),
+    referenceApi.categories().catch(() => []),
+    personSearchLayoutApi.list().catch(() => []),
+    personSearchLayoutApi.default().catch(() => null)
+]);
+
+const categoryTagsById = new Map(
+    await Promise.all(
+        categories.map(async (category) => [
+            category.id,
+            await referenceApi.categoryTags(category.id).catch(() => [])
+        ])
+    )
+);
+
+const visibleInfoIds = new Set(infoTypes.map((item) => item.id));
+const visibleCategoryIds = new Set(categories.map((item) => item.id));
+const visibleTagIdsByCategory = new Map(
+    [...categoryTagsById.entries()].map(([categoryId, tags]) => [categoryId, new Set(tags.map((tag) => tag.id))])
+);
+const effectiveLockedCategoryId = lockedCategoryId || findCategoryIdForTagIndex(lockedTagIndexId);
+const infoNameById = new Map(infoTypes.map((item) => [item.id, formatDisplayLabel(item.displayName)]));
+const categoryNameById = new Map(categories.map((item) => [item.id, formatDisplayLabel(item.displayName)]));
+const tagNameById = new Map(
+    [...categoryTagsById.values()].flat().map((tag) => [tag.id, formatDisplayLabel(tag.displayName)])
+);
+const filterCategories = categories.filter((category) => {
+    const visibleTags = categoryTagsById.get(category.id) || [];
+    return visibleTags.length > 0 || category.id === effectiveLockedCategoryId;
+});
+const layouts = rawLayouts.map(sanitizeLayout).filter(Boolean);
+const defaultLayout = rawDefaultLayout ? sanitizeLayout(rawDefaultLayout) : null;
+const layoutById = new Map(layouts.map((layout) => [layout.id, layout]));
+
+let openPanel = null;
+let activeDragSource = null;
+let lastSearchResponse = null;
+let selectedTagDetails = await loadSelectedTagContext();
+let selectedLayoutId = resolveInitialLayoutId();
+let currentState = resolveInitialState();
+
+renderAll();
+updateScopeText(selectedTagDetails);
+await runSearch();
+
+searchForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    commitAnyData();
+    currentState.page = 0;
+    renderAll();
+    await runSearch();
+});
+
+layoutSelect.addEventListener("change", async () => {
+    if (layoutSelect.value === CUSTOM_LAYOUT_ID) {
+        renderLayoutSelect();
+        return;
+    }
+
+    selectedLayoutId = layoutSelect.value || "";
+    currentState = profileStateFor(selectedLayoutId);
+    renderAll();
+    await runSearch();
+});
+
+resetButton.addEventListener("click", async () => {
+    currentState = profileStateFor(selectedLayoutId);
+    renderAll();
+    await runSearch();
+});
+
+fieldsToggle.addEventListener("click", () => togglePanel(PANEL_FIELDS));
+filtersToggle.addEventListener("click", () => togglePanel(PANEL_FILTERS));
+sortingToggle.addEventListener("click", () => togglePanel(PANEL_SORTING));
+panelCloseButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        openPanel = null;
+        renderPanelVisibility();
+    });
+});
+
+addInfoFieldButton.addEventListener("click", async () => {
+    const infoIndexId = addInfoFieldSelect.value;
+    if (!infoIndexId) {
+        return;
+    }
+
+    commitAnyData();
+    if (!currentState.displayColumns.some((column) => column.type === "info" && column.id === infoIndexId)) {
+        currentState.displayColumns.push({ type: "info", id: infoIndexId });
+    }
+    normalizeCurrentState();
+    currentState.page = 0;
+    renderAll();
+    await runSearch();
+});
+
+addTagFieldButton.addEventListener("click", async () => {
+    const categoryId = addTagFieldSelect.value;
+    if (!categoryId) {
+        return;
+    }
+
+    commitAnyData();
+    if (!currentState.displayColumns.some((column) => column.type === "tag" && column.id === categoryId)) {
+        currentState.displayColumns.push({ type: "tag", id: categoryId });
+    }
+    normalizeCurrentState();
+    currentState.page = 0;
+    renderAll();
+    await runSearch();
+});
+
+filterCategorySelect.addEventListener("change", () => {
+    renderTagFilterOptions();
+});
+
+addTagFilterButton.addEventListener("click", async () => {
+    const categoryId = filterCategorySelect.value;
+    const tagIndexId = filterTagSelect.value;
+    if (!categoryId || !tagIndexId) {
+        return;
+    }
+
+    commitAnyData();
+    currentState.filters.tags = currentState.filters.tags.filter((item) => item.categoryId !== categoryId);
+    currentState.filters.tags.push({
+        categoryId,
+        indexId: tagIndexId
+    });
+    normalizeCurrentState();
+    currentState.page = 0;
+    renderAll();
+    await runSearch();
+});
+
+addInfoFilterButton.addEventListener("click", async () => {
+    const infoIndexId = filterInfoSelect.value;
+    const value = filterInfoValue.value.trim();
+    if (!infoIndexId || !value) {
+        return;
+    }
+
+    commitAnyData();
+    currentState.filters.infos = currentState.filters.infos.filter((item) => item.indexId !== infoIndexId);
+    currentState.filters.infos.push({
+        indexId: infoIndexId,
+        value
+    });
+    filterInfoValue.value = "";
+    normalizeCurrentState();
+    currentState.page = 0;
+    renderAll();
+    await runSearch();
+});
+
+addSortFieldButton.addEventListener("click", async () => {
+    const descriptor = decodeSortTarget(sortFieldSelect.value);
+    if (!descriptor) {
+        return;
+    }
+
+    commitAnyData();
+    upsertSortRule(descriptor, "desc");
+    currentState.page = 0;
+    renderAll();
+    await runSearch();
+});
+
+paginationForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    await goToTypedPage();
+});
+
+pageFirstButton.addEventListener("click", async () => {
+    await goToPage(0);
+});
+
+pagePreviousButton.addEventListener("click", async () => {
+    await goToPage(currentState.page - 1);
+});
+
+pageNextButton.addEventListener("click", async () => {
+    await goToPage(currentState.page + 1);
+});
+
+pageLastButton.addEventListener("click", async () => {
+    await goToPage(effectiveTotalPages(lastSearchResponse) - 1);
+});
+
+function resolveInitialLayoutId() {
+    const stored = readStoredState();
+    if (stored?.selectedLayoutId && layoutById.has(stored.selectedLayoutId)) {
+        return stored.selectedLayoutId;
+    }
+    if (defaultLayout?.id) {
+        return defaultLayout.id;
+    }
+    return "";
+}
+
+function resolveInitialState() {
+    const stored = readStoredState();
+    if (stored?.currentState) {
+        return normalizeEditableState(stored.currentState);
+    }
+    return profileStateFor(selectedLayoutId);
+}
+
+function profileStateFor(layoutId) {
+    const layout = layoutById.get(layoutId);
+    if (!layout) {
+        return emptyEditableState();
+    }
+    return normalizeEditableState({
+        page: 0,
+        size: 25,
+        filters: {},
+        projection: {
+            infoIndexIds: [...(layout.infoIndexIds || [])],
+            tagCategoryIds: [...(layout.tagCategoryIds || [])]
+        },
+        displayColumns: buildDefaultDisplayColumns({
+            infoIndexIds: layout.infoIndexIds || [],
+            tagCategoryIds: layout.tagCategoryIds || []
+        }),
+        sort: layout.sort ? [layout.sort] : []
+    });
+}
+
+function emptyEditableState() {
+    return {
+        page: 0,
+        size: 25,
+        filters: {
+            anyData: "",
+            infos: [],
+            tags: []
+        },
+        projection: {
+            infoIndexIds: [],
+            tagCategoryIds: []
+        },
+        displayColumns: [],
+        sort: []
+    };
+}
+
+function normalizeEditableState(nextState) {
+    const state = nextState || {};
+    const projection = sanitizeProjection(state.projection);
+    const displayColumns = sanitizeDisplayColumns(state.displayColumns, projection);
+    return {
+        page: Number.isInteger(state.page) && state.page >= 0 ? state.page : 0,
+        size: Number.isInteger(state.size) && state.size > 0 ? state.size : 25,
+        filters: sanitizeFilters(state.filters),
+        projection: projectionFromDisplayColumns(displayColumns),
+        displayColumns,
+        sort: sanitizeSort(state.sort)
+    };
+}
+
+function normalizeCurrentState() {
+    currentState = normalizeEditableState(currentState);
+}
+
+function sanitizeProjection(projection) {
+    return {
+        infoIndexIds: uniqueIds(projection?.infoIndexIds).filter((id) => visibleInfoIds.has(id)),
+        tagCategoryIds: uniqueIds(projection?.tagCategoryIds).filter((id) => visibleCategoryIds.has(id))
+    };
+}
+
+function buildDefaultDisplayColumns(projection) {
+    return [
+        ...projection.infoIndexIds.map((id) => ({ type: "info", id })),
+        ...projection.tagCategoryIds.map((id) => ({ type: "tag", id }))
+    ];
+}
+
+function sanitizeDisplayColumns(displayColumns, projection) {
+    const source = Array.isArray(displayColumns) && displayColumns.length > 0
+        ? displayColumns
+        : buildDefaultDisplayColumns(projection);
+
+    const sanitized = [];
+    const seen = new Set();
+
+    source.forEach((column) => {
+        const type = column?.type;
+        const id = column?.id;
+        if (type === "info" && visibleInfoIds.has(id)) {
+            const key = `info:${id}`;
+            if (!seen.has(key)) {
+                seen.add(key);
+                sanitized.push({ type, id });
+            }
+        }
+        if (type === "tag" && visibleCategoryIds.has(id)) {
+            const key = `tag:${id}`;
+            if (!seen.has(key)) {
+                seen.add(key);
+                sanitized.push({ type, id });
+            }
+        }
+    });
+
+    return sanitized;
+}
+
+function projectionFromDisplayColumns(displayColumns) {
+    return {
+        infoIndexIds: displayColumns.filter((column) => column.type === "info").map((column) => column.id),
+        tagCategoryIds: displayColumns.filter((column) => column.type === "tag").map((column) => column.id)
+    };
+}
+
+function sanitizeFilters(filters) {
+    return {
+        anyData: String(filters?.anyData || "").trim(),
+        infos: uniqueBy(
+            (filters?.infos || [])
+                .filter((item) => visibleInfoIds.has(item?.indexId))
+                .map((item) => ({
+                    indexId: item.indexId,
+                    value: String(item.value || "").trim()
+                }))
+                .filter((item) => item.value.length > 0),
+            (item) => item.indexId
+        ),
+        tags: uniqueBy(
+            (filters?.tags || [])
+                .filter((item) => visibleCategoryIds.has(item?.categoryId))
+                .filter((item) => !item.indexId || visibleTagIdsByCategory.get(item.categoryId)?.has(item.indexId))
+                .map((item) => ({
+                    categoryId: item.categoryId,
+                    indexId: item.indexId || ""
+                }))
+                .filter((item) => item.indexId),
+            (item) => item.categoryId
+        )
+    };
+}
+
+function sanitizeSort(sortRules) {
+    return uniqueBy(
+        (Array.isArray(sortRules) ? sortRules : [])
+            .map(normalizeSortRule)
+            .filter(Boolean),
+        sortRuleKey
+    );
+}
+
+function normalizeSortRule(rule) {
+    if (!rule) {
+        return null;
+    }
+
+    if (rule.infoIndexId && visibleInfoIds.has(rule.infoIndexId)) {
+        return {
+            direction: normalizeDirection(rule.direction),
+            infoIndexId: rule.infoIndexId
+        };
+    }
+
+    if (rule.tagCategoryId && visibleCategoryIds.has(rule.tagCategoryId)) {
+        return {
+            direction: normalizeDirection(rule.direction),
+            tagCategoryId: rule.tagCategoryId
+        };
+    }
+
+    if (rule.personField) {
+        return {
+            direction: normalizeDirection(rule.direction),
+            personField: rule.personField
+        };
+    }
+
+    return null;
+}
+
+function sanitizeLayout(layout) {
+    if (!layout) {
+        return null;
+    }
+
+    return {
+        ...layout,
+        infoIndexIds: sanitizeProjection(layout).infoIndexIds,
+        tagCategoryIds: sanitizeProjection(layout).tagCategoryIds,
+        sort: sanitizeSort(layout.sort ? [layout.sort] : [])[0] || null
+    };
+}
+
+function normalizeDirection(value) {
+    return String(value || "asc").toLowerCase() === "desc" ? "desc" : "asc";
+}
+
+function commitAnyData() {
+    currentState.filters.anyData = searchText.value.trim();
+    normalizeCurrentState();
+}
+
+function togglePanel(panel) {
+    openPanel = openPanel === panel ? null : panel;
+    renderPanelToggles();
+}
+
+function renderAll() {
+    normalizeCurrentState();
+    renderLayoutSelect();
+    syncSearchBar();
+    renderPanelToggles();
+    renderFieldsPanel();
+    renderFiltersPanel();
+    renderSortingPanel();
+    renderPagination(lastSearchResponse);
+}
+
+function renderLayoutSelect() {
+    const isCustom = currentIsCustom();
+    const currentValue = isCustom ? CUSTOM_LAYOUT_ID : selectedLayoutId;
+
+    layoutSelect.replaceChildren();
+
+    if (isCustom) {
+        layoutSelect.appendChild(createOption(CUSTOM_LAYOUT_ID, "Custom"));
+    }
+
+    layoutSelect.appendChild(createOption("", "No saved profile"));
+
+    for (const layout of layouts) {
+        layoutSelect.appendChild(
+            createOption(
+                layout.id,
+                layout.defaultLayout ? `${layout.name} (Default)` : layout.name
+            )
+        );
+    }
+
+    layoutSelect.value = currentValue || "";
+}
+
+function syncSearchBar() {
+    searchText.value = currentState.filters.anyData || "";
+}
+
+function renderPanelToggles() {
+    setToggleState(fieldsToggle, openPanel === PANEL_FIELDS);
+    setToggleState(filtersToggle, openPanel === PANEL_FILTERS);
+    setToggleState(sortingToggle, openPanel === PANEL_SORTING);
+
+    fieldsCount.textContent = `(${activeFieldCount()} active)`;
+    filtersCount.textContent = `(${activeFilterCount()} active)`;
+    sortingCount.textContent = `(${currentState.sort.length} active)`;
+
+    fieldsPanel.classList.toggle("hidden", openPanel !== PANEL_FIELDS);
+    filtersPanel.classList.toggle("hidden", openPanel !== PANEL_FILTERS);
+    sortingPanel.classList.toggle("hidden", openPanel !== PANEL_SORTING);
+}
+
+function setToggleState(button, open) {
+    button.classList.toggle("is-open", open);
+    button.setAttribute("aria-expanded", String(open));
+}
+
+function renderFieldsPanel() {
+    renderDisplayColumns();
+
+    populateSelect(
+        addInfoFieldSelect,
+        availableInfoFieldOptions(),
+        "Add an info field"
+    );
+    populateSelect(
+        addTagFieldSelect,
+        availableTagFieldOptions(),
+        "Add a tag field"
+    );
+}
+
+function renderDisplayColumns() {
+    fieldsList.replaceChildren();
+    if (currentState.displayColumns.length === 0) {
+        fieldsList.appendChild(createEmptyEditorMessage("No fields selected."));
+        return;
+    }
+
+    currentState.displayColumns.forEach((column, index) => {
+        const label = column.type === "info"
+            ? infoNameById.get(column.id) || "Info"
+            : categoryNameById.get(column.id) || "Category";
+        const meta = column.type === "info" ? "Info field" : "Tag field";
+        fieldsList.appendChild(
+            createDraggableEditorRow({
+                label,
+                meta,
+                onMove: async (targetIndex) => {
+                    moveItem(currentState.displayColumns, index, targetIndex);
+                    normalizeCurrentState();
+                    currentState.page = 0;
+                    renderAll();
+                    await runSearch();
+                },
+                onRemove: async () => {
+                    currentState.displayColumns.splice(index, 1);
+                    normalizeCurrentState();
+                    currentState.page = 0;
+                    renderAll();
+                    await runSearch();
+                }
+            })
+        );
+    });
+}
+
+function renderFiltersPanel() {
+    activeFiltersRoot.replaceChildren();
+    const chips = [...editableFilterChips(), ...lockedFilterChips()];
+
+    if (chips.length === 0) {
+        activeFiltersRoot.appendChild(createEmptyEditorMessage("No extra filters active."));
+    } else {
+        chips.forEach((chip) => activeFiltersRoot.appendChild(chip));
+    }
+
+    populateSelect(filterCategorySelect, filterCategories.map((category) => ({
+        value: category.id,
+        label: categoryNameById.get(category.id) || "Category"
+    })), "Choose a category");
+    renderTagFilterOptions();
+    populateSelect(filterInfoSelect, infoTypes.map((infoType) => ({
+        value: infoType.id,
+        label: infoNameById.get(infoType.id) || "Info"
+    })), "Choose an info field");
+}
+
+function editableFilterChips() {
+    const chips = [];
+
+    currentState.filters.infos.forEach((filter) => {
+        chips.push(
+            createFilterChip(
+                `${infoNameById.get(filter.indexId) || "Info"}: ${filter.value}`,
+                async () => {
+                    currentState.filters.infos = currentState.filters.infos.filter((item) => item.indexId !== filter.indexId);
+                    normalizeCurrentState();
+                    currentState.page = 0;
+                    renderAll();
+                    await runSearch();
+                }
+            )
+        );
+    });
+
+    currentState.filters.tags.forEach((filter) => {
+        chips.push(
+            createFilterChip(
+                `${categoryNameById.get(filter.categoryId) || "Category"}: ${tagNameById.get(filter.indexId) || ""}`,
+                async () => {
+                    currentState.filters.tags = currentState.filters.tags.filter((item) => item.categoryId !== filter.categoryId);
+                    normalizeCurrentState();
+                    currentState.page = 0;
+                    renderAll();
+                    await runSearch();
+                }
+            )
+        );
+    });
+
+    return chips;
+}
+
+function lockedFilterChips() {
+    const chips = [];
+
+    if (lockedPersonId) {
+        const label = user?.personEntityId === lockedPersonId ? "Person: My person" : `Person: ${lockedPersonId}`;
+        chips.push(createLockedFilterChip(label));
+    }
+
+    if (lockedTagIndexId && effectiveLockedCategoryId) {
+        const categoryLabel = categoryNameById.get(effectiveLockedCategoryId) || "Category";
+        const tagLabel =
+            formatDisplayLabel(selectedTagDetails?.displayName || tagNameById.get(lockedTagIndexId) || lockedTagIndexId);
+        chips.push(createLockedFilterChip(`${categoryLabel}: ${tagLabel}`));
+    }
+
+    return chips;
+}
+
+function renderTagFilterOptions() {
+    const categoryId =
+        filterCategorySelect.value ||
+        currentState.filters.tags.find((item) => visibleCategoryIds.has(item.categoryId))?.categoryId ||
+        filterCategories[0]?.id ||
+        "";
+
+    if (categoryId) {
+        filterCategorySelect.value = categoryId;
+    }
+
+    const options = (categoryTagsById.get(categoryId) || []).map((tag) => ({
+        value: tag.id,
+        label: formatDisplayLabel(tag.displayName)
+    }));
+    populateSelect(filterTagSelect, options, "Choose a tag");
+}
+
+function renderSortingPanel() {
+    sortList.replaceChildren();
+    if (currentState.sort.length === 0) {
+        sortList.appendChild(createEmptyEditorMessage("No explicit sorting. Click a column header or add one below."));
+    } else {
+        currentState.sort.forEach((sortRule, index) => {
+            sortList.appendChild(
+                createDraggableEditorRow({
+                    label: sortRuleLabel(sortRule),
+                    meta: index === 0 ? "Primary sort" : `Priority ${index + 1}`,
+                    leadingControl: createSortLeadingControls(sortRule, async () => {
+                        sortRule.direction = sortRule.direction === "desc" ? "asc" : "desc";
+                        normalizeCurrentState();
+                        currentState.page = 0;
+                        renderAll();
+                        await runSearch();
+                    }),
+                    onMove: async (targetIndex) => {
+                        moveItem(currentState.sort, index, targetIndex);
+                        normalizeCurrentState();
+                        currentState.page = 0;
+                        renderAll();
+                        await runSearch();
+                    },
+                    onRemove: async () => {
+                        currentState.sort.splice(index, 1);
+                        normalizeCurrentState();
+                        currentState.page = 0;
+                        renderAll();
+                        await runSearch();
+                    }
+                })
+            );
+        });
+    }
+
+    populateSelect(sortFieldSelect, availableSortFieldOptions(), "Choose a sort field");
+}
+
+function renderResults(response) {
+    renderPagination(response);
+    const rows = response?.content || [];
+    resultCount.textContent = `${response?.totalElements || 0} people`;
+    const columns = buildColumns();
+
+    if (columns.length === 0) {
+        const message = document.createElement("p");
+        message.className = "hint";
+        message.textContent = "Use Show fields to choose which columns appear in the result table.";
+        resultsRoot.replaceChildren(message);
+        return;
+    }
+
+    renderTable(resultsRoot, {
+        caption: "Current search result",
+        emptyMessage: "No people match the current search.",
+        columns,
+        rows,
+        onRowClick: (row) => {
+            window.location.href = `/person.html?id=${encodeURIComponent(row.id)}`;
+        }
+    });
+}
+
+function renderPagination(response) {
+    const totalPages = effectiveTotalPages(response);
+    const hasResults = Boolean(response);
+    const currentPage = clampPageIndex(currentState.page, totalPages);
+    const disablePaging = !hasResults || totalPages <= 1;
+
+    pageNumberInput.value = String(currentPage + 1);
+    pageNumberInput.min = "1";
+    pageNumberInput.max = String(totalPages);
+    pageNumberInput.disabled = !hasResults;
+    pageTotal.textContent = `of ${totalPages}`;
+
+    pageFirstButton.disabled = disablePaging || currentPage <= 0;
+    pagePreviousButton.disabled = disablePaging || currentPage <= 0;
+    pageGoButton.disabled = !hasResults;
+    pageNextButton.disabled = disablePaging || currentPage >= totalPages - 1;
+    pageLastButton.disabled = disablePaging || currentPage >= totalPages - 1;
+}
+
+async function goToTypedPage() {
+    const rawPageNumber = Number.parseInt(pageNumberInput.value, 10);
+    if (!Number.isFinite(rawPageNumber)) {
+        renderPagination(lastSearchResponse);
+        return;
+    }
+    await goToPage(rawPageNumber - 1);
+}
+
+async function goToPage(pageIndex) {
+    const nextPage = clampPageIndex(pageIndex, effectiveTotalPages(lastSearchResponse));
+    if (nextPage === currentState.page) {
+        renderPagination(lastSearchResponse);
+        return;
+    }
+
+    currentState.page = nextPage;
+    renderPagination(lastSearchResponse);
+    await runSearch();
+}
+
+function effectiveTotalPages(response) {
+    return Math.max(Number(response?.totalPages) || 0, 1);
+}
+
+function clampPageIndex(pageIndex, totalPages) {
+    const safePageIndex = Number.isFinite(pageIndex) ? pageIndex : 0;
+    return Math.min(Math.max(safePageIndex, 0), Math.max(totalPages - 1, 0));
+}
+
+function buildColumns() {
+    const columns = [];
+
+    currentState.displayColumns.forEach((column) => {
+        if (column.type === "info") {
+            const infoIndexId = column.id;
+            columns.push({
+                headerRender: () => createSortableHeader(
+                    infoNameById.get(infoIndexId) || "Info",
+                    primarySortIndicator({ infoIndexId }),
+                    async () => {
+                        commitAnyData();
+                        promoteSortRule({ infoIndexId });
+                        currentState.page = 0;
+                        renderAll();
+                        await runSearch();
+                    }
+                ),
+                render: (row) => findInfoValue(row, infoIndexId)
+            });
+            return;
+        }
+
+        const categoryId = column.id;
+        columns.push({
+            headerRender: () => createSortableHeader(
+                categoryNameById.get(categoryId) || "Category",
+                primarySortIndicator({ tagCategoryId: categoryId }),
+                async () => {
+                    commitAnyData();
+                    promoteSortRule({ tagCategoryId: categoryId });
+                    currentState.page = 0;
+                    renderAll();
+                    await runSearch();
+                }
+            ),
+            render: (row) => formatTags(findTagsForCategory(row, categoryId))
+        });
+    });
+
+    return columns;
+}
+
+function buildSearchRequest() {
+    const projection = projectionFromDisplayColumns(currentState.displayColumns);
+    return {
+        page: currentState.page,
+        size: currentState.size,
+        projection,
+        sort: currentState.sort.map((rule) => ({ ...rule })),
+        filters: buildRequestFilters()
+    };
+}
+
+function buildRequestFilters() {
+    const filters = {};
+
+    if (currentState.filters.anyData) {
+        filters.anyData = currentState.filters.anyData;
+    }
+    if (currentState.filters.infos.length > 0) {
+        filters.infos = currentState.filters.infos.map((item) => ({ ...item }));
+    }
+
+    const tagFilters = currentState.filters.tags.map((item) => ({ ...item }));
+    if (lockedTagIndexId && effectiveLockedCategoryId) {
+        tagFilters.push({
+            categoryId: effectiveLockedCategoryId,
+            indexId: lockedTagIndexId
+        });
+    }
+    if (tagFilters.length > 0) {
+        filters.tags = uniqueBy(tagFilters, (item) => `${item.categoryId}:${item.indexId}`);
+    }
+
+    if (lockedPersonId) {
+        filters.id = lockedPersonId;
+    }
+
+    return filters;
+}
+
+async function runSearch() {
+    setStatus("Loading...", false);
+
+    try {
+        const requestedPage = currentState.page;
+        let response = await personSearchApi.search(buildSearchRequest());
+        const clampedPage = clampPageIndex(requestedPage, effectiveTotalPages(response));
+        if (clampedPage !== requestedPage) {
+            currentState.page = clampedPage;
+            response = await personSearchApi.search(buildSearchRequest());
+        }
+        lastSearchResponse = response;
+        renderResults(response);
+        writeStoredState();
+        setStatus("", false);
+    } catch (error) {
+        lastSearchResponse = null;
+        resultCount.textContent = "Search failed";
+        renderPagination(null);
+        renderTable(resultsRoot, {
+            columns: [{ header: "Status", key: "message" }],
+            rows: [{ message: error.message || "Search failed." }]
+        });
+        setStatus(error.message || "Search failed.", true);
+    }
+}
+
+async function loadSelectedTagContext() {
+    if (!lockedTagIndexId) {
+        renderTagContext(null);
+        return null;
+    }
+
+    try {
+        const details = await referenceApi.tag(lockedTagIndexId);
+        renderTagContext(details);
+        return details;
+    } catch {
+        renderTagContext(null);
+        return null;
+    }
+}
+
+function renderTagContext(details) {
+    if (!details) {
+        tagContextCard.classList.add("hidden");
+        tagContextNotes.replaceChildren();
+        return;
+    }
+
+    tagContextTitle.textContent = formatDisplayLabel(details.displayName);
+    tagContextNotes.replaceChildren();
+
+    const notes = Array.isArray(details.notes) ? details.notes : [];
+    if (notes.length === 0) {
+        tagContextNotes.appendChild(createHintParagraph("No notes on this tag."));
+    } else {
+        notes.forEach((note) => {
+            const block = document.createElement("article");
+            block.className = "note-card";
+
+            const body = document.createElement("p");
+            body.textContent = note.value || "";
+            block.appendChild(body);
+
+            tagContextNotes.appendChild(block);
+        });
+    }
+
+    tagContextCard.classList.remove("hidden");
+}
+
+function updateScopeText(tagDetails) {
+    if (lockedPersonId && user?.personEntityId === lockedPersonId) {
+        searchPageTitle.textContent = "My Person";
+        document.title = "My Person";
+        searchScope.textContent = "Your person.";
+        return;
+    }
+
+    if (lockedPersonId) {
+        searchPageTitle.textContent = "Person";
+        document.title = "Person";
+        searchScope.textContent = "Current person view.";
+        return;
+    }
+
+    if (lockedTagIndexId && tagDetails?.displayName) {
+        const title = formatDisplayLabel(tagDetails.displayName);
+        searchPageTitle.textContent = title;
+        document.title = title;
+        searchScope.textContent = `${title}.`;
+        return;
+    }
+
+    if (lockedTagIndexId) {
+        const title = categoryNameById.get(effectiveLockedCategoryId) || "Category";
+        searchPageTitle.textContent = title;
+        document.title = title;
+        searchScope.textContent = `${title} view.`;
+        return;
+    }
+
+    searchPageTitle.textContent = "People";
+    document.title = "People";
+    searchScope.textContent = "All visible people.";
+}
+
+function activeFieldCount() {
+    return currentState.displayColumns.length;
+}
+
+function activeFilterCount() {
+    return currentState.filters.infos.length + currentState.filters.tags.length + lockedFilterChips().length;
+}
+
+function currentIsCustom() {
+    return stableStringify(stateSnapshot(currentState)) !== stableStringify(stateSnapshot(profileStateFor(selectedLayoutId)));
+}
+
+function stateSnapshot(state) {
+    return {
+        filters: {
+            anyData: state.filters.anyData,
+            infos: state.filters.infos,
+            tags: state.filters.tags
+        },
+        displayColumns: state.displayColumns,
+        sort: state.sort
+    };
+}
+
+function stableStringify(value) {
+    return JSON.stringify(value);
+}
+
+function writeStoredState() {
+    try {
+        window.localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+                selectedLayoutId,
+                currentState
+            })
+        );
+    } catch {
+        // Ignore storage failures.
+    }
+}
+
+function readStoredState() {
+    try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+function availableInfoFieldOptions() {
+    return infoTypes
+        .filter((item) => !currentState.displayColumns.some((column) => column.type === "info" && column.id === item.id))
+        .map((item) => ({
+            value: item.id,
+            label: infoNameById.get(item.id) || "Info"
+        }));
+}
+
+function availableTagFieldOptions() {
+    return filterCategories
+        .filter((category) => !currentState.displayColumns.some((column) => column.type === "tag" && column.id === category.id))
+        .map((category) => ({
+            value: category.id,
+            label: categoryNameById.get(category.id) || "Category"
+        }));
+}
+
+function availableSortFieldOptions() {
+    const taken = new Set(currentState.sort.map(sortRuleKey));
+    const options = [];
+
+    infoTypes.forEach((item) => {
+        const key = `info:${item.id}`;
+        if (!taken.has(key)) {
+            options.push({
+                value: key,
+                label: `${infoNameById.get(item.id) || "Info"} (Info)`
+            });
+        }
+    });
+
+    filterCategories.forEach((category) => {
+        const key = `tag:${category.id}`;
+        if (!taken.has(key)) {
+            options.push({
+                value: key,
+                label: `${categoryNameById.get(category.id) || "Category"} (Tag)`
+            });
+        }
+    });
+
+    return options;
+}
+
+function createOption(value, label) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    return option;
+}
+
+function populateSelect(select, options, placeholder) {
+    const previousValue = select.value;
+    select.replaceChildren();
+    select.appendChild(createOption("", placeholder));
+
+    options.forEach((option) => {
+        select.appendChild(createOption(option.value, option.label));
+    });
+
+    if (options.some((option) => option.value === previousValue)) {
+        select.value = previousValue;
+    } else {
+        select.value = "";
+    }
+}
+
+function createHintParagraph(message) {
+    const paragraph = document.createElement("p");
+    paragraph.className = "hint";
+    paragraph.textContent = message;
+    return paragraph;
+}
+
+function createEmptyEditorMessage(message) {
+    const item = document.createElement("div");
+    item.className = "empty-editor";
+    item.textContent = message;
+    return item;
+}
+
+function createFilterChip(label, onRemove) {
+    const chip = document.createElement("span");
+    chip.className = "filter-chip";
+
+    const text = document.createElement("span");
+    text.textContent = label;
+    chip.appendChild(text);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "editor-icon-button";
+    button.textContent = "×";
+    button.setAttribute("aria-label", `Remove ${label}`);
+    button.addEventListener("click", () => {
+        void onRemove();
+    });
+    chip.appendChild(button);
+
+    return chip;
+}
+
+function createLockedFilterChip(label) {
+    const chip = document.createElement("span");
+    chip.className = "filter-chip locked";
+    chip.textContent = label;
+    return chip;
+}
+
+function createDraggableEditorRow({ label, meta, leadingControl = null, onMove, onRemove }) {
+    const row = document.createElement("div");
+    row.className = "editor-row";
+
+    const leading = document.createElement("div");
+    leading.className = "editor-row-leading";
+
+    const dragHandle = document.createElement("button");
+    dragHandle.type = "button";
+    dragHandle.draggable = true;
+    dragHandle.className = "drag-handle";
+    dragHandle.textContent = "⋮⋮";
+    dragHandle.setAttribute("aria-label", `Reorder ${label}`);
+    dragHandle.addEventListener("dragstart", (event) => {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", label);
+        row.classList.add("dragging");
+        activeDragSource = row;
+    });
+    dragHandle.addEventListener("dragend", () => {
+        row.classList.remove("dragging");
+        activeDragSource = null;
+    });
+
+    if (leadingControl) {
+        leading.appendChild(leadingControl);
+    }
+    leading.appendChild(dragHandle);
+    row.appendChild(leading);
+
+    const content = document.createElement("div");
+    content.className = "editor-row-label";
+
+    const title = document.createElement("div");
+    title.textContent = label;
+    content.appendChild(title);
+
+    if (meta) {
+        const detail = document.createElement("div");
+        detail.className = "editor-row-meta";
+        detail.textContent = meta;
+        content.appendChild(detail);
+    }
+
+    row.appendChild(content);
+
+    const actions = document.createElement("div");
+    actions.className = "editor-row-actions";
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "editor-icon-button";
+    removeButton.textContent = "×";
+    removeButton.setAttribute("aria-label", `Remove ${label}`);
+    removeButton.addEventListener("click", () => {
+        void onRemove();
+    });
+    actions.appendChild(removeButton);
+    row.appendChild(actions);
+
+    row.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+    });
+
+    row.addEventListener("drop", (event) => {
+        event.preventDefault();
+        if (!activeDragSource || activeDragSource === row) {
+            return;
+        }
+        const siblings = [...row.parentElement.children].filter((child) => child.classList.contains("editor-row"));
+        const fromIndex = siblings.indexOf(activeDragSource);
+        const toIndex = siblings.indexOf(row);
+        if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) {
+            return;
+        }
+        void onMove(toIndex);
+    });
+
+    return row;
+}
+
+function createSortDirectionButton(sortRule, onToggle) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sort-direction-button";
+    button.textContent = sortRule.direction === "desc" ? "↓" : "↑";
+    button.setAttribute(
+        "aria-label",
+        sortRule.direction === "desc" ? "Sort descending" : "Sort ascending"
+    );
+    button.addEventListener("click", () => {
+        void onToggle();
+    });
+    return button;
+}
+
+function createSortLeadingControls(sortRule, onToggle) {
+    return createSortDirectionButton(sortRule, onToggle);
+}
+
+function createSortableHeader(label, indicator, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "table-sort-button";
+    button.addEventListener("click", () => {
+        void onClick();
+    });
+
+    const text = document.createElement("span");
+    text.textContent = label;
+    button.appendChild(text);
+
+    if (indicator) {
+        const arrow = document.createElement("span");
+        arrow.className = "sort-indicator";
+        arrow.textContent = indicator;
+        button.appendChild(arrow);
+    }
+
+    return button;
+}
+
+function primarySortIndicator(target) {
+    const firstSort = currentState.sort[0];
+    if (!firstSort) {
+        return "";
+    }
+    if (sortRuleKey(firstSort) !== sortRuleKey(target)) {
+        return "";
+    }
+    return firstSort.direction === "desc" ? "↓" : "↑";
+}
+
+function promoteSortRule(target) {
+    const key = sortRuleKey(target);
+    const existingIndex = currentState.sort.findIndex((sortRule) => sortRuleKey(sortRule) === key);
+
+    if (existingIndex === 0) {
+        currentState.sort[0].direction = currentState.sort[0].direction === "desc" ? "asc" : "desc";
+    } else if (existingIndex > 0) {
+        const [existing] = currentState.sort.splice(existingIndex, 1);
+        existing.direction = "desc";
+        currentState.sort.unshift(existing);
+    } else {
+        currentState.sort.unshift({
+            ...target,
+            direction: "desc"
+        });
+    }
+
+    normalizeCurrentState();
+}
+
+function upsertSortRule(target, direction) {
+    const key = sortRuleKey(target);
+    currentState.sort = currentState.sort.filter((sortRule) => sortRuleKey(sortRule) !== key);
+    currentState.sort.push({
+        ...target,
+        direction
+    });
+    normalizeCurrentState();
+}
+
+function decodeSortTarget(value) {
+    if (!value) {
+        return null;
+    }
+    const [kind, id] = value.split(":");
+    if (kind === "info") {
+        return { infoIndexId: id };
+    }
+    if (kind === "tag") {
+        return { tagCategoryId: id };
+    }
+    return null;
+}
+
+function sortRuleKey(rule) {
+    if (rule.infoIndexId) {
+        return `info:${rule.infoIndexId}`;
+    }
+    if (rule.tagCategoryId) {
+        return `tag:${rule.tagCategoryId}`;
+    }
+    if (rule.personField) {
+        return `person:${rule.personField}`;
+    }
+    return "unknown";
+}
+
+function sortRuleLabel(rule) {
+    if (rule.infoIndexId) {
+        return infoNameById.get(rule.infoIndexId) || "Info";
+    }
+    if (rule.tagCategoryId) {
+        return categoryNameById.get(rule.tagCategoryId) || "Category";
+    }
+    return "Person";
+}
+
+function moveItem(list, fromIndex, toIndex) {
+    const [item] = list.splice(fromIndex, 1);
+    list.splice(toIndex, 0, item);
+}
+
+function uniqueIds(ids) {
+    return [...new Set((Array.isArray(ids) ? ids : []).filter(Boolean))];
+}
+
+function uniqueBy(items, keySelector) {
+    const seen = new Set();
+    const result = [];
+    items.forEach((item) => {
+        const key = keySelector(item);
+        if (seen.has(key)) {
+            return;
+        }
+        seen.add(key);
+        result.push(item);
+    });
+    return result;
+}
+
+function findInfoValue(row, infoIndexId) {
+    return row.infos?.find((info) => info.indexId === infoIndexId)?.value || "";
+}
+
+function findTagsForCategory(row, categoryId) {
+    return (row.tags || []).filter((tag) => tag.categoryIds?.includes(categoryId));
+}
+
+function formatTags(tags) {
+    if (!Array.isArray(tags) || tags.length === 0) {
+        return "";
+    }
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "pill-list";
+
+    tags.forEach((tag) => {
+        const pill = document.createElement("span");
+        pill.className = "pill";
+
+        const target = tag.target;
+        if (target?.type === "tag") {
+            pill.appendChild(createTagLink(tag.indexId, tag.name, findPrimaryCategoryId(tag.categoryIds)));
+
+            const separator = document.createElement("span");
+            separator.textContent = localizedOwnershipWord();
+            pill.appendChild(separator);
+
+            pill.appendChild(createTagLink(target.id, target.name, findCategoryIdForTagIndex(target.id)));
+        } else if (target?.type === "person") {
+            pill.appendChild(createTagLink(tag.indexId, tag.name, findPrimaryCategoryId(tag.categoryIds)));
+
+            const separator = document.createElement("span");
+            separator.textContent = localizedOwnershipWord();
+            pill.appendChild(separator);
+
+            pill.appendChild(createPersonLink(target.id, target.person?.displayName || "Person"));
+        } else {
+            pill.appendChild(createTagLink(tag.indexId, tag.name, findPrimaryCategoryId(tag.categoryIds)));
+        }
+
+        wrapper.appendChild(pill);
+    });
+
+    return wrapper;
+}
+
+function createTagLink(tagIndexId, label, categoryId) {
+    const link = document.createElement("a");
+    link.href = categoryId ? `/?categoryId=${encodeURIComponent(categoryId)}&tagIndexId=${encodeURIComponent(tagIndexId)}` : "#";
+    link.textContent = formatDisplayLabel(label || "");
+    if (!categoryId) {
+        link.removeAttribute("href");
+    }
+    return link;
+}
+
+function createPersonLink(personId, label) {
+    const link = document.createElement("a");
+    link.href = `/person.html?id=${encodeURIComponent(personId)}`;
+    link.textContent = label;
+    return link;
+}
+
+function findPrimaryCategoryId(categoryIds) {
+    return (Array.isArray(categoryIds) ? categoryIds : []).find((id) => visibleCategoryIds.has(id)) || "";
+}
+
+function findCategoryIdForTagIndex(tagIndexId) {
+    for (const [categoryId, tagIds] of visibleTagIdsByCategory.entries()) {
+        if (tagIds.has(tagIndexId)) {
+            return categoryId;
+        }
+    }
+    return "";
+}
+
+function localizedOwnershipWord() {
+    const languageId = String(user?.languageId || "EN").toUpperCase();
+    return languageId === "NL" ? "van" : "of";
+}
+
+function setStatus(message, error) {
+    searchStatus.textContent = message;
+    searchStatus.classList.toggle("error", Boolean(error));
+}

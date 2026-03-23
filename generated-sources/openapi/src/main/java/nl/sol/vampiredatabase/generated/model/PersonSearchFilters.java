@@ -21,9 +21,10 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Filters that decide which people are included in the result set.")
 @JsonTypeName("PersonSearchFilters")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class PersonSearchFilters   {
   private UUID id;
+  private String anyData;
   private @Valid List<@Valid InfoFilter> infos = new ArrayList<>();
   private @Valid List<@Valid TagFilter> tags = new ArrayList<>();
 
@@ -47,6 +48,26 @@ public class PersonSearchFilters   {
   @JsonProperty("id")
   public void setId(UUID id) {
     this.id = id;
+  }
+
+  /**
+   * Broad text search across the person&#39;s own info values and the info values of people connected through tag relations. 
+   **/
+  public PersonSearchFilters anyData(String anyData) {
+    this.anyData = anyData;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "Broad text search across the person's own info values and the info values of people connected through tag relations. ")
+  @JsonProperty("anyData")
+  public String getAnyData() {
+    return anyData;
+  }
+
+  @JsonProperty("anyData")
+  public void setAnyData(String anyData) {
+    this.anyData = anyData;
   }
 
   /**
@@ -130,13 +151,14 @@ public class PersonSearchFilters   {
     }
     PersonSearchFilters personSearchFilters = (PersonSearchFilters) o;
     return Objects.equals(this.id, personSearchFilters.id) &&
+        Objects.equals(this.anyData, personSearchFilters.anyData) &&
         Objects.equals(this.infos, personSearchFilters.infos) &&
         Objects.equals(this.tags, personSearchFilters.tags);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, infos, tags);
+    return Objects.hash(id, anyData, infos, tags);
   }
 
   @Override
@@ -145,6 +167,7 @@ public class PersonSearchFilters   {
     sb.append("class PersonSearchFilters {\n");
     
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
+    sb.append("    anyData: ").append(toIndentedString(anyData)).append("\n");
     sb.append("    infos: ").append(toIndentedString(infos)).append("\n");
     sb.append("    tags: ").append(toIndentedString(tags)).append("\n");
     sb.append("}");

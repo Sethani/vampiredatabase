@@ -17,12 +17,14 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("CurrentUserResponse")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class CurrentUserResponse   {
   private UUID id;
   private String username;
   private String displayName;
+  private String languageId;
   private UUID personEntityId;
+  private String stylesheet;
   private Boolean active;
   private @Valid List<String> permissions = new ArrayList<>();
 
@@ -33,11 +35,15 @@ public class CurrentUserResponse   {
   public CurrentUserResponse(
     @JsonProperty(required = true, value = "id") UUID id,
     @JsonProperty(required = true, value = "username") String username,
+    @JsonProperty(required = true, value = "languageId") String languageId,
+    @JsonProperty(required = true, value = "stylesheet") String stylesheet,
     @JsonProperty(required = true, value = "active") Boolean active,
     @JsonProperty(required = true, value = "permissions") List<String> permissions
   ) {
     this.id = id;
     this.username = username;
+    this.languageId = languageId;
+    this.stylesheet = stylesheet;
     this.active = active;
     this.permissions = permissions;
   }
@@ -101,6 +107,25 @@ public class CurrentUserResponse   {
 
   /**
    **/
+  public CurrentUserResponse languageId(String languageId) {
+    this.languageId = languageId;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "languageId")
+  @NotNull public String getLanguageId() {
+    return languageId;
+  }
+
+  @JsonProperty(required = true, value = "languageId")
+  public void setLanguageId(String languageId) {
+    this.languageId = languageId;
+  }
+
+  /**
+   **/
   public CurrentUserResponse personEntityId(UUID personEntityId) {
     this.personEntityId = personEntityId;
     return this;
@@ -116,6 +141,25 @@ public class CurrentUserResponse   {
   @JsonProperty("personEntityId")
   public void setPersonEntityId(UUID personEntityId) {
     this.personEntityId = personEntityId;
+  }
+
+  /**
+   **/
+  public CurrentUserResponse stylesheet(String stylesheet) {
+    this.stylesheet = stylesheet;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "stylesheet")
+  @NotNull public String getStylesheet() {
+    return stylesheet;
+  }
+
+  @JsonProperty(required = true, value = "stylesheet")
+  public void setStylesheet(String stylesheet) {
+    this.stylesheet = stylesheet;
   }
 
   /**
@@ -185,14 +229,16 @@ public class CurrentUserResponse   {
     return Objects.equals(this.id, currentUserResponse.id) &&
         Objects.equals(this.username, currentUserResponse.username) &&
         Objects.equals(this.displayName, currentUserResponse.displayName) &&
+        Objects.equals(this.languageId, currentUserResponse.languageId) &&
         Objects.equals(this.personEntityId, currentUserResponse.personEntityId) &&
+        Objects.equals(this.stylesheet, currentUserResponse.stylesheet) &&
         Objects.equals(this.active, currentUserResponse.active) &&
         Objects.equals(this.permissions, currentUserResponse.permissions);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, username, displayName, personEntityId, active, permissions);
+    return Objects.hash(id, username, displayName, languageId, personEntityId, stylesheet, active, permissions);
   }
 
   @Override
@@ -203,7 +249,9 @@ public class CurrentUserResponse   {
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
     sb.append("    username: ").append(toIndentedString(username)).append("\n");
     sb.append("    displayName: ").append(toIndentedString(displayName)).append("\n");
+    sb.append("    languageId: ").append(toIndentedString(languageId)).append("\n");
     sb.append("    personEntityId: ").append(toIndentedString(personEntityId)).append("\n");
+    sb.append("    stylesheet: ").append(toIndentedString(stylesheet)).append("\n");
     sb.append("    active: ").append(toIndentedString(active)).append("\n");
     sb.append("    permissions: ").append(toIndentedString(permissions)).append("\n");
     sb.append("}");

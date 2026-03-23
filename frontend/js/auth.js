@@ -24,7 +24,7 @@ export async function login(credentials) {
     });
 
     if (!response.ok) {
-        throw new Error(await response.text());
+        throw new Error(await readErrorMessage(response));
     }
 
     const payload = await response.json();
@@ -61,4 +61,21 @@ export async function logout() {
     });
 
     setAccessToken(null);
+}
+
+async function readErrorMessage(response) {
+    const contentType = response.headers.get("content-type") || "";
+
+    if (contentType.includes("application/json")) {
+        const payload = await response.json().catch(() => null);
+        if (payload?.message) {
+            return payload.message;
+        }
+        if (payload?.error) {
+            return payload.error;
+        }
+    }
+
+    const text = await response.text();
+    return text || `Request failed with status ${response.status}`;
 }

@@ -64,7 +64,8 @@ class UserResourceTest {
               "displayName": "New User",
               "email": "new@example.com",
               "languageId": "FR",
-              "escapeWebsite": "example.org"
+              "escapeWebsite": "example.org",
+              "stylesheet": "warm"
             }
             """)
         .when()
@@ -77,6 +78,7 @@ class UserResourceTest {
         .body("email", equalTo("new@example.com"))
         .body("languageId", equalTo("FR"))
         .body("escapeWebsite", equalTo("example.org"))
+        .body("stylesheet", equalTo("warm"))
         .body("active", equalTo(true));
 
     given()
@@ -107,7 +109,8 @@ class UserResourceTest {
         .body("username", equalTo("self_user"))
         .body("active", equalTo(false))
         .body("languageId", equalTo("EN"))
-        .body("escapeWebsite", equalTo("www.domain-utrecht.nl"));
+        .body("escapeWebsite", equalTo("www.domain-utrecht.nl"))
+        .body("stylesheet", equalTo("business"));
 
     given()
         .auth()
@@ -121,7 +124,8 @@ class UserResourceTest {
               "displayName": "Self Renamed",
               "email": "self@example.com",
               "languageId": "FR",
-              "escapeWebsite": "updated.example"
+              "escapeWebsite": "updated.example",
+              "stylesheet": "warm"
             }
             """)
         .when()
@@ -132,7 +136,8 @@ class UserResourceTest {
         .body("displayName", equalTo("Self Renamed"))
         .body("email", equalTo("self@example.com"))
         .body("languageId", equalTo("FR"))
-        .body("escapeWebsite", equalTo("updated.example"));
+        .body("escapeWebsite", equalTo("updated.example"))
+        .body("stylesheet", equalTo("warm"));
 
     given()
         .contentType(ContentType.JSON)

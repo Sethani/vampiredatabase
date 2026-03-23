@@ -24,6 +24,8 @@ public class UserRepository {
 
   private static final Field<UUID> USERS_PERSON_ENTITY_ID =
       DSL.field(DSL.name("users", "person_entity_id"), SQLDataType.UUID);
+  private static final Field<String> USERS_STYLESHEET =
+      DSL.field(DSL.name("users", "stylesheet"), SQLDataType.CLOB);
 
   private final DSLContext dsl;
 
@@ -40,6 +42,7 @@ public class UserRepository {
             USERS.LANGUAGE_ID,
             USERS_PERSON_ENTITY_ID,
             USERS.ESCAPE_WEBSITE,
+            USERS_STYLESHEET,
             USERS.ACTIVE)
         .from(USERS)
         .where(USERS.ID.eq(id))
@@ -57,6 +60,7 @@ public class UserRepository {
             USERS.LANGUAGE_ID,
             USERS_PERSON_ENTITY_ID,
             USERS.ESCAPE_WEBSITE,
+            USERS_STYLESHEET,
             USERS.PASSWORD_HASH,
             USERS.ACTIVE)
         .values(
@@ -67,6 +71,7 @@ public class UserRepository {
             command.languageId(),
             command.personEntityId(),
             command.escapeWebsite(),
+            command.stylesheet(),
             command.passwordHash(),
             command.active())
         .execute();
@@ -82,6 +87,7 @@ public class UserRepository {
                 .set(USERS.LANGUAGE_ID, command.languageId())
                 .set(USERS_PERSON_ENTITY_ID, command.personEntityId())
                 .set(USERS.ESCAPE_WEBSITE, command.escapeWebsite())
+                .set(USERS_STYLESHEET, command.stylesheet())
                 .set(USERS.PASSWORD_HASH, command.passwordHash())
                 .set(USERS.ACTIVE, command.active())
                 .where(USERS.ID.eq(id))
@@ -199,6 +205,7 @@ public class UserRepository {
         record.get(USERS.LANGUAGE_ID),
         record.get(USERS_PERSON_ENTITY_ID),
         record.get(USERS.ESCAPE_WEBSITE),
+        record.get(USERS_STYLESHEET),
         Boolean.TRUE.equals(record.get(USERS.ACTIVE)));
   }
 }

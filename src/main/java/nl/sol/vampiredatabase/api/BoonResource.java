@@ -65,7 +65,8 @@ public class BoonResource {
   @Tag(name = "Boon")
   public Response createBoon(@Valid BoonWriteRequest request) {
     try {
-      return Response.ok(boonService.create(authService.activeAuthenticatedUser(jsonWebToken), request)).build();
+      return Response.ok(boonService.createEnriched(authService.activeAuthenticatedUser(jsonWebToken), request))
+          .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
     } catch (IllegalArgumentException exception) {
@@ -81,7 +82,8 @@ public class BoonResource {
   @Tag(name = "Boon")
   public Response updateBoon(@PathParam("id") UUID id, @Valid BoonWriteRequest request) {
     try {
-      return Response.ok(boonService.update(authService.activeAuthenticatedUser(jsonWebToken), id, request)).build();
+      return Response.ok(boonService.updateEnriched(authService.activeAuthenticatedUser(jsonWebToken), id, request))
+          .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
     } catch (IllegalArgumentException exception) {

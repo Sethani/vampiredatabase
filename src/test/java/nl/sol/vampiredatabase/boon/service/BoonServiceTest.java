@@ -4,7 +4,6 @@ import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -71,7 +70,7 @@ class BoonServiceTest {
 
     OffsetDateTime grantedAt = OffsetDateTime.parse("2026-03-20T12:00:00Z");
     EnrichedBoon created =
-        boonService.create(
+        boonService.createEnriched(
             actor,
             new BoonWriteRequest(
                 debtor.entityId(),
@@ -83,6 +82,7 @@ class BoonServiceTest {
                 false));
 
     assertNotNull(created.boon().id());
+    assertNotNull(created.boon().entityId());
     assertEquals(actor.id(), created.boon().createdByUserId());
     assertEquals(boonTypeId, created.indexBoon().id());
     assertEquals("test_minor", created.indexBoon().name());
@@ -96,7 +96,7 @@ class BoonServiceTest {
 
     OffsetDateTime fulfilledAt = grantedAt.plusDays(14);
     EnrichedBoon updated =
-        boonService.update(
+        boonService.updateEnriched(
             actor,
             created.boon().id(),
             new BoonWriteRequest(
@@ -108,6 +108,8 @@ class BoonServiceTest {
                 null,
                 false));
 
+    assertEquals(created.boon().entityId(), updated.boon().entityId());
+    assertNotNull(updated.boon().lastEdit());
     assertEquals(fulfilledAt.toInstant(), updated.boon().fulfilledAt().toInstant());
 
     boonService.delete(actor, created.boon().id());
@@ -126,7 +128,7 @@ class BoonServiceTest {
     PersonVersion creditor = personService.create(owner, new PersonWriteRequest(null, false));
 
     EnrichedBoon created =
-        boonService.create(
+        boonService.createEnriched(
             owner,
             new BoonWriteRequest(
                 debtor.entityId(),
@@ -153,7 +155,7 @@ class BoonServiceTest {
     assertThrows(
         IllegalArgumentException.class,
         () ->
-            boonService.create(
+            boonService.createEnriched(
                 actor,
                 new BoonWriteRequest(
                     debtor.entityId(),

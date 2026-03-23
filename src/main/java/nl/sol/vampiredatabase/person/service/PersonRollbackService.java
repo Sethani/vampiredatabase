@@ -254,6 +254,7 @@ public class PersonRollbackService {
       case "person" -> "person";
       case "info" -> "info";
       case "tag" -> "tag";
+      case "boon" -> "boon";
       case "event" -> "event";
       case "event_participant" -> "event_participant";
       case "note" -> "note";

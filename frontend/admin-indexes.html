@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Indexes</title>
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="admin-indexes" data-authenticated-only="true" data-active-only="true" data-required-permission="Admin">
+<header class="hero app-hero">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Index Registry</h1>
+        <p class="lede">Manage the index definitions that shape forms, searches, menus, and event presets.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content admin-content">
+    <section class="card stack admin-sidebar">
+        <div>
+            <h2>Index Types</h2>
+            <p class="hint">Each section uses the same CRUD surface under <code>/api/admin/index</code>.</p>
+        </div>
+        <div id="index-type-nav" class="admin-index-nav"></div>
+    </section>
+
+    <section class="card stack admin-main">
+        <div>
+            <h2 id="index-section-title">Indexes</h2>
+            <p id="index-section-hint" class="hint"></p>
+        </div>
+
+        <form id="index-editor-form" class="stack">
+            <div id="index-editor-fields" class="split"></div>
+            <div class="toolbar">
+                <button type="submit">Save</button>
+                <button type="button" id="index-editor-reset" class="quiet-button">New Entry</button>
+            </div>
+            <p id="index-editor-status" class="status">Ready.</p>
+        </form>
+
+        <div class="toolbar">
+            <h3>Current Entries</h3>
+            <p id="index-table-status" class="status">Loading...</p>
+        </div>
+        <div id="index-table"></div>
+    </section>
+</main>
+
+<script type="module" src="/js/admin-indexes-page.js"></script>
+</body>
+</html>

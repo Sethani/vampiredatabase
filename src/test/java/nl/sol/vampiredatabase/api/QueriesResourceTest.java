@@ -1,0 +1,372 @@
+package nl.sol.vampiredatabase.api;
+
+import static io.restassured.RestAssured.given;
+import static org.jooq.impl.DSL.field;
+import static org.jooq.impl.DSL.name;
+import static org.jooq.impl.DSL.table;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItems;
+
+import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import java.util.Set;
+import java.util.UUID;
+import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
+import nl.sol.vampiredatabase.auth.service.PasswordService;
+import nl.sol.vampiredatabase.info.model.InfoWriteRequest;
+import nl.sol.vampiredatabase.info.service.InfoService;
+import nl.sol.vampiredatabase.person.model.PersonWriteRequest;
+import nl.sol.vampiredatabase.person.model.PersonVersion;
+import nl.sol.vampiredatabase.person.service.PersonService;
+import nl.sol.vampiredatabase.tag.model.TagVersion;
+import nl.sol.vampiredatabase.tag.model.TagWriteRequest;
+import nl.sol.vampiredatabase.tag.service.TagService;
+import nl.sol.vampiredatabase.testing.PostgresTestResource;
+import org.jooq.DSLContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+@QuarkusTest
+@QuarkusTestResource(PostgresTestResource.class)
+class QueriesResourceTest {
+
+  private final DSLContext dsl;
+  private final PasswordService passwordService;
+  private final PersonService personService;
+  private final InfoService infoService;
+  private final TagService tagService;
+
+  QueriesResourceTest(
+      DSLContext dsl,
+      PasswordService passwordService,
+      PersonService personService,
+      InfoService infoService,
+      TagService tagService) {
+    this.dsl = dsl;
+    this.passwordService = passwordService;
+    this.personService = personService;
+    this.infoService = infoService;
+    this.tagService = tagService;
+  }
+
+  @BeforeEach
+  void setUp() {
+    dsl.deleteFrom(table(name("user_person_search_layout_info"))).execute();
+    dsl.deleteFrom(table(name("user_person_search_layout_tag_category"))).execute();
+    dsl.deleteFrom(table(name("user_person_search_layout"))).execute();
+    dsl.deleteFrom(table(name("metadata"))).execute();
+    dsl.deleteFrom(table(name("change_set"))).execute();
+    dsl.deleteFrom(table(name("rollback_group_target"))).execute();
+    dsl.deleteFrom(table(name("rollback_group"))).execute();
+    dsl.deleteFrom(table(name("history_group"))).execute();
+    dsl.deleteFrom(table(name("event_participant"))).execute();
+    dsl.deleteFrom(table(name("info"))).execute();
+    dsl.deleteFrom(table(name("tag"))).execute();
+    dsl.deleteFrom(table(name("event"))).execute();
+    dsl.deleteFrom(table(name("refresh_tokens"))).execute();
+    dsl.deleteFrom(table(name("user_permission"))).execute();
+    dsl.deleteFrom(table(name("user_data_security"))).execute();
+    dsl.deleteFrom(table(name("users"))).execute();
+    dsl.deleteFrom(table(name("person"))).execute();
+    dsl.deleteFrom(table(name("index_tag"))).execute();
+    dsl.deleteFrom(table(name("index_category"))).execute();
+    dsl.deleteFrom(table(name("index_info"))).execute();
+    dsl.deleteFrom(table(name("index_data_security"))).execute();
+    dsl.deleteFrom(table(name("index_language"))).execute();
+  }
+
+  @Test
+  void anyDataSearchSplitsOnWhitespaceAndRequiresAllTokens() {
+    insertLanguage("EN", "English");
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "search-user", "secret123");
+    AuthenticatedUser actor =
+        new AuthenticatedUser(userId, "search-user", "Search User", "EN", Set.of());
+
+    UUID firstNameInfoId = insertIndexInfo("First name");
+    UUID lastNameInfoId = insertIndexInfo("Last name");
+
+    PersonVersion andreas = personService.create(actor, new PersonWriteRequest(null, false));
+    PersonVersion other = personService.create(actor, new PersonWriteRequest(null, false));
+
+    infoService.create(
+        actor, new InfoWriteRequest(firstNameInfoId, "Andreas", andreas.entityId(), null, false));
+    infoService.create(
+        actor, new InfoWriteRequest(lastNameInfoId, "Backlund", andreas.entityId(), null, false));
+
+    infoService.create(
+        actor, new InfoWriteRequest(firstNameInfoId, "Andreas", other.entityId(), null, false));
+    infoService.create(
+        actor, new InfoWriteRequest(lastNameInfoId, "Vale", other.entityId(), null, false));
+
+    String accessToken = loginAndGetAccessToken("search-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "filters": {
+                "anyData": "Andreas Backlund"
+              },
+              "projection": {
+                "infoIndexIds": ["%s", "%s"]
+              }
+            }
+            """
+                .formatted(firstNameInfoId, lastNameInfoId))
+        .when()
+        .post("/api/queries/person/search")
+        .then()
+        .statusCode(200)
+        .body("content.id.size()", equalTo(1))
+        .body("content.id[0]", equalTo(andreas.entityId().toString()));
+  }
+
+  @Test
+  void anyDataSearchIncludesInfoFromPeopleConnectedThroughTags() {
+    insertLanguage("EN", "English");
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "search-user", "secret123");
+    AuthenticatedUser actor =
+        new AuthenticatedUser(userId, "search-user", "Search User", "EN", Set.of());
+
+    UUID nameInfoId = insertIndexInfo("Name");
+    UUID domainCategoryId = insertCategory("Domain");
+    UUID roleCategoryId = insertCategory("Role");
+    UUID domainIndexId = insertIndexTag("Domain Utrecht", domainCategoryId);
+    UUID citizenIndexId = insertIndexTag("Citizen to domain", roleCategoryId);
+
+    PersonVersion domainPerson = personService.create(actor, new PersonWriteRequest(null, false));
+    PersonVersion citizenPerson = personService.create(actor, new PersonWriteRequest(null, false));
+
+    infoService.create(
+        actor, new InfoWriteRequest(nameInfoId, "Domain Utrecht", domainPerson.entityId(), null, false));
+    TagVersion domainTag =
+        tagService.create(
+            actor,
+            new TagWriteRequest(domainIndexId, domainPerson.entityId(), null, null, null, null, false));
+    tagService.create(
+        actor,
+        new TagWriteRequest(
+            citizenIndexId,
+            citizenPerson.entityId(),
+            domainTag.entityId(),
+            null,
+            null,
+            null,
+            false));
+
+    String accessToken = loginAndGetAccessToken("search-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "filters": {
+                "anyData": "utrecht"
+              },
+              "projection": {
+                "infoIndexIds": ["%s"],
+                "tagCategoryIds": ["%s"]
+              }
+            }
+            """
+                .formatted(nameInfoId, domainCategoryId))
+        .when()
+        .post("/api/queries/person/search")
+        .then()
+        .statusCode(200)
+        .body("content.id", hasItems(domainPerson.entityId().toString(), citizenPerson.entityId().toString()))
+        .body(
+            "content.find { it.id == '%s' }.tags[0].indexId".formatted(citizenPerson.entityId()),
+            equalTo(citizenIndexId.toString()))
+        .body(
+            "content.find { it.id == '%s' }.tags[0].categoryIds".formatted(citizenPerson.entityId()),
+            hasItems(domainCategoryId.toString(), roleCategoryId.toString()));
+  }
+
+  @Test
+  void categorySearchMatchesDirectTagsAndReferencedTargetTags() {
+    insertLanguage("EN", "English");
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "search-user", "secret123");
+    AuthenticatedUser actor =
+        new AuthenticatedUser(userId, "search-user", "Search User", "EN", Set.of());
+
+    UUID domainCategoryId = insertCategory("Domain");
+    UUID roleCategoryId = insertCategory("Role");
+    UUID domainIndexId = insertIndexTag("Domain Utrecht", domainCategoryId);
+    UUID citizenIndexId = insertIndexTag("Citizen to domain", roleCategoryId);
+
+    PersonVersion domainPerson = personService.create(actor, new PersonWriteRequest(null, false));
+    PersonVersion citizenPerson = personService.create(actor, new PersonWriteRequest(null, false));
+
+    TagVersion domainTag =
+        tagService.create(
+            actor,
+            new TagWriteRequest(domainIndexId, domainPerson.entityId(), null, null, null, null, false));
+    tagService.create(
+        actor,
+        new TagWriteRequest(
+            citizenIndexId,
+            citizenPerson.entityId(),
+            domainTag.entityId(),
+            null,
+            null,
+            null,
+            false));
+
+    String accessToken = loginAndGetAccessToken("search-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "filters": {
+                "tags": [
+                  {
+                    "categoryId": "%s"
+                  }
+                ]
+              },
+              "projection": {
+                "tagCategoryIds": ["%s"]
+              }
+            }
+            """
+                .formatted(domainCategoryId, domainCategoryId))
+        .when()
+        .post("/api/queries/person/search")
+        .then()
+        .statusCode(200)
+        .body("content.id", hasItems(domainPerson.entityId().toString(), citizenPerson.entityId().toString()));
+  }
+
+  @Test
+  void visiblePersonStillAppearsWhenItHasHiddenChildFields() {
+    insertLanguage("EN", "English");
+    UUID privateSecurityId = insertSecurityTag("Private");
+    UUID firstNameInfoId = insertIndexInfo("First name");
+    UUID emailInfoId = insertIndexInfo("Email address");
+
+    UUID ownerId = UUID.randomUUID();
+    insertUser(ownerId, "owner", "secret123");
+    dsl.insertInto(table(name("user_data_security")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+        .values(UUID.randomUUID(), ownerId, privateSecurityId)
+        .execute();
+    AuthenticatedUser owner =
+        new AuthenticatedUser(ownerId, "owner", "Owner", "EN", Set.of());
+
+    UUID viewerId = UUID.randomUUID();
+    insertUser(viewerId, "viewer", "secret123");
+
+    PersonVersion person = personService.create(owner, new PersonWriteRequest(null, false));
+    infoService.create(
+        owner, new InfoWriteRequest(firstNameInfoId, "Andreas", person.entityId(), null, false));
+    infoService.create(
+        owner, new InfoWriteRequest(emailInfoId, "secret@example.com", person.entityId(), privateSecurityId, false));
+
+    String accessToken = loginAndGetAccessToken("viewer", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "projection": {
+                "infoIndexIds": ["%s"]
+              }
+            }
+            """
+                .formatted(firstNameInfoId))
+        .when()
+        .post("/api/queries/person/search")
+        .then()
+        .statusCode(200)
+        .body("content.id", hasItems(person.entityId().toString()))
+        .body(
+            "content.find { it.id == '%s' }.infos[0].value".formatted(person.entityId()),
+            equalTo("Andreas"));
+  }
+
+  private void insertUser(UUID userId, String username, String password) {
+    dsl.insertInto(table(name("users")))
+        .columns(
+            field(name("id")),
+            field(name("username")),
+            field(name("display_name")),
+            field(name("language_id")),
+            field(name("password_hash")),
+            field(name("active")))
+        .values(userId, username, username, "EN", passwordService.hash(password), true)
+        .execute();
+  }
+
+  private UUID insertIndexInfo(String name) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_info")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, name)
+        .execute();
+    return id;
+  }
+
+  private UUID insertSecurityTag(String name) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_data_security")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, name)
+        .execute();
+    return id;
+  }
+
+  private UUID insertCategory(String name) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_category")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, name)
+        .execute();
+    return id;
+  }
+
+  private UUID insertIndexTag(String name, UUID categoryId) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_tag")))
+        .columns(field(name("id")), field(name("name")), field(name("category_id")))
+        .values(id, name, categoryId)
+        .execute();
+    return id;
+  }
+
+  private void insertLanguage(String id, String name) {
+    dsl.insertInto(table(name("index_language")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, name)
+        .execute();
+  }
+
+  private String loginAndGetAccessToken(String username, String password) {
+    return given()
+        .contentType(ContentType.JSON)
+        .body("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}")
+        .when()
+        .post("/api/auth/login")
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("accessToken");
+  }
+}

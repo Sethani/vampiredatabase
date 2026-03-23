@@ -10,4 +10,5 @@ public record UserUpsertCommand(
     String languageId,
     UUID personEntityId,
     String escapeWebsite,
+    String stylesheet,
     boolean active) {}

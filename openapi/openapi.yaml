@@ -111,6 +111,178 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /api/me/person-search-layouts:
+    get:
+      tags: [Me]
+      operationId: listCurrentUserPersonSearchLayouts
+      summary: List saved person search layouts for the current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Saved person search layouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PersonSearchLayoutResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Me]
+      operationId: createCurrentUserPersonSearchLayout
+      summary: Create a saved person search layout for the current user
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonSearchLayoutRequest"
+      responses:
+        "201":
+          description: Saved person search layout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonSearchLayoutResponse"
+        "400":
+          description: Invalid layout payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/me/person-search-layouts/default:
+    get:
+      tags: [Me]
+      operationId: getCurrentUserDefaultPersonSearchLayout
+      summary: Get the default saved person search layout for the current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default saved person search layout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonSearchLayoutResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Default search layout not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/me/person-search-layouts/{id}:
+    get:
+      tags: [Me]
+      operationId: getCurrentUserPersonSearchLayoutById
+      summary: Get one saved person search layout for the current user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Saved person search layout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonSearchLayoutResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Search layout not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags: [Me]
+      operationId: replaceCurrentUserPersonSearchLayout
+      summary: Replace one saved person search layout for the current user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonSearchLayoutRequest"
+      responses:
+        "200":
+          description: Updated search layout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonSearchLayoutResponse"
+        "400":
+          description: Invalid layout payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Search layout not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Me]
+      operationId: deleteCurrentUserPersonSearchLayout
+      summary: Delete one saved person search layout for the current user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Search layout deleted
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Search layout not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /api/users:
     post:
       tags: [Users]
@@ -262,6 +434,29 @@ paths:
               schema:
                 type: array
                 items:
+                  $ref: "#/components/schemas/LanguageOption"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/references/languages:
+    get:
+      tags: [References]
+      operationId: getLanguages
+      summary: Get all languages for profile preferences
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of languages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
                   $ref: "#/components/schemas/ReferenceOption"
         "401":
           description: Missing or invalid access token
@@ -288,6 +483,66 @@ paths:
                   $ref: "#/components/schemas/ReferenceOption"
         "401":
           description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/references/categories/{id}/tags:
+    get:
+      tags: [References]
+      operationId: getCategoryTags
+      summary: Get all visible tag indexes inside one visible category
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: List of visible tag indexes in the category
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReferenceOption"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/references/tags/{id}:
+    get:
+      tags: [References]
+      operationId: getTagReferenceById
+      summary: Get one visible tag reference with its current notes
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Tag reference details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferenceTagDetails"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Tag not found
           content:
             application/json:
               schema:
@@ -560,6 +815,606 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /api/admin/index/info-types:
+    get:
+      tags: [Admin]
+      operationId: listAdminIndexInfos
+      summary: List info index definitions
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Info index definitions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminIndexInfoResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not authorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Admin]
+      operationId: createAdminIndexInfo
+      summary: Create an info index definition
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexInfoRequest"
+      responses:
+        "201":
+          description: Created info index definition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexInfoResponse"
+        "400":
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not authorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/admin/index/info-types/{id}:
+    get:
+      tags: [Admin]
+      operationId: getAdminIndexInfoById
+      summary: Get an info index definition
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Info index definition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexInfoResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not authorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Info index not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags: [Admin]
+      operationId: updateAdminIndexInfoById
+      summary: Update an info index definition
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexInfoRequest"
+      responses:
+        "200":
+          description: Updated info index definition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexInfoResponse"
+        "400":
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not authorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Info index not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Admin]
+      operationId: deleteAdminIndexInfoById
+      summary: Delete an info index definition
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Info index deleted
+        "401":
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authenticated but not authorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Info index not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/admin/index/categories:
+    get:
+      tags: [Admin]
+      operationId: listAdminIndexCategories
+      summary: List category index definitions
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Category index definitions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminIndexCategoryResponse"
+    post:
+      tags: [Admin]
+      operationId: createAdminIndexCategory
+      summary: Create a category index definition
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexCategoryRequest"
+      responses:
+        "201":
+          description: Created category index definition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexCategoryResponse"
+
+  /api/admin/index/categories/{id}:
+    get:
+      tags: [Admin]
+      operationId: getAdminIndexCategoryById
+      summary: Get a category index definition
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Category index definition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexCategoryResponse"
+    put:
+      tags: [Admin]
+      operationId: updateAdminIndexCategoryById
+      summary: Update a category index definition
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexCategoryRequest"
+      responses:
+        "200":
+          description: Updated category index definition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexCategoryResponse"
+    delete:
+      tags: [Admin]
+      operationId: deleteAdminIndexCategoryById
+      summary: Delete a category index definition
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Category index deleted
+
+  /api/admin/index/tags:
+    get:
+      tags: [Admin]
+      operationId: listAdminIndexTags
+      summary: List tag index definitions
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Tag index definitions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminIndexTagResponse"
+    post:
+      tags: [Admin]
+      operationId: createAdminIndexTag
+      summary: Create a tag index definition
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexTagRequest"
+      responses:
+        "201":
+          description: Created tag index definition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexTagResponse"
+
+  /api/admin/index/tags/{id}:
+    get:
+      tags: [Admin]
+      operationId: getAdminIndexTagById
+      summary: Get a tag index definition
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Tag index definition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexTagResponse"
+    put:
+      tags: [Admin]
+      operationId: updateAdminIndexTagById
+      summary: Update a tag index definition
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexTagRequest"
+      responses:
+        "200":
+          description: Updated tag index definition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexTagResponse"
+    delete:
+      tags: [Admin]
+      operationId: deleteAdminIndexTagById
+      summary: Delete a tag index definition
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Tag index deleted
+
+  /api/admin/index/event-templates:
+    get:
+      tags: [Admin]
+      operationId: listAdminIndexEvents
+      summary: List event templates
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Event templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminIndexEventResponse"
+    post:
+      tags: [Admin]
+      operationId: createAdminIndexEvent
+      summary: Create an event template
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexEventRequest"
+      responses:
+        "201":
+          description: Created event template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexEventResponse"
+
+  /api/admin/index/event-templates/{id}:
+    get:
+      tags: [Admin]
+      operationId: getAdminIndexEventById
+      summary: Get an event template
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Event template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexEventResponse"
+    put:
+      tags: [Admin]
+      operationId: updateAdminIndexEventById
+      summary: Update an event template
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexEventRequest"
+      responses:
+        "200":
+          description: Updated event template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexEventResponse"
+    delete:
+      tags: [Admin]
+      operationId: deleteAdminIndexEventById
+      summary: Delete an event template
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Event template deleted
+
+  /api/admin/index/boon-types:
+    get:
+      tags: [Admin]
+      operationId: listAdminIndexBoons
+      summary: List boon types
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Boon types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminIndexBoonResponse"
+    post:
+      tags: [Admin]
+      operationId: createAdminIndexBoon
+      summary: Create a boon type
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexBoonRequest"
+      responses:
+        "201":
+          description: Created boon type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexBoonResponse"
+
+  /api/admin/index/boon-types/{id}:
+    get:
+      tags: [Admin]
+      operationId: getAdminIndexBoonById
+      summary: Get a boon type
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Boon type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexBoonResponse"
+    put:
+      tags: [Admin]
+      operationId: updateAdminIndexBoonById
+      summary: Update a boon type
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexBoonRequest"
+      responses:
+        "200":
+          description: Updated boon type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexBoonResponse"
+    delete:
+      tags: [Admin]
+      operationId: deleteAdminIndexBoonById
+      summary: Delete a boon type
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Boon type deleted
+
+  /api/admin/index/languages:
+    get:
+      tags: [Admin]
+      operationId: listAdminIndexLanguages
+      summary: List languages
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Languages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminIndexLanguageResponse"
+    post:
+      tags: [Admin]
+      operationId: createAdminIndexLanguage
+      summary: Create a language
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexLanguageRequest"
+      responses:
+        "201":
+          description: Created language
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexLanguageResponse"
+
+  /api/admin/index/languages/{languageId}:
+    get:
+      tags: [Admin]
+      operationId: getAdminIndexLanguageById
+      summary: Get a language
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/LanguageId"
+      responses:
+        "200":
+          description: Language
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexLanguageResponse"
+    put:
+      tags: [Admin]
+      operationId: updateAdminIndexLanguageById
+      summary: Update a language
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/LanguageId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminIndexLanguageRequest"
+      responses:
+        "200":
+          description: Updated language
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIndexLanguageResponse"
+    delete:
+      tags: [Admin]
+      operationId: deleteAdminIndexLanguageById
+      summary: Delete a language
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/LanguageId"
+      responses:
+        "204":
+          description: Language deleted
+
   /api/queries/person/search:
     post:
       tags: [Queries]
@@ -631,6 +1486,14 @@ components:
         type: string
         format: uuid
 
+    LanguageId:
+      name: languageId
+      in: path
+      required: true
+      description: Language identifier
+      schema:
+        type: string
+
     Page:
       name: page
       in: query
@@ -700,7 +1563,7 @@ components:
 
     CurrentUserResponse:
       type: object
-      required: [id, username, active, permissions]
+      required: [id, username, languageId, stylesheet, active, permissions]
       properties:
         id:
           type: string
@@ -710,10 +1573,14 @@ components:
         displayName:
           type: string
           nullable: true
+        languageId:
+          type: string
         personEntityId:
           type: string
           format: uuid
           nullable: true
+        stylesheet:
+          type: string
         active:
           type: boolean
         permissions:
@@ -724,7 +1591,7 @@ components:
 
     UserResponse:
       type: object
-      required: [id, username, languageId, escapeWebsite, active]
+      required: [id, username, languageId, escapeWebsite, stylesheet, active]
       properties:
         id:
           type: string
@@ -745,6 +1612,8 @@ components:
           format: uuid
           nullable: true
         escapeWebsite:
+          type: string
+        stylesheet:
           type: string
         active:
           type: boolean
@@ -772,6 +1641,9 @@ components:
         escapeWebsite:
           type: string
           nullable: true
+        stylesheet:
+          type: string
+          nullable: true
       additionalProperties: false
 
     UserUpdateRequest:
@@ -795,6 +1667,9 @@ components:
           type: string
           nullable: true
         escapeWebsite:
+          type: string
+          nullable: true
+        stylesheet:
           type: string
           nullable: true
       additionalProperties: false
@@ -837,6 +1712,228 @@ components:
             format: uuid
       additionalProperties: false
 
+    AdminIndexInfoRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        baseInfo:
+          type: boolean
+      additionalProperties: false
+
+    AdminIndexInfoResponse:
+      type: object
+      required: [id, name, baseInfo]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        baseInfo:
+          type: boolean
+        viewOrder:
+          type: integer
+          nullable: true
+      additionalProperties: false
+
+    AdminIndexCategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+      additionalProperties: false
+
+    AdminIndexCategoryResponse:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        viewOrder:
+          type: integer
+          nullable: true
+      additionalProperties: false
+
+    AdminIndexTagRequest:
+      type: object
+      required: [name, categoryId, rankPoints]
+      properties:
+        name:
+          type: string
+        parentTagId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedIndexTagId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedCategoryId:
+          type: string
+          format: uuid
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        rankPoints:
+          type: integer
+          format: int32
+      additionalProperties: false
+
+    AdminIndexTagResponse:
+      type: object
+      required: [id, name, categoryId, rankPoints, viewOrder]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        parentTagId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedIndexTagId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedCategoryId:
+          type: string
+          format: uuid
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        rankPoints:
+          type: integer
+          format: int32
+        viewOrder:
+          type: integer
+      additionalProperties: false
+
+    AdminIndexEventRequest:
+      type: object
+      required: [name, xp]
+      properties:
+        name:
+          type: string
+        defaultAddress:
+          type: string
+          nullable: true
+        defaultDomainId:
+          type: string
+          format: uuid
+          nullable: true
+        defaultHostTitleId:
+          type: string
+          format: uuid
+          nullable: true
+        xp:
+          type: integer
+          format: int32
+      additionalProperties: false
+
+    AdminIndexEventResponse:
+      type: object
+      required: [id, name, xp]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        defaultAddress:
+          type: string
+          nullable: true
+        defaultDomainId:
+          type: string
+          format: uuid
+          nullable: true
+        defaultHostTitleId:
+          type: string
+          format: uuid
+          nullable: true
+        xp:
+          type: integer
+          format: int32
+      additionalProperties: false
+
+    AdminIndexBoonRequest:
+      type: object
+      required: [name, size]
+      properties:
+        name:
+          type: string
+        size:
+          type: integer
+          format: int32
+      additionalProperties: false
+
+    AdminIndexBoonResponse:
+      type: object
+      required: [id, name, size]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        size:
+          type: integer
+          format: int32
+      additionalProperties: false
+
+    AdminIndexLanguageRequest:
+      type: object
+      required: [name]
+      properties:
+        id:
+          type: string
+          nullable: true
+        name:
+          type: string
+      additionalProperties: false
+
+    AdminIndexLanguageResponse:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      additionalProperties: false
+
     HealthResponse:
       type: object
       required: [status, service]
@@ -874,6 +1971,43 @@ components:
           format: uuid
         displayName:
           type: string
+      additionalProperties: false
+
+    LanguageOption:
+      type: object
+      required: [id, displayName]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+      additionalProperties: false
+
+    ReferenceTagNote:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          format: uuid
+        value:
+          type: string
+          nullable: true
+      additionalProperties: false
+
+    ReferenceTagDetails:
+      type: object
+      required: [id, displayName, notes]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        notes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReferenceTagNote"
       additionalProperties: false
 
     PageResponse:
@@ -934,11 +2068,13 @@ components:
     PersonReference:
       type: object
       description: Reference to a person when recursive expansion is not requested or not available.
-      required: [id]
+      required: [id, displayName]
       properties:
         id:
           type: string
           format: uuid
+        displayName:
+          type: string
       additionalProperties: false
 
     PersonRelation:
@@ -976,9 +2112,12 @@ components:
         A current title/tag on a person. `id` is the tag aggregate id that can be used for delete
         operations. `target` describes the direct thing this title points at when known.
         `children` contains reverse-linked titles such as an Elder's Ancilla or a Sire's Childer.
-      required: [id, name]
+      required: [id, indexId, name]
       properties:
         id:
+          type: string
+          format: uuid
+        indexId:
           type: string
           format: uuid
         name:
@@ -999,11 +2138,13 @@ components:
       description: >
         Recursive read model for a person aggregate. Tags may contain either person references or
         nested person objects depending on the requested recursion depth.
-      required: [id, infos, tags, level]
+      required: [id, displayName, infos, tags, level]
       properties:
         id:
           type: string
           format: uuid
+        displayName:
+          type: string
         level:
           type: integer
           minimum: 0
@@ -1230,6 +2371,12 @@ components:
           type: string
           format: uuid
           nullable: true
+        anyData:
+          type: string
+          nullable: true
+          description: >
+            Broad text search across the person's own info values and the info values of people
+            connected through tag relations.
         infos:
           type: array
           items:
@@ -1287,6 +2434,58 @@ components:
             format: uuid
       additionalProperties: false
 
+    PersonSearchLayoutRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        defaultLayout:
+          type: boolean
+          default: false
+        infoIndexIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        tagCategoryIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        sort:
+          allOf:
+            - $ref: "#/components/schemas/PersonSort"
+          nullable: true
+      additionalProperties: false
+
+    PersonSearchLayoutResponse:
+      type: object
+      required: [id, name, defaultLayout, infoIndexIds, tagCategoryIds]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        defaultLayout:
+          type: boolean
+        infoIndexIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        tagCategoryIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        sort:
+          allOf:
+            - $ref: "#/components/schemas/PersonSort"
+          nullable: true
+      additionalProperties: false
+
     PersonSearchRequest:
       type: object
       description: >
@@ -1330,11 +2529,19 @@ components:
     SearchTag:
       type: object
       description: A projected tag value included in a person search result row.
-      required: [id, name]
+      required: [id, indexId, categoryIds, name]
       properties:
         id:
           type: string
           format: uuid
+        indexId:
+          type: string
+          format: uuid
+        categoryIds:
+          type: array
+          items:
+            type: string
+            format: uuid
         name:
           type: string
         target:

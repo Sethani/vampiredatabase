@@ -13,7 +13,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("UserCreateRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class UserCreateRequest   {
   private String username;
   private String password;
@@ -21,6 +21,7 @@ public class UserCreateRequest   {
   private String email;
   private String languageId;
   private String escapeWebsite;
+  private String stylesheet;
 
   public UserCreateRequest() {
   }
@@ -148,6 +149,25 @@ public class UserCreateRequest   {
     this.escapeWebsite = escapeWebsite;
   }
 
+  /**
+   **/
+  public UserCreateRequest stylesheet(String stylesheet) {
+    this.stylesheet = stylesheet;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("stylesheet")
+  public String getStylesheet() {
+    return stylesheet;
+  }
+
+  @JsonProperty("stylesheet")
+  public void setStylesheet(String stylesheet) {
+    this.stylesheet = stylesheet;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -163,12 +183,13 @@ public class UserCreateRequest   {
         Objects.equals(this.displayName, userCreateRequest.displayName) &&
         Objects.equals(this.email, userCreateRequest.email) &&
         Objects.equals(this.languageId, userCreateRequest.languageId) &&
-        Objects.equals(this.escapeWebsite, userCreateRequest.escapeWebsite);
+        Objects.equals(this.escapeWebsite, userCreateRequest.escapeWebsite) &&
+        Objects.equals(this.stylesheet, userCreateRequest.stylesheet);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(username, password, displayName, email, languageId, escapeWebsite);
+    return Objects.hash(username, password, displayName, email, languageId, escapeWebsite, stylesheet);
   }
 
   @Override
@@ -182,6 +203,7 @@ public class UserCreateRequest   {
     sb.append("    email: ").append(toIndentedString(email)).append("\n");
     sb.append("    languageId: ").append(toIndentedString(languageId)).append("\n");
     sb.append("    escapeWebsite: ").append(toIndentedString(escapeWebsite)).append("\n");
+    sb.append("    stylesheet: ").append(toIndentedString(stylesheet)).append("\n");
     sb.append("}");
     return sb.toString();
   }

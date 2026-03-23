@@ -25,6 +25,8 @@ public class AuthRepository {
 
   private static final Field<UUID> USERS_PERSON_ENTITY_ID =
       DSL.field(DSL.name("users", "person_entity_id"), SQLDataType.UUID);
+  private static final Field<String> USERS_STYLESHEET =
+      DSL.field(DSL.name("users", "stylesheet"), SQLDataType.CLOB);
 
   private final DSLContext dsl;
 
@@ -55,6 +57,7 @@ public class AuthRepository {
                 USERS.DISPLAY_NAME,
                 USERS.LANGUAGE_ID,
                 USERS_PERSON_ENTITY_ID,
+                USERS_STYLESHEET,
                 USERS.ACTIVE)
             .from(USERS)
             .where(USERS.ID.eq(userId))
@@ -71,6 +74,7 @@ public class AuthRepository {
             record.get(USERS.DISPLAY_NAME),
             record.get(USERS.LANGUAGE_ID),
             record.get(USERS_PERSON_ENTITY_ID),
+            record.get(USERS_STYLESHEET),
             Boolean.TRUE.equals(record.get(USERS.ACTIVE)),
             findPermissionsForUser(userId)));
   }

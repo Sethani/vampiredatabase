@@ -141,4 +141,21 @@ public class InfoRepository
         .orderBy(METADATA.SEEN_FROM.asc())
         .fetch(this::mapRecord);
   }
+
+  public List<InfoVersion> findAllCurrent(org.jooq.DSLContext dsl, UUID callerUserId) {
+    return dsl.select(selectFields())
+        .from(INFO)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("info"))
+        .and(METADATA.ITEM_ID.eq(INFO.ID))
+        .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(INFO.CURRENT_IND.eq(true))
+        .and(INFO.PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .orderBy(PERSON_ENTITY_ID_FIELD.asc(), METADATA.SEEN_FROM.asc())
+        .fetch(this::mapRecord);
+  }
 }

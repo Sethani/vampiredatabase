@@ -1,5 +1,8 @@
 package nl.sol.vampiredatabase.generated.model;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import nl.sol.vampiredatabase.generated.model.TagTarget;
 import jakarta.validation.constraints.*;
@@ -17,9 +20,11 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="A projected tag value included in a person search result row.")
 @JsonTypeName("SearchTag")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class SearchTag   {
   private UUID id;
+  private UUID indexId;
+  private @Valid List<UUID> categoryIds = new ArrayList<>();
   private String name;
   private TagTarget target;
 
@@ -29,9 +34,13 @@ public class SearchTag   {
   @JsonCreator
   public SearchTag(
     @JsonProperty(required = true, value = "id") UUID id,
+    @JsonProperty(required = true, value = "indexId") UUID indexId,
+    @JsonProperty(required = true, value = "categoryIds") List<UUID> categoryIds,
     @JsonProperty(required = true, value = "name") String name
   ) {
     this.id = id;
+    this.indexId = indexId;
+    this.categoryIds = categoryIds;
     this.name = name;
   }
 
@@ -54,6 +63,60 @@ public class SearchTag   {
     this.id = id;
   }
 
+  /**
+   **/
+  public SearchTag indexId(UUID indexId) {
+    this.indexId = indexId;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "indexId")
+  @NotNull public UUID getIndexId() {
+    return indexId;
+  }
+
+  @JsonProperty(required = true, value = "indexId")
+  public void setIndexId(UUID indexId) {
+    this.indexId = indexId;
+  }
+
+  /**
+   **/
+  public SearchTag categoryIds(List<UUID> categoryIds) {
+    this.categoryIds = categoryIds;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "categoryIds")
+  @NotNull public List<UUID> getCategoryIds() {
+    return categoryIds;
+  }
+
+  @JsonProperty(required = true, value = "categoryIds")
+  public void setCategoryIds(List<UUID> categoryIds) {
+    this.categoryIds = categoryIds;
+  }
+
+  public SearchTag addCategoryIdsItem(UUID categoryIdsItem) {
+    if (this.categoryIds == null) {
+      this.categoryIds = new ArrayList<>();
+    }
+
+    this.categoryIds.add(categoryIdsItem);
+    return this;
+  }
+
+  public SearchTag removeCategoryIdsItem(UUID categoryIdsItem) {
+    if (categoryIdsItem != null && this.categoryIds != null) {
+      this.categoryIds.remove(categoryIdsItem);
+    }
+
+    return this;
+  }
   /**
    **/
   public SearchTag name(String name) {
@@ -103,13 +166,15 @@ public class SearchTag   {
     }
     SearchTag searchTag = (SearchTag) o;
     return Objects.equals(this.id, searchTag.id) &&
+        Objects.equals(this.indexId, searchTag.indexId) &&
+        Objects.equals(this.categoryIds, searchTag.categoryIds) &&
         Objects.equals(this.name, searchTag.name) &&
         Objects.equals(this.target, searchTag.target);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, name, target);
+    return Objects.hash(id, indexId, categoryIds, name, target);
   }
 
   @Override
@@ -118,6 +183,8 @@ public class SearchTag   {
     sb.append("class SearchTag {\n");
     
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
+    sb.append("    indexId: ").append(toIndentedString(indexId)).append("\n");
+    sb.append("    categoryIds: ").append(toIndentedString(categoryIds)).append("\n");
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
     sb.append("    target: ").append(toIndentedString(target)).append("\n");
     sb.append("}");

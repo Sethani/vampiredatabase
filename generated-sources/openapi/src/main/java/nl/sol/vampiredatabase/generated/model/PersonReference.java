@@ -16,18 +16,21 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Reference to a person when recursive expansion is not requested or not available.")
 @JsonTypeName("PersonReference")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class PersonReference   {
   private UUID id;
+  private String displayName;
 
   public PersonReference() {
   }
 
   @JsonCreator
   public PersonReference(
-    @JsonProperty(required = true, value = "id") UUID id
+    @JsonProperty(required = true, value = "id") UUID id,
+    @JsonProperty(required = true, value = "displayName") String displayName
   ) {
     this.id = id;
+    this.displayName = displayName;
   }
 
   /**
@@ -49,6 +52,25 @@ public class PersonReference   {
     this.id = id;
   }
 
+  /**
+   **/
+  public PersonReference displayName(String displayName) {
+    this.displayName = displayName;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "displayName")
+  @NotNull public String getDisplayName() {
+    return displayName;
+  }
+
+  @JsonProperty(required = true, value = "displayName")
+  public void setDisplayName(String displayName) {
+    this.displayName = displayName;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -59,12 +81,13 @@ public class PersonReference   {
       return false;
     }
     PersonReference personReference = (PersonReference) o;
-    return Objects.equals(this.id, personReference.id);
+    return Objects.equals(this.id, personReference.id) &&
+        Objects.equals(this.displayName, personReference.displayName);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id);
+    return Objects.hash(id, displayName);
   }
 
   @Override
@@ -73,6 +96,7 @@ public class PersonReference   {
     sb.append("class PersonReference {\n");
     
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
+    sb.append("    displayName: ").append(toIndentedString(displayName)).append("\n");
     sb.append("}");
     return sb.toString();
   }

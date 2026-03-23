@@ -10,4 +10,5 @@ public record UserProfile(
     String languageId,
     UUID personEntityId,
     String escapeWebsite,
+    String stylesheet,
     boolean active) {}

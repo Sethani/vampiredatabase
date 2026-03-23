@@ -9,6 +9,7 @@ public record AuthenticatedUser(
     String displayName,
     String languageId,
     UUID personEntityId,
+    String stylesheet,
     boolean active,
     Set<String> permissions) {
 
@@ -18,6 +19,6 @@ public record AuthenticatedUser(
       String displayName,
       String languageId,
       Set<String> permissions) {
-    this(id, username, displayName, languageId, null, true, permissions);
+    this(id, username, displayName, languageId, null, "business", true, permissions);
   }
 }

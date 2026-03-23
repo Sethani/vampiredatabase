@@ -14,7 +14,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("UserResponse")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-22T18:05:05.285620600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class UserResponse   {
   private UUID id;
   private String username;
@@ -23,6 +23,7 @@ public class UserResponse   {
   private String languageId;
   private UUID personEntityId;
   private String escapeWebsite;
+  private String stylesheet;
   private Boolean active;
 
   public UserResponse() {
@@ -34,12 +35,14 @@ public class UserResponse   {
     @JsonProperty(required = true, value = "username") String username,
     @JsonProperty(required = true, value = "languageId") String languageId,
     @JsonProperty(required = true, value = "escapeWebsite") String escapeWebsite,
+    @JsonProperty(required = true, value = "stylesheet") String stylesheet,
     @JsonProperty(required = true, value = "active") Boolean active
   ) {
     this.id = id;
     this.username = username;
     this.languageId = languageId;
     this.escapeWebsite = escapeWebsite;
+    this.stylesheet = stylesheet;
     this.active = active;
   }
 
@@ -178,6 +181,25 @@ public class UserResponse   {
 
   /**
    **/
+  public UserResponse stylesheet(String stylesheet) {
+    this.stylesheet = stylesheet;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "stylesheet")
+  @NotNull public String getStylesheet() {
+    return stylesheet;
+  }
+
+  @JsonProperty(required = true, value = "stylesheet")
+  public void setStylesheet(String stylesheet) {
+    this.stylesheet = stylesheet;
+  }
+
+  /**
+   **/
   public UserResponse active(Boolean active) {
     this.active = active;
     return this;
@@ -212,12 +234,13 @@ public class UserResponse   {
         Objects.equals(this.languageId, userResponse.languageId) &&
         Objects.equals(this.personEntityId, userResponse.personEntityId) &&
         Objects.equals(this.escapeWebsite, userResponse.escapeWebsite) &&
+        Objects.equals(this.stylesheet, userResponse.stylesheet) &&
         Objects.equals(this.active, userResponse.active);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, username, displayName, email, languageId, personEntityId, escapeWebsite, active);
+    return Objects.hash(id, username, displayName, email, languageId, personEntityId, escapeWebsite, stylesheet, active);
   }
 
   @Override
@@ -232,6 +255,7 @@ public class UserResponse   {
     sb.append("    languageId: ").append(toIndentedString(languageId)).append("\n");
     sb.append("    personEntityId: ").append(toIndentedString(personEntityId)).append("\n");
     sb.append("    escapeWebsite: ").append(toIndentedString(escapeWebsite)).append("\n");
+    sb.append("    stylesheet: ").append(toIndentedString(stylesheet)).append("\n");
     sb.append("    active: ").append(toIndentedString(active)).append("\n");
     sb.append("}");
     return sb.toString();

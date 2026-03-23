@@ -65,6 +65,24 @@ public class PersonRepository
     return findAllByRelation(dsl, ENTITY_ID_FIELD, entityId, callerUserId);
   }
 
+  public List<PersonVersion> findAllCurrent(org.jooq.DSLContext dsl, UUID callerUserId) {
+    return dsl.select(selectFields())
+        .from(PERSON)
+        .join(nl.sol.vampiredatabase.jooq.Tables.METADATA)
+        .on(
+            nl.sol.vampiredatabase.jooq.Tables.METADATA.ITEM_TYPE.eq("person")
+                .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.ITEM_ID.eq(PERSON.ID))
+                .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.SEEN_UNTIL.eq(openEnded())))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(nl.sol.vampiredatabase.jooq.Tables.METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(nl.sol.vampiredatabase.jooq.Tables.METADATA.DELETED_BY))
+        .where(PERSON.CURRENT_IND.eq(true))
+        .and(PERSON.PRIVACY_IND.eq(false).or(nl.sol.vampiredatabase.jooq.Tables.METADATA.CREATED_BY.eq(callerUserId)))
+        .orderBy(ENTITY_ID_FIELD.asc())
+        .fetch(this::mapRecord);
+  }
+
   public Optional<UUID> findEntityIdByVersionId(org.jooq.DSLContext dsl, UUID versionId) {
     return Optional.ofNullable(
         dsl.select(ENTITY_ID_FIELD).from(PERSON).where(PERSON.ID.eq(versionId)).fetchOne(ENTITY_ID_FIELD));

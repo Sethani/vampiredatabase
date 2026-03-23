@@ -54,6 +54,31 @@ Use:
 - Swagger UI: `http://localhost:8080/q/swagger-ui`
 - OpenAPI: `http://localhost:8080/q/openapi`
 
+## One-Command Full Stack Runs
+
+Windows entry points are available at the repo root:
+
+```powershell
+.\run-full.cmd
+```
+
+Runs the full Docker stack with:
+
+- nginx frontend
+- Quarkus API
+- PostgreSQL
+- schema migration
+- seed migration
+
+and resets the Docker database volume first so the seeded state is deterministic.
+
+```powershell
+.\run-full-no-seed.cmd
+```
+
+Runs the same full Docker stack, but with seed migration disabled. It also resets the Docker
+database volume first so you get a clean unseeded database.
+
 ## Backend Dev Mode
 
 Start PostgreSQL:

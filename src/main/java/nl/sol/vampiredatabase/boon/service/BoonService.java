@@ -1,7 +1,7 @@
 package nl.sol.vampiredatabase.boon.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -12,7 +12,12 @@ import nl.sol.vampiredatabase.boon.model.Boon;
 import nl.sol.vampiredatabase.boon.model.BoonWriteRequest;
 import nl.sol.vampiredatabase.boon.model.EnrichedBoon;
 import nl.sol.vampiredatabase.boon.repository.BoonRepository;
+import nl.sol.vampiredatabase.common.metadata.AggregateTarget;
+import nl.sol.vampiredatabase.common.metadata.ChangeSetRepository;
+import nl.sol.vampiredatabase.common.metadata.MetadataRepository;
+import nl.sol.vampiredatabase.common.metadata.VersioningContext;
 import nl.sol.vampiredatabase.common.security.SecurityTagAccessService;
+import nl.sol.vampiredatabase.common.versioning.AbstractVersionedService;
 import nl.sol.vampiredatabase.indexboon.model.IndexBoon;
 import nl.sol.vampiredatabase.indexboon.service.IndexBoonService;
 import nl.sol.vampiredatabase.person.model.EnrichedPerson;
@@ -21,7 +26,7 @@ import nl.sol.vampiredatabase.person.service.PersonService;
 import org.jooq.DSLContext;
 
 @ApplicationScoped
-public class BoonService {
+public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest> {
 
   private final DSLContext dsl;
   private final BoonRepository repository;
@@ -33,10 +38,13 @@ public class BoonService {
   public BoonService(
       DSLContext dsl,
       BoonRepository repository,
+      ChangeSetRepository changeSetRepository,
+      MetadataRepository metadataRepository,
+      SecurityTagAccessService securityTagAccessService,
       IndexBoonService indexBoonService,
       PersonService personService,
-      EnrichedPersonService enrichedPersonService,
-      SecurityTagAccessService securityTagAccessService) {
+      EnrichedPersonService enrichedPersonService) {
+    super(dsl, repository, changeSetRepository, metadataRepository, securityTagAccessService);
     this.dsl = dsl;
     this.repository = repository;
     this.indexBoonService = indexBoonService;
@@ -46,55 +54,152 @@ public class BoonService {
   }
 
   public EnrichedBoon getById(AuthenticatedUser actor, UUID id) {
+    UUID entityId = resolveEntityId(id);
     Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
-    Boon boon = repository.findById(dsl, id).orElseThrow(() -> new NoSuchElementException("Boon not found"));
-    requireAccess(actor, boon, grantedTags);
+    Boon boon =
+        repository.findCurrentByEntityIdAnyAccess(dsl, entityId)
+            .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
+    securityTagAccessService.requireAccess(
+        actor,
+        boon.lastEdit().userId(),
+        boon.indexDataSecurityId(),
+        boon.privacyInd(),
+        grantedTags);
     return enrich(actor, boon);
   }
 
   public List<EnrichedBoon> listByPerson(AuthenticatedUser actor, UUID personEntityId) {
     Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
-    return repository.findByPersonEntityId(dsl, personEntityId).stream()
+    return repository.findCurrentByPersonEntityId(dsl, personEntityId, actor.id()).stream()
         .filter(boon -> canAccess(actor, boon, grantedTags))
         .map(boon -> enrich(actor, boon))
         .toList();
   }
 
-  @Transactional
-  public EnrichedBoon create(AuthenticatedUser actor, BoonWriteRequest request) {
+  @Override
+  public Boon create(AuthenticatedUser actor, BoonWriteRequest request) {
     validateRequest(request);
-    Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
-    requireTargetAccess(actor, request.indexDataSecurityId(), request.privacyInd(), grantedTags);
     personService.getCurrent(actor, request.debtorId());
     personService.getCurrent(actor, request.creditorId());
-    Boon boon = repository.insert(dsl, request.debtorId(), request.creditorId(), actor.id(), request);
-    return enrich(actor, boon);
+    return super.create(actor, request);
   }
 
-  @Transactional
-  public EnrichedBoon update(AuthenticatedUser actor, UUID id, BoonWriteRequest request) {
+  public EnrichedBoon createEnriched(AuthenticatedUser actor, BoonWriteRequest request) {
+    return enrich(actor, create(actor, request));
+  }
+
+  @Override
+  public Boon update(AuthenticatedUser actor, UUID id, BoonWriteRequest request) {
     validateRequest(request);
-    Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
-    Boon current = repository.findById(dsl, id).orElseThrow(() -> new NoSuchElementException("Boon not found"));
-    requireAccess(actor, current, grantedTags);
-    requireTargetAccess(actor, request.indexDataSecurityId(), request.privacyInd(), grantedTags);
     personService.getCurrent(actor, request.debtorId());
     personService.getCurrent(actor, request.creditorId());
-    Boon updated = repository.update(dsl, id, request.debtorId(), request.creditorId(), request);
-    if (updated == null) {
-      throw new NoSuchElementException("Boon not found");
-    }
-    return enrich(actor, updated);
+    return dsl.transactionResult(
+        configuration -> {
+          DSLContext tx = configuration.dsl();
+          Set<UUID> grantedTags = repository.findGrantedSecurityTags(tx, actor.id());
+          UUID entityId = resolveEntityId(id);
+          Boon current =
+              repository.findCurrentByEntityIdAnyAccess(tx, entityId)
+                  .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
+
+          securityTagAccessService.requireAccess(
+              actor,
+              current.lastEdit().userId(),
+              current.indexDataSecurityId(),
+              current.privacyInd(),
+              grantedTags);
+          requireTargetAccess(actor, request, grantedTags);
+
+          if (isUnchanged(current, request)) {
+            return current;
+          }
+
+          VersioningContext context = createVersioningContext(tx, actor.id(), current.entityId(), current, request);
+          repository.markNotCurrent(tx, current.id());
+          metadataRepository().closeActive(tx, itemType(), current.id(), context);
+
+          UUID versionId = repository.insertVersion(tx, current.entityId(), request);
+          metadataRepository().create(tx, itemType(), versionId, context);
+          return repository.findCurrentByEntityIdAnyAccess(tx, current.entityId()).orElseThrow();
+        });
   }
 
-  @Transactional
-  public void delete(AuthenticatedUser actor, UUID id) {
-    Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
-    Boon current = repository.findById(dsl, id).orElseThrow(() -> new NoSuchElementException("Boon not found"));
-    requireAccess(actor, current, grantedTags);
-    if (!repository.delete(dsl, id)) {
-      throw new NoSuchElementException("Boon not found");
+  public EnrichedBoon updateEnriched(AuthenticatedUser actor, UUID id, BoonWriteRequest request) {
+    return enrich(actor, update(actor, id, request));
+  }
+
+  @Override
+  public void delete(AuthenticatedUser actor, UUID entityId) {
+    dsl.transaction(
+        configuration -> {
+          DSLContext tx = configuration.dsl();
+          Set<UUID> grantedTags = repository.findGrantedSecurityTags(tx, actor.id());
+          UUID resolvedEntityId = resolveEntityId(entityId);
+          Boon current =
+              repository.findCurrentByEntityIdAnyAccess(tx, resolvedEntityId)
+                  .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
+
+          securityTagAccessService.requireAccess(
+              actor,
+              current.lastEdit().userId(),
+              current.indexDataSecurityId(),
+              current.privacyInd(),
+              grantedTags);
+
+          VersioningContext context =
+              createVersioningContext(tx, actor.id(), current.entityId(), current, null);
+          repository.markNotCurrent(tx, current.id());
+          metadataRepository().closeActive(tx, itemType(), current.id(), context);
+        });
+  }
+
+  @Override
+  protected String itemType() {
+    return "boon";
+  }
+
+  @Override
+  protected String notFoundMessage() {
+    return "Boon not found";
+  }
+
+  @Override
+  protected String writeDeniedMessage() {
+    return "User cannot write boon with requested security";
+  }
+
+  @Override
+  protected boolean isUnchanged(Boon current, BoonWriteRequest request) {
+    return java.util.Objects.equals(current.debtorId(), request.debtorId())
+        && java.util.Objects.equals(current.creditorId(), request.creditorId())
+        && java.util.Objects.equals(current.indexId(), request.indexId())
+        && java.util.Objects.equals(current.grantedAt(), request.grantedAt())
+        && java.util.Objects.equals(current.fulfilledAt(), request.fulfilledAt())
+        && java.util.Objects.equals(current.indexDataSecurityId(), request.indexDataSecurityId())
+        && current.privacyInd() == request.privacyInd();
+  }
+
+  @Override
+  protected Set<AggregateTarget> rollbackTargets(
+      DSLContext dsl, UUID entityId, Boon current, BoonWriteRequest request) {
+    Set<AggregateTarget> rollbackTargets = new LinkedHashSet<>();
+    addPersonTarget(rollbackTargets, current == null ? null : current.debtorId());
+    addPersonTarget(rollbackTargets, current == null ? null : current.creditorId());
+    addPersonTarget(rollbackTargets, request == null ? null : request.debtorId());
+    addPersonTarget(rollbackTargets, request == null ? null : request.creditorId());
+    return rollbackTargets;
+  }
+
+  @Override
+  protected AggregateTarget changeSetOwner(
+      DSLContext dsl, UUID entityId, Boon current, BoonWriteRequest request) {
+    if (entityId != null) {
+      return new AggregateTarget("boon", entityId);
     }
+    if (current != null) {
+      return new AggregateTarget("boon", current.entityId());
+    }
+    return null;
   }
 
   private EnrichedBoon enrich(AuthenticatedUser actor, Boon boon) {
@@ -117,25 +222,31 @@ public class BoonService {
   private boolean canAccess(AuthenticatedUser actor, Boon boon, Set<UUID> grantedTags) {
     return securityTagAccessService.canAccess(
         actor,
-        boon.createdByUserId(),
+        boon.lastEdit().userId(),
         boon.indexDataSecurityId(),
         boon.privacyInd(),
         grantedTags);
   }
 
-  private void requireAccess(AuthenticatedUser actor, Boon boon, Set<UUID> grantedTags) {
-    securityTagAccessService.requireAccess(
-        actor,
-        boon.createdByUserId(),
-        boon.indexDataSecurityId(),
-        boon.privacyInd(),
-        grantedTags);
+  private UUID resolveEntityId(UUID reference) {
+    if (repository.existsCurrentByEntityId(dsl, reference)) {
+      return reference;
+    }
+    return repository.findEntityIdByVersionId(dsl, reference)
+        .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
+  }
+
+  private void addPersonTarget(Set<AggregateTarget> rollbackTargets, UUID personEntityId) {
+    if (personEntityId != null) {
+      rollbackTargets.add(new AggregateTarget("person", personEntityId));
+    }
   }
 
   private void requireTargetAccess(
-      AuthenticatedUser actor, UUID indexDataSecurityId, boolean privacyInd, Set<UUID> grantedTags) {
-    if (!securityTagAccessService.canAccess(actor, actor.id(), indexDataSecurityId, privacyInd, grantedTags)) {
-      throw new SecurityException("User cannot write boon with requested security");
+      AuthenticatedUser actor, BoonWriteRequest request, Set<UUID> grantedTags) {
+    if (!securityTagAccessService.canAccess(
+        actor, actor.id(), request.indexDataSecurityId(), request.privacyInd(), grantedTags)) {
+      throw new SecurityException(writeDeniedMessage());
     }
   }
 

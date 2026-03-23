@@ -1,0 +1,113 @@
+package nl.sol.vampiredatabase.generated.model;
+
+import java.util.UUID;
+import jakarta.validation.constraints.*;
+import jakarta.validation.Valid;
+
+import java.util.Objects;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.fasterxml.jackson.annotation.JsonTypeName;
+
+
+
+@org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
+@JsonTypeName("AdminIndexCategoryRequest")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+public class AdminIndexCategoryRequest   {
+  private String name;
+  private UUID indexDataSecurityId;
+
+  public AdminIndexCategoryRequest() {
+  }
+
+  @JsonCreator
+  public AdminIndexCategoryRequest(
+    @JsonProperty(required = true, value = "name") String name
+  ) {
+    this.name = name;
+  }
+
+  /**
+   **/
+  public AdminIndexCategoryRequest name(String name) {
+    this.name = name;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "name")
+  @NotNull public String getName() {
+    return name;
+  }
+
+  @JsonProperty(required = true, value = "name")
+  public void setName(String name) {
+    this.name = name;
+  }
+
+  /**
+   **/
+  public AdminIndexCategoryRequest indexDataSecurityId(UUID indexDataSecurityId) {
+    this.indexDataSecurityId = indexDataSecurityId;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("indexDataSecurityId")
+  public UUID getIndexDataSecurityId() {
+    return indexDataSecurityId;
+  }
+
+  @JsonProperty("indexDataSecurityId")
+  public void setIndexDataSecurityId(UUID indexDataSecurityId) {
+    this.indexDataSecurityId = indexDataSecurityId;
+  }
+
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    AdminIndexCategoryRequest adminIndexCategoryRequest = (AdminIndexCategoryRequest) o;
+    return Objects.equals(this.name, adminIndexCategoryRequest.name) &&
+        Objects.equals(this.indexDataSecurityId, adminIndexCategoryRequest.indexDataSecurityId);
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(name, indexDataSecurityId);
+  }
+
+  @Override
+  public String toString() {
+    StringBuilder sb = new StringBuilder();
+    sb.append("class AdminIndexCategoryRequest {\n");
+    
+    sb.append("    name: ").append(toIndentedString(name)).append("\n");
+    sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
+    sb.append("}");
+    return sb.toString();
+  }
+
+  /**
+   * Convert the given object to string with each line indented by 4 spaces
+   * (except the first line).
+   */
+  private String toIndentedString(Object o) {
+    if (o == null) {
+      return "null";
+    }
+    return o.toString().replace("\n", "\n    ");
+  }
+
+
+}
+
