@@ -86,8 +86,6 @@ public class EventParticipantRepository
           uuidField("entity_id"),
           uuidField("event_entity_id"),
           uuidField("participant_entity_id"),
-          EVENT_PARTICIPANT.EVENT_ID,
-          EVENT_PARTICIPANT.PARTICIPANT_ID,
           EVENT_PARTICIPANT.STATUS,
           booleanField("current_ind")
         },
@@ -96,8 +94,6 @@ public class EventParticipantRepository
           entityId,
           request.eventEntityId(),
           request.participantEntityId(),
-          null,
-          null,
           request.status(),
           true
         });

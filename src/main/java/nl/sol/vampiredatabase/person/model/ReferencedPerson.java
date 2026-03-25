@@ -7,7 +7,7 @@ import nl.sol.vampiredatabase.common.metadata.Edit;
 import nl.sol.vampiredatabase.info.model.InfoView;
 import nl.sol.vampiredatabase.tag.model.TagView;
 
-public record ReferencedPerson(PersonVersion person) implements PersonView {
+public record ReferencedPerson(PersonVersion person, String displayName) implements PersonView {
 
   @Override
   public List<? extends InfoView> infos() {

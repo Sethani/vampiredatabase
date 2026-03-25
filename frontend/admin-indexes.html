@@ -4,16 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Indexes</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
     <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/layout-responsive.css">
     <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
 </head>
-<body data-page="admin-indexes" data-authenticated-only="true" data-active-only="true" data-required-permission="Admin">
+<body data-page="admin-indexes" data-authenticated-only="true" data-active-only="true" data-required-permission="Admin" data-translation-title-key="admin-indexes">
 <header class="hero app-hero">
     <div>
-        <p class="eyebrow">Admin</p>
-        <h1>Index Registry</h1>
-        <p class="lede">Manage the index definitions that shape forms, searches, menus, and event presets.</p>
+        <p class="eyebrow" data-translation-key="admin">Admin</p>
+        <h1 data-translation-key="admin-indexes">Index Registry</h1>
+        <p class="lede" data-translation-key="admin-indexes-subtitle">Manage the index definitions that shape forms, searches, menus, and event presets.</p>
     </div>
     <nav id="top-menu"></nav>
 </header>
@@ -21,30 +27,30 @@
 <main class="content admin-content">
     <section class="card stack admin-sidebar">
         <div>
-            <h2>Index Types</h2>
-            <p class="hint">Each section uses the same CRUD surface under <code>/api/admin/index</code>.</p>
+            <h2 data-translation-key="index-types">Index Types</h2>
+            <p class="hint" data-translation-key="admin-indexes-hint">Each section uses the same CRUD surface under <code>/api/admin/index</code>.</p>
         </div>
         <div id="index-type-nav" class="admin-index-nav"></div>
     </section>
 
     <section class="card stack admin-main">
         <div>
-            <h2 id="index-section-title">Indexes</h2>
+            <h2 id="index-section-title" data-translation-key="indexes">Indexes</h2>
             <p id="index-section-hint" class="hint"></p>
         </div>
 
         <form id="index-editor-form" class="stack">
             <div id="index-editor-fields" class="split"></div>
             <div class="toolbar">
-                <button type="submit">Save</button>
-                <button type="button" id="index-editor-reset" class="quiet-button">New Entry</button>
+                <button type="submit" data-translation-key="save">Save</button>
+                <button type="button" id="index-editor-reset" class="quiet-button" data-translation-key="new-entry">New Entry</button>
             </div>
-            <p id="index-editor-status" class="status">Ready.</p>
+            <p id="index-editor-status" class="status" data-translation-key="ready">Ready.</p>
         </form>
 
         <div class="toolbar">
-            <h3>Current Entries</h3>
-            <p id="index-table-status" class="status">Loading...</p>
+            <h3 data-translation-key="current-entries">Current Entries</h3>
+            <p id="index-table-status" class="status" data-translation-key="loading">Loading...</p>
         </div>
         <div id="index-table"></div>
     </section>

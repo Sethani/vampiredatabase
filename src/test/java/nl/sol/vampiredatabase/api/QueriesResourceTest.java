@@ -55,6 +55,8 @@ class QueriesResourceTest {
     dsl.deleteFrom(table(name("user_person_search_layout_info"))).execute();
     dsl.deleteFrom(table(name("user_person_search_layout_tag_category"))).execute();
     dsl.deleteFrom(table(name("user_person_search_layout"))).execute();
+    dsl.deleteFrom(table(name("translations_site_elements"))).execute();
+    dsl.deleteFrom(table(name("site_elements"))).execute();
     dsl.deleteFrom(table(name("metadata"))).execute();
     dsl.deleteFrom(table(name("change_set"))).execute();
     dsl.deleteFrom(table(name("rollback_group_target"))).execute();
@@ -64,6 +66,7 @@ class QueriesResourceTest {
     dsl.deleteFrom(table(name("info"))).execute();
     dsl.deleteFrom(table(name("tag"))).execute();
     dsl.deleteFrom(table(name("event"))).execute();
+    dsl.deleteFrom(table(name("index_event"))).execute();
     dsl.deleteFrom(table(name("refresh_tokens"))).execute();
     dsl.deleteFrom(table(name("user_permission"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
@@ -253,6 +256,107 @@ class QueriesResourceTest {
   }
 
   @Test
+  void negatedInfoFilterExcludesMatchingPeople() {
+    insertLanguage("EN", "English");
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "search-user", "secret123");
+    AuthenticatedUser actor =
+        new AuthenticatedUser(userId, "search-user", "Search User", "EN", Set.of());
+
+    UUID firstNameInfoId = insertIndexInfo("First name");
+
+    PersonVersion andreas = personService.create(actor, new PersonWriteRequest(null, false));
+    PersonVersion alice = personService.create(actor, new PersonWriteRequest(null, false));
+
+    infoService.create(
+        actor, new InfoWriteRequest(firstNameInfoId, "Andreas", andreas.entityId(), null, false));
+    infoService.create(actor, new InfoWriteRequest(firstNameInfoId, "Alice", alice.entityId(), null, false));
+
+    String accessToken = loginAndGetAccessToken("search-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "filters": {
+                "infos": [
+                  {
+                    "indexId": "%s",
+                    "value": "andreas",
+                    "negated": true
+                  }
+                ]
+              },
+              "projection": {
+                "infoIndexIds": ["%s"]
+              }
+            }
+            """
+                .formatted(firstNameInfoId, firstNameInfoId))
+        .when()
+        .post("/api/queries/person/search")
+        .then()
+        .statusCode(200)
+        .body("content.id", hasItems(alice.entityId().toString()))
+        .body("content.id", org.hamcrest.Matchers.not(hasItems(andreas.entityId().toString())));
+  }
+
+  @Test
+  void negatedTagFilterExcludesMatchingPeople() {
+    insertLanguage("EN", "English");
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "search-user", "secret123");
+    AuthenticatedUser actor =
+        new AuthenticatedUser(userId, "search-user", "Search User", "EN", Set.of());
+
+    UUID categoryId = insertCategory("Role");
+    UUID keeperTagId = insertIndexTag("Keeper", categoryId);
+    UUID harpyTagId = insertIndexTag("Harpy", categoryId);
+
+    PersonVersion keeper = personService.create(actor, new PersonWriteRequest(null, false));
+    PersonVersion harpy = personService.create(actor, new PersonWriteRequest(null, false));
+
+    tagService.create(
+        actor, new TagWriteRequest(keeperTagId, keeper.entityId(), null, null, null, null, false));
+    tagService.create(
+        actor, new TagWriteRequest(harpyTagId, harpy.entityId(), null, null, null, null, false));
+
+    String accessToken = loginAndGetAccessToken("search-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "filters": {
+                "tags": [
+                  {
+                    "categoryId": "%s",
+                    "indexId": "%s",
+                    "negated": true
+                  }
+                ]
+              },
+              "projection": {
+                "tagCategoryIds": ["%s"]
+              }
+            }
+            """
+                .formatted(categoryId, keeperTagId, categoryId))
+        .when()
+        .post("/api/queries/person/search")
+        .then()
+        .statusCode(200)
+        .body("content.id", hasItems(harpy.entityId().toString()))
+        .body("content.id", org.hamcrest.Matchers.not(hasItems(keeper.entityId().toString())));
+  }
+
+  @Test
   void visiblePersonStillAppearsWhenItHasHiddenChildFields() {
     insertLanguage("EN", "English");
     UUID privateSecurityId = insertSecurityTag("Private");
@@ -302,7 +406,115 @@ class QueriesResourceTest {
             equalTo("Andreas"));
   }
 
+  @Test
+  void linkedUserCanStillFindOwnSecuredPerson() {
+    insertLanguage("EN", "English");
+    UUID privateSecurityId = insertSecurityTag("Private");
+    UUID firstNameInfoId = insertIndexInfo("First name");
+
+    UUID ownerId = UUID.randomUUID();
+    insertUser(ownerId, "owner", "secret123");
+    dsl.insertInto(table(name("user_data_security")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+        .values(UUID.randomUUID(), ownerId, privateSecurityId)
+        .execute();
+    AuthenticatedUser owner =
+        new AuthenticatedUser(ownerId, "owner", "Owner", "EN", Set.of());
+
+    PersonVersion person = personService.create(owner, new PersonWriteRequest(privateSecurityId, false));
+    infoService.create(
+        owner, new InfoWriteRequest(firstNameInfoId, "Andreas", person.entityId(), privateSecurityId, false));
+
+    UUID linkedUserId = UUID.randomUUID();
+    insertUser(linkedUserId, "andreas", "secret123", person.entityId());
+
+    String accessToken = loginAndGetAccessToken("andreas", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "projection": {
+                "infoIndexIds": ["%s"]
+              }
+            }
+            """
+                .formatted(firstNameInfoId))
+        .when()
+        .post("/api/queries/person/search")
+        .then()
+        .statusCode(200)
+        .body("content.id", hasItems(person.entityId().toString()))
+        .body(
+            "content.find { it.id == '%s' }.infos[0].value".formatted(person.entityId()),
+            equalTo("Andreas"));
+  }
+
+  @Test
+  void visiblePersonStillAppearsWhenItHasHiddenTags() {
+    insertLanguage("EN", "English");
+    UUID privateSecurityId = insertSecurityTag("Private");
+    UUID firstNameInfoId = insertIndexInfo("First name");
+    UUID categoryId = insertCategory("Role");
+    UUID visibleTagId = insertIndexTag("Visible Role", categoryId);
+    UUID hiddenTagId = insertIndexTag("Hidden Role", categoryId);
+
+    UUID ownerId = UUID.randomUUID();
+    insertUser(ownerId, "owner", "secret123");
+    dsl.insertInto(table(name("user_data_security")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+        .values(UUID.randomUUID(), ownerId, privateSecurityId)
+        .execute();
+    AuthenticatedUser owner =
+        new AuthenticatedUser(ownerId, "owner", "Owner", "EN", Set.of());
+
+    UUID viewerId = UUID.randomUUID();
+    insertUser(viewerId, "viewer", "secret123");
+
+    PersonVersion person = personService.create(owner, new PersonWriteRequest(null, false));
+    infoService.create(
+        owner, new InfoWriteRequest(firstNameInfoId, "Andreas", person.entityId(), null, false));
+    tagService.create(
+        owner,
+        new TagWriteRequest(visibleTagId, person.entityId(), null, null, null, null, false));
+    tagService.create(
+        owner,
+        new TagWriteRequest(hiddenTagId, person.entityId(), null, null, null, privateSecurityId, false));
+
+    String accessToken = loginAndGetAccessToken("viewer", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "projection": {
+                "infoIndexIds": ["%s"],
+                "tagCategoryIds": ["%s"]
+              }
+            }
+            """
+                .formatted(firstNameInfoId, categoryId))
+        .when()
+        .post("/api/queries/person/search")
+        .then()
+        .statusCode(200)
+        .body("content.id", hasItems(person.entityId().toString()))
+        .body(
+            "content.find { it.id == '%s' }.infos[0].value".formatted(person.entityId()),
+            equalTo("Andreas"));
+  }
+
   private void insertUser(UUID userId, String username, String password) {
+    insertUser(userId, username, password, null);
+  }
+
+  private void insertUser(UUID userId, String username, String password, UUID personEntityId) {
     dsl.insertInto(table(name("users")))
         .columns(
             field(name("id")),
@@ -310,8 +522,9 @@ class QueriesResourceTest {
             field(name("display_name")),
             field(name("language_id")),
             field(name("password_hash")),
+            field(name("person_entity_id")),
             field(name("active")))
-        .values(userId, username, username, "EN", passwordService.hash(password), true)
+        .values(userId, username, username, "EN", passwordService.hash(password), personEntityId, true)
         .execute();
   }
 

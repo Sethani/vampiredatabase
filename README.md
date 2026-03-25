@@ -1,175 +1,136 @@
-# Vampire Database Scaffold
+# Vampire Database
 
-Three-service dev scaffold for a static frontend, a Quarkus API, and PostgreSQL.
+## Main Commands
 
-## Stack
+Normal development start:
 
-- `web`: nginx serving `frontend/` and reverse proxying `/api`, `/q/swagger-ui`, and `/q/openapi`
-- `api`: Quarkus + Maven + Java 25
-- `db`: PostgreSQL with a persistent Docker volume
+```powershell
+.\run-dev.cmd
+```
 
-The backend is prepared for Flyway-driven schema evolution, jOOQ code generation, JWT access tokens, refresh-token rotation, and hand-edited OpenAPI.
+Normal production start:
 
-Current generation split:
+```powershell
+.\run-prod.cmd
+```
 
-- Flyway migrations define the executable database schema
-- jOOQ is configured to generate database-side Java classes from PostgreSQL when you run the codegen profile
-- OpenAPI Generator now produces API-side Java interfaces and request/response models from `openapi/openapi.yaml`
-- Handwritten backend code sits in the middle for auth, queries, authorization, and mapping
-- Generated code is kept separate from handwritten code under `generated-sources/`
+Clean reboot of production without destroying the database:
 
-## Project Layout
+```powershell
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml down --remove-orphans
+.\run-prod.cmd
+```
+
+Clean reboot of development:
+
+```powershell
+.\run-dev.cmd
+```
+
+`run-dev.cmd` is intentionally destructive and recreates the dev database every time.
+
+## Environment Model
+
+Development:
+
+- uses [`docker-compose.dev.yml`](/C:/Users/Laptop/OneDrive/code/vampiredatabase/docker-compose.dev.yml)
+- is destructive by design
+- uses temporary PostgreSQL storage
+- applies schema and baseline reference data
+- does not import legacy people data
+- can run at the same time as production
+
+Production:
+
+- uses [`docker-compose.prod.yml`](/C:/Users/Laptop/OneDrive/code/vampiredatabase/docker-compose.prod.yml)
+- keeps PostgreSQL data in a named Docker volume
+- imports legacy data on startup by default
+- bootstraps Let's Encrypt automatically on first run
+- keeps cert renewal running in the `certbot` container
+
+## Destructive Reset
+
+Destroy development stack and data:
+
+```powershell
+docker compose -p vampiredatabase-dev -f docker-compose.dev.yml down -v --remove-orphans
+```
+
+Destroy production stack and data:
+
+```powershell
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml down -v --remove-orphans
+```
+
+Use those only when you want to wipe the database volume.
+
+## Repository Layout
+
+Important paths:
+
+- `frontend/` static frontend pages, scripts, styles, assets
+- `docker/` nginx and API container files
+- `scripts/` Windows entry points and support scripts
+- `openapi/openapi.yaml` editable API contract source
+- `src/main/java/` handwritten Quarkus application code
+- `src/main/resources/application.properties` runtime configuration
+- `src/main/resources/db/migration/schema/` normal Flyway schema and baseline data migrations
+- `src/main/resources/db/migration/seed/` production-only legacy import migration
+- `generated-sources/jooq/` generated jOOQ sources
+- `generated-sources/openapi/` generated OpenAPI server sources
+- `src/test/java/` tests
+
+## Migrations
+
+Flyway schema migrations run automatically on API startup.
+
+There are two migration tracks:
+
+- `db/migration/schema`
+  - used by both dev and prod
+  - contains schema plus baseline reference/site data
+- `db/migration/seed`
+  - used only for production legacy import
+  - enabled by the prod startup path
+
+Development should stay empty apart from baseline data.
+Production is the only environment that should import the legacy dataset.
+
+## Generation
+
+jOOQ generation:
+
+```powershell
+.\mvnw.cmd -Pjooq-codegen generate-sources
+```
+
+OpenAPI-generated server sources are produced during the Maven build from:
 
 ```text
-frontend/                  Static HTML/CSS/JavaScript
-docker/
-  api/Dockerfile           API container build
-  nginx/default.conf       nginx reverse-proxy config
-openapi/openapi.yaml       Starter hand-edited OpenAPI spec
-generated-sources/
-  openapi/                Generated API interfaces and models
-  jooq/                   Generated jOOQ database classes
-src/main/java/             Quarkus application code
-  nl/sol/vampiredatabase/api/         Handwritten API implementations and exception mapping
-  nl/sol/vampiredatabase/api/mapper/  Handwritten mapping to generated API models
-  nl/sol/vampiredatabase/auth/        Handwritten auth/domain/repository/service code
-src/main/resources/
-  application.properties
-  db/migration/            Flyway migrations
-  keys/                    Dev JWT signing keys
-src/test/java/             Quarkus + Testcontainers starter tests
-docker-compose.yml
-pom.xml
+openapi/openapi.yaml
 ```
-
-## Run With Docker Compose
-
-```bash
-docker compose up --build
-```
-
-Use:
-
-- Frontend: `http://localhost:8080`
-- Swagger UI: `http://localhost:8080/q/swagger-ui`
-- OpenAPI: `http://localhost:8080/q/openapi`
-
-## One-Command Full Stack Runs
-
-Windows entry points are available at the repo root:
-
-```powershell
-.\run-full.cmd
-```
-
-Runs the full Docker stack with:
-
-- nginx frontend
-- Quarkus API
-- PostgreSQL
-- schema migration
-- seed migration
-
-and resets the Docker database volume first so the seeded state is deterministic.
-
-```powershell
-.\run-full-no-seed.cmd
-```
-
-Runs the same full Docker stack, but with seed migration disabled. It also resets the Docker
-database volume first so you get a clean unseeded database.
-
-## Backend Dev Mode
-
-Start PostgreSQL:
-
-```bash
-docker compose up db
-```
-
-Run the API locally:
-
-```bash
-./mvnw quarkus:dev
-```
-
-## Flyway
-
-Flyway runs automatically on API startup.
-
-Starter migration `V1__create_auth_schema.sql` creates only:
-
-- `users`
-- `roles`
-- `permissions`
-- `user_roles`
-- `role_permissions`
-- `refresh_tokens`
-
-No seed data is included.
-
-## jOOQ Code Generation
-
-The jOOQ plugin is wired but generation is manual:
-
-```bash
-export JOOQ_DB_URL=jdbc:postgresql://localhost:5432/vampiredatabase
-export JOOQ_DB_USERNAME=vampire
-export JOOQ_DB_PASSWORD=vampire
-./mvnw -Pjooq-codegen generate-sources
-```
-
-Generated sources go to `generated-sources/jooq`.
-
-The repository layer remains handwritten, but it is now written against generated jOOQ table classes rather than string-based table names.
-
-## OpenAPI Code Generation
-
-OpenAPI Generator runs during the Maven build and generates:
-
-- API interfaces in `generated-sources/openapi/src/main/java/nl/sol/vampiredatabase/generated/api`
-- API request/response models in `generated-sources/openapi/src/main/java/nl/sol/vampiredatabase/generated/model`
-
-The handwritten implementations now live under `src/main/java/nl/sol/vampiredatabase/api`, and the mapping layer lives under `src/main/java/nl/sol/vampiredatabase/api/mapper`.
-
-## Java Formatting
-
-Handwritten Java is formatted with Spotless using Google Java Format.
-
-Format sources locally:
-
-```bash
-./mvnw spotless:apply
-```
-
-Check formatting explicitly:
-
-```bash
-./mvnw spotless:check
-```
-
-Formatting is also verified automatically during `verify`, so `./mvnw verify` and builds that reach the verify phase will fail if handwritten Java is not formatted.
 
 ## Testing
 
-```bash
-./mvnw test
+Run tests:
+
+```powershell
+.\mvnw.cmd test
 ```
 
-Included starters:
+## Notes
 
-- JUnit 5
-- REST Assured
-- Testcontainers PostgreSQL integration wiring
+- Refresh tokens are stored in an `HttpOnly` cookie.
+- Backend authorization remains authoritative.
 
-## Auth Notes
+## Pending Work
 
-- Access tokens are returned in JSON for `Authorization: Bearer`
-- Refresh tokens are stored in an `HttpOnly` cookie
-- Cookie `Secure` defaults to `false` for local HTTP and should be `true` behind TLS
-- `/api/me` returns roles, permissions, and clearance level for frontend UX decisions
-- Backend authorization remains authoritative
-
-## OpenAPI
-
-The editable source spec lives at `openapi/openapi.yaml`. Maven copies it into the Quarkus classpath during the build so Swagger UI and `/q/openapi` serve the starter contract.
+- Add badge support to index tags, including badge filenames in `frontend/badges/`, person-page badge display based on visible direct/inherent index-tag matches, and search output by badge category.
+- Boons should be sortable by fulfilled state, boon size/type, and granted date.
+- Search layout/template editing still needs admin-managed defaults beyond personal saved layouts.
+- `current_ind` still needs to become an explicit current/former toggle in editing and display.
+- Admin pages still need cleaner user/person permission assignment workflows where needed.
+- Admin person history is currently broken and needs to work before the rollback workflow can be improved.
+- Boon history should be polished further if the current first pass needs UX improvement.
+- Workbench should be rebuilt to behave more like the mobile-friendly search editor instead of using large multi-select forms.
+- Dragging for the show-fields and order controls is still broken.

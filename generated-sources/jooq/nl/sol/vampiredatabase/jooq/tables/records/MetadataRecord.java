@@ -119,6 +119,34 @@ public class MetadataRecord extends UpdatableRecordImpl<MetadataRecord> {
         return (UUID) get(6);
     }
 
+    /**
+     * Setter for <code>public.metadata.created_change_set_id</code>.
+     */
+    public void setCreatedChangeSetId(UUID value) {
+        set(7, value);
+    }
+
+    /**
+     * Getter for <code>public.metadata.created_change_set_id</code>.
+     */
+    public UUID getCreatedChangeSetId() {
+        return (UUID) get(7);
+    }
+
+    /**
+     * Setter for <code>public.metadata.deleted_change_set_id</code>.
+     */
+    public void setDeletedChangeSetId(UUID value) {
+        set(8, value);
+    }
+
+    /**
+     * Getter for <code>public.metadata.deleted_change_set_id</code>.
+     */
+    public UUID getDeletedChangeSetId() {
+        return (UUID) get(8);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -142,7 +170,7 @@ public class MetadataRecord extends UpdatableRecordImpl<MetadataRecord> {
     /**
      * Create a detached, initialised MetadataRecord
      */
-    public MetadataRecord(UUID id, String itemType, UUID itemId, OffsetDateTime seenFrom, OffsetDateTime seenUntil, UUID createdBy, UUID deletedBy) {
+    public MetadataRecord(UUID id, String itemType, UUID itemId, OffsetDateTime seenFrom, OffsetDateTime seenUntil, UUID createdBy, UUID deletedBy, UUID createdChangeSetId, UUID deletedChangeSetId) {
         super(Metadata.METADATA);
 
         setId(id);
@@ -152,6 +180,8 @@ public class MetadataRecord extends UpdatableRecordImpl<MetadataRecord> {
         setSeenUntil(seenUntil);
         setCreatedBy(createdBy);
         setDeletedBy(deletedBy);
+        setCreatedChangeSetId(createdChangeSetId);
+        setDeletedChangeSetId(deletedChangeSetId);
         resetChangedOnNotNull();
     }
 }

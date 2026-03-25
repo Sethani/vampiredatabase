@@ -35,87 +35,115 @@ public class InfoRecord extends UpdatableRecordImpl<InfoRecord> {
     }
 
     /**
+     * Setter for <code>public.info.entity_id</code>.
+     */
+    public void setEntityId(UUID value) {
+        set(1, value);
+    }
+
+    /**
+     * Getter for <code>public.info.entity_id</code>.
+     */
+    public UUID getEntityId() {
+        return (UUID) get(1);
+    }
+
+    /**
      * Setter for <code>public.info.index_id</code>.
      */
     public void setIndexId(UUID value) {
-        set(1, value);
+        set(2, value);
     }
 
     /**
      * Getter for <code>public.info.index_id</code>.
      */
     public UUID getIndexId() {
-        return (UUID) get(1);
+        return (UUID) get(2);
     }
 
     /**
      * Setter for <code>public.info.value</code>.
      */
     public void setValue(String value) {
-        set(2, value);
+        set(3, value);
     }
 
     /**
      * Getter for <code>public.info.value</code>.
      */
     public String getValue() {
-        return (String) get(2);
+        return (String) get(3);
     }
 
     /**
      * Setter for <code>public.info.person_id</code>.
      */
     public void setPersonId(UUID value) {
-        set(3, value);
+        set(4, value);
     }
 
     /**
      * Getter for <code>public.info.person_id</code>.
      */
     public UUID getPersonId() {
-        return (UUID) get(3);
+        return (UUID) get(4);
     }
 
     /**
      * Setter for <code>public.info.index_data_security_id</code>.
      */
     public void setIndexDataSecurityId(UUID value) {
-        set(4, value);
+        set(5, value);
     }
 
     /**
      * Getter for <code>public.info.index_data_security_id</code>.
      */
     public UUID getIndexDataSecurityId() {
-        return (UUID) get(4);
+        return (UUID) get(5);
     }
 
     /**
      * Setter for <code>public.info.privacy_ind</code>.
      */
     public void setPrivacyInd(Boolean value) {
-        set(5, value);
+        set(6, value);
     }
 
     /**
      * Getter for <code>public.info.privacy_ind</code>.
      */
     public Boolean getPrivacyInd() {
-        return (Boolean) get(5);
+        return (Boolean) get(6);
     }
 
     /**
      * Setter for <code>public.info.current_ind</code>.
      */
     public void setCurrentInd(Boolean value) {
-        set(6, value);
+        set(7, value);
     }
 
     /**
      * Getter for <code>public.info.current_ind</code>.
      */
     public Boolean getCurrentInd() {
-        return (Boolean) get(6);
+        return (Boolean) get(7);
+    }
+
+    /**
+     * Setter for <code>public.info.person_entity_id</code>.
+     */
+    public void setPersonEntityId(UUID value) {
+        set(8, value);
+    }
+
+    /**
+     * Getter for <code>public.info.person_entity_id</code>.
+     */
+    public UUID getPersonEntityId() {
+        return (UUID) get(8);
     }
 
     // -------------------------------------------------------------------------
@@ -141,16 +169,18 @@ public class InfoRecord extends UpdatableRecordImpl<InfoRecord> {
     /**
      * Create a detached, initialised InfoRecord
      */
-    public InfoRecord(UUID id, UUID indexId, String value, UUID personId, UUID indexDataSecurityId, Boolean privacyInd, Boolean currentInd) {
+    public InfoRecord(UUID id, UUID entityId, UUID indexId, String value, UUID personId, UUID indexDataSecurityId, Boolean privacyInd, Boolean currentInd, UUID personEntityId) {
         super(Info.INFO);
 
         setId(id);
+        setEntityId(entityId);
         setIndexId(indexId);
         setValue(value);
         setPersonId(personId);
         setIndexDataSecurityId(indexDataSecurityId);
         setPrivacyInd(privacyInd);
         setCurrentInd(currentInd);
+        setPersonEntityId(personEntityId);
         resetChangedOnNotNull();
     }
 }

@@ -16,10 +16,11 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Filter on a person info entry by index and value.")
 @JsonTypeName("InfoFilter")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T22:39:07.460313500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class InfoFilter   {
   private UUID indexId;
   private String value;
+  private Boolean negated = false;
 
   public InfoFilter() {
   }
@@ -69,6 +70,25 @@ public class InfoFilter   {
     this.value = value;
   }
 
+  /**
+   **/
+  public InfoFilter negated(Boolean negated) {
+    this.negated = negated;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("negated")
+  public Boolean getNegated() {
+    return negated;
+  }
+
+  @JsonProperty("negated")
+  public void setNegated(Boolean negated) {
+    this.negated = negated;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -80,12 +100,13 @@ public class InfoFilter   {
     }
     InfoFilter infoFilter = (InfoFilter) o;
     return Objects.equals(this.indexId, infoFilter.indexId) &&
-        Objects.equals(this.value, infoFilter.value);
+        Objects.equals(this.value, infoFilter.value) &&
+        Objects.equals(this.negated, infoFilter.negated);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(indexId, value);
+    return Objects.hash(indexId, value, negated);
   }
 
   @Override
@@ -95,6 +116,7 @@ public class InfoFilter   {
     
     sb.append("    indexId: ").append(toIndentedString(indexId)).append("\n");
     sb.append("    value: ").append(toIndentedString(value)).append("\n");
+    sb.append("    negated: ").append(toIndentedString(negated)).append("\n");
     sb.append("}");
     return sb.toString();
   }

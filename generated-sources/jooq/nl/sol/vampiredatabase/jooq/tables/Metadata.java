@@ -10,14 +10,17 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import nl.sol.vampiredatabase.jooq.Indexes;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
+import nl.sol.vampiredatabase.jooq.tables.ChangeSet.ChangeSetPath;
 import nl.sol.vampiredatabase.jooq.tables.Users.UsersPath;
 import nl.sol.vampiredatabase.jooq.tables.records.MetadataRecord;
 
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
+import org.jooq.Index;
 import org.jooq.InverseForeignKey;
 import org.jooq.Name;
 import org.jooq.Path;
@@ -93,6 +96,16 @@ public class Metadata extends TableImpl<MetadataRecord> {
      */
     public final TableField<MetadataRecord, UUID> DELETED_BY = createField(DSL.name("deleted_by"), SQLDataType.UUID, this, "");
 
+    /**
+     * The column <code>public.metadata.created_change_set_id</code>.
+     */
+    public final TableField<MetadataRecord, UUID> CREATED_CHANGE_SET_ID = createField(DSL.name("created_change_set_id"), SQLDataType.UUID, this, "");
+
+    /**
+     * The column <code>public.metadata.deleted_change_set_id</code>.
+     */
+    public final TableField<MetadataRecord, UUID> DELETED_CHANGE_SET_ID = createField(DSL.name("deleted_change_set_id"), SQLDataType.UUID, this, "");
+
     private Metadata(Name alias, Table<MetadataRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -161,13 +174,18 @@ public class Metadata extends TableImpl<MetadataRecord> {
     }
 
     @Override
+    public List<Index> getIndexes() {
+        return Arrays.asList(Indexes.IDX_METADATA_CREATED_CHANGE_SET_ID, Indexes.IDX_METADATA_DELETED_CHANGE_SET_ID, Indexes.IDX_METADATA_ITEM_LOOKUP);
+    }
+
+    @Override
     public UniqueKey<MetadataRecord> getPrimaryKey() {
         return Keys.METADATA_PKEY;
     }
 
     @Override
     public List<ForeignKey<MetadataRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.METADATA__FK_METADATA_CREATED_BY, Keys.METADATA__FK_METADATA_DELETED_BY);
+        return Arrays.asList(Keys.METADATA__FK_METADATA_CREATED_BY, Keys.METADATA__FK_METADATA_CREATED_CHANGE_SET, Keys.METADATA__FK_METADATA_DELETED_BY, Keys.METADATA__FK_METADATA_DELETED_CHANGE_SET);
     }
 
     private transient UsersPath _fkMetadataCreatedBy;
@@ -183,6 +201,19 @@ public class Metadata extends TableImpl<MetadataRecord> {
         return _fkMetadataCreatedBy;
     }
 
+    private transient ChangeSetPath _fkMetadataCreatedChangeSet;
+
+    /**
+     * Get the implicit join path to the <code>public.change_set</code> table,
+     * via the <code>fk_metadata_created_change_set</code> key.
+     */
+    public ChangeSetPath fkMetadataCreatedChangeSet() {
+        if (_fkMetadataCreatedChangeSet == null)
+            _fkMetadataCreatedChangeSet = new ChangeSetPath(this, Keys.METADATA__FK_METADATA_CREATED_CHANGE_SET, null);
+
+        return _fkMetadataCreatedChangeSet;
+    }
+
     private transient UsersPath _fkMetadataDeletedBy;
 
     /**
@@ -194,6 +225,19 @@ public class Metadata extends TableImpl<MetadataRecord> {
             _fkMetadataDeletedBy = new UsersPath(this, Keys.METADATA__FK_METADATA_DELETED_BY, null);
 
         return _fkMetadataDeletedBy;
+    }
+
+    private transient ChangeSetPath _fkMetadataDeletedChangeSet;
+
+    /**
+     * Get the implicit join path to the <code>public.change_set</code> table,
+     * via the <code>fk_metadata_deleted_change_set</code> key.
+     */
+    public ChangeSetPath fkMetadataDeletedChangeSet() {
+        if (_fkMetadataDeletedChangeSet == null)
+            _fkMetadataDeletedChangeSet = new ChangeSetPath(this, Keys.METADATA__FK_METADATA_DELETED_CHANGE_SET, null);
+
+        return _fkMetadataDeletedChangeSet;
     }
 
     @Override

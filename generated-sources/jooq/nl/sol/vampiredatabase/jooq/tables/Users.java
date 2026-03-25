@@ -12,16 +12,16 @@ import java.util.UUID;
 
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
+import nl.sol.vampiredatabase.jooq.tables.Boon.BoonPath;
+import nl.sol.vampiredatabase.jooq.tables.HistoryGroup.HistoryGroupPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexLanguage.IndexLanguagePath;
 import nl.sol.vampiredatabase.jooq.tables.IndexUserPermission.IndexUserPermissionPath;
 import nl.sol.vampiredatabase.jooq.tables.Metadata.MetadataPath;
-import nl.sol.vampiredatabase.jooq.tables.Person.PersonPath;
 import nl.sol.vampiredatabase.jooq.tables.RefreshTokens.RefreshTokensPath;
-import nl.sol.vampiredatabase.jooq.tables.Roles.RolesPath;
 import nl.sol.vampiredatabase.jooq.tables.UserDataSecurity.UserDataSecurityPath;
 import nl.sol.vampiredatabase.jooq.tables.UserPermission.UserPermissionPath;
-import nl.sol.vampiredatabase.jooq.tables.UserRoles.UserRolesPath;
+import nl.sol.vampiredatabase.jooq.tables.UserPersonSearchLayout.UserPersonSearchLayoutPath;
 import nl.sol.vampiredatabase.jooq.tables.records.UsersRecord;
 
 import org.jooq.Condition;
@@ -93,11 +93,6 @@ public class Users extends TableImpl<UsersRecord> {
     public final TableField<UsersRecord, String> EMAIL = createField(DSL.name("email"), SQLDataType.CLOB, this, "");
 
     /**
-     * The column <code>public.users.person_id</code>.
-     */
-    public final TableField<UsersRecord, UUID> PERSON_ID = createField(DSL.name("person_id"), SQLDataType.UUID, this, "");
-
-    /**
      * The column <code>public.users.language_id</code>.
      */
     public final TableField<UsersRecord, String> LANGUAGE_ID = createField(DSL.name("language_id"), SQLDataType.CHAR(2).nullable(false).defaultValue(DSL.field(DSL.raw("'EN'::bpchar"), SQLDataType.CHAR)), this, "");
@@ -108,9 +103,9 @@ public class Users extends TableImpl<UsersRecord> {
     public final TableField<UsersRecord, String> ESCAPE_WEBSITE = createField(DSL.name("escape_website"), SQLDataType.CLOB.nullable(false).defaultValue(DSL.field(DSL.raw("'www.domain-utrecht.nl'::text"), SQLDataType.CLOB)), this, "");
 
     /**
-     * The column <code>public.users.clearance_level</code>.
+     * The column <code>public.users.stylesheet</code>.
      */
-    public final TableField<UsersRecord, Integer> CLEARANCE_LEVEL = createField(DSL.name("clearance_level"), SQLDataType.INTEGER.nullable(false).defaultValue(DSL.field(DSL.raw("0"), SQLDataType.INTEGER)), this, "");
+    public final TableField<UsersRecord, String> STYLESHEET = createField(DSL.name("stylesheet"), SQLDataType.CLOB.nullable(false).defaultValue(DSL.field(DSL.raw("'business'::text"), SQLDataType.CLOB)), this, "");
 
     /**
      * The column <code>public.users.active</code>.
@@ -126,6 +121,11 @@ public class Users extends TableImpl<UsersRecord> {
      * The column <code>public.users.updated_at</code>.
      */
     public final TableField<UsersRecord, OffsetDateTime> UPDATED_AT = createField(DSL.name("updated_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "");
+
+    /**
+     * The column <code>public.users.person_entity_id</code>.
+     */
+    public final TableField<UsersRecord, UUID> PERSON_ENTITY_ID = createField(DSL.name("person_entity_id"), SQLDataType.UUID, this, "");
 
     private Users(Name alias, Table<UsersRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -206,7 +206,7 @@ public class Users extends TableImpl<UsersRecord> {
 
     @Override
     public List<ForeignKey<UsersRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.USERS__FK_USERS_LANGUAGE, Keys.USERS__FK_USERS_PERSON);
+        return Arrays.asList(Keys.USERS__FK_USERS_LANGUAGE);
     }
 
     private transient IndexLanguagePath _indexLanguage;
@@ -222,16 +222,29 @@ public class Users extends TableImpl<UsersRecord> {
         return _indexLanguage;
     }
 
-    private transient PersonPath _person;
+    private transient HistoryGroupPath _historyGroup;
 
     /**
-     * Get the implicit join path to the <code>public.person</code> table.
+     * Get the implicit to-many join path to the
+     * <code>public.history_group</code> table
      */
-    public PersonPath person() {
-        if (_person == null)
-            _person = new PersonPath(this, Keys.USERS__FK_USERS_PERSON, null);
+    public HistoryGroupPath historyGroup() {
+        if (_historyGroup == null)
+            _historyGroup = new HistoryGroupPath(this, null, Keys.HISTORY_GROUP__CHANGE_SET_ACTOR_USER_ID_FKEY.getInverseKey());
 
-        return _person;
+        return _historyGroup;
+    }
+
+    private transient BoonPath _boon;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.boon</code> table
+     */
+    public BoonPath boon() {
+        if (_boon == null)
+            _boon = new BoonPath(this, null, Keys.BOON__FK_BOON_CREATED_BY.getInverseKey());
+
+        return _boon;
     }
 
     private transient MetadataPath _fkMetadataCreatedBy;
@@ -299,17 +312,17 @@ public class Users extends TableImpl<UsersRecord> {
         return _refreshTokens;
     }
 
-    private transient UserRolesPath _userRoles;
+    private transient UserPersonSearchLayoutPath _userPersonSearchLayout;
 
     /**
-     * Get the implicit to-many join path to the <code>public.user_roles</code>
-     * table
+     * Get the implicit to-many join path to the
+     * <code>public.user_person_search_layout</code> table
      */
-    public UserRolesPath userRoles() {
-        if (_userRoles == null)
-            _userRoles = new UserRolesPath(this, null, Keys.USER_ROLES__USER_ROLES_USER_ID_FKEY.getInverseKey());
+    public UserPersonSearchLayoutPath userPersonSearchLayout() {
+        if (_userPersonSearchLayout == null)
+            _userPersonSearchLayout = new UserPersonSearchLayoutPath(this, null, Keys.USER_PERSON_SEARCH_LAYOUT__USER_PERSON_SEARCH_LAYOUT_USER_ID_FKEY.getInverseKey());
 
-        return _userRoles;
+        return _userPersonSearchLayout;
     }
 
     /**
@@ -326,14 +339,6 @@ public class Users extends TableImpl<UsersRecord> {
      */
     public IndexUserPermissionPath indexUserPermission() {
         return userPermission().indexUserPermission();
-    }
-
-    /**
-     * Get the implicit many-to-many join path to the <code>public.roles</code>
-     * table
-     */
-    public RolesPath roles() {
-        return userRoles().roles();
     }
 
     @Override

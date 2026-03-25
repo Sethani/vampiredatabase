@@ -49,87 +49,101 @@ public class IndexTagRecord extends UpdatableRecordImpl<IndexTagRecord> {
     }
 
     /**
-     * Setter for <code>public.index_tag.related_tag_id</code>.
+     * Setter for <code>public.index_tag.related_index_tag_id</code>.
      */
-    public void setRelatedTagId(UUID value) {
+    public void setRelatedIndexTagId(UUID value) {
         set(2, value);
     }
 
     /**
-     * Getter for <code>public.index_tag.related_tag_id</code>.
+     * Getter for <code>public.index_tag.related_index_tag_id</code>.
      */
-    public UUID getRelatedTagId() {
+    public UUID getRelatedIndexTagId() {
         return (UUID) get(2);
+    }
+
+    /**
+     * Setter for <code>public.index_tag.related_category_id</code>.
+     */
+    public void setRelatedCategoryId(UUID value) {
+        set(3, value);
+    }
+
+    /**
+     * Getter for <code>public.index_tag.related_category_id</code>.
+     */
+    public UUID getRelatedCategoryId() {
+        return (UUID) get(3);
     }
 
     /**
      * Setter for <code>public.index_tag.parent_tag_id</code>.
      */
     public void setParentTagId(UUID value) {
-        set(3, value);
+        set(4, value);
     }
 
     /**
      * Getter for <code>public.index_tag.parent_tag_id</code>.
      */
     public UUID getParentTagId() {
-        return (UUID) get(3);
+        return (UUID) get(4);
     }
 
     /**
      * Setter for <code>public.index_tag.category_id</code>.
      */
     public void setCategoryId(UUID value) {
-        set(4, value);
+        set(5, value);
     }
 
     /**
      * Getter for <code>public.index_tag.category_id</code>.
      */
     public UUID getCategoryId() {
-        return (UUID) get(4);
+        return (UUID) get(5);
     }
 
     /**
      * Setter for <code>public.index_tag.index_data_security_id</code>.
      */
     public void setIndexDataSecurityId(UUID value) {
-        set(5, value);
+        set(6, value);
     }
 
     /**
      * Getter for <code>public.index_tag.index_data_security_id</code>.
      */
     public UUID getIndexDataSecurityId() {
-        return (UUID) get(5);
+        return (UUID) get(6);
     }
 
     /**
      * Setter for <code>public.index_tag.rank_points</code>.
      */
     public void setRankPoints(Short value) {
-        set(6, value);
+        set(7, value);
     }
 
     /**
      * Getter for <code>public.index_tag.rank_points</code>.
      */
     public Short getRankPoints() {
-        return (Short) get(6);
+        return (Short) get(7);
     }
 
     /**
      * Setter for <code>public.index_tag.view_order</code>.
      */
     public void setViewOrder(Integer value) {
-        set(7, value);
+        set(8, value);
     }
 
     /**
      * Getter for <code>public.index_tag.view_order</code>.
      */
     public Integer getViewOrder() {
-        return (Integer) get(7);
+        return (Integer) get(8);
     }
 
     // -------------------------------------------------------------------------
@@ -155,12 +169,13 @@ public class IndexTagRecord extends UpdatableRecordImpl<IndexTagRecord> {
     /**
      * Create a detached, initialised IndexTagRecord
      */
-    public IndexTagRecord(UUID id, String name, UUID relatedTagId, UUID parentTagId, UUID categoryId, UUID indexDataSecurityId, Short rankPoints, Integer viewOrder) {
+    public IndexTagRecord(UUID id, String name, UUID relatedIndexTagId, UUID relatedCategoryId, UUID parentTagId, UUID categoryId, UUID indexDataSecurityId, Short rankPoints, Integer viewOrder) {
         super(IndexTag.INDEX_TAG);
 
         setId(id);
         setName(name);
-        setRelatedTagId(relatedTagId);
+        setRelatedIndexTagId(relatedIndexTagId);
+        setRelatedCategoryId(relatedCategoryId);
         setParentTagId(parentTagId);
         setCategoryId(categoryId);
         setIndexDataSecurityId(indexDataSecurityId);

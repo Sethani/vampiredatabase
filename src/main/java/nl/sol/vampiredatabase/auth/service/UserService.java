@@ -195,6 +195,14 @@ public class UserService {
     }
   }
 
+  public java.util.List<UserProfile> listAll() {
+    return userRepository.findAll();
+  }
+
+  public java.util.List<String> listPermissionNames() {
+    return userRepository.findAllPermissionNames();
+  }
+
   private void requireSelfOrAdmin(AuthenticatedUser actor, UUID targetUserId) {
     if (actor.id().equals(targetUserId)) {
       return;

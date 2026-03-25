@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boon Editor</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="boon-editor" data-authenticated-only="true" data-active-only="true" data-required-permission-any="Keeper,Admin" data-translation-title-key="boon-editor">
+<header class="hero app-hero">
+    <div>
+        <p class="eyebrow" data-translation-key="boons">Boons</p>
+        <h1 data-translation-key="boon-editor">Boon Editor</h1>
+        <p id="boon-editor-subtitle" class="lede" data-translation-key="boon-editor-subtitle">Create or update a boon.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content">
+    <section class="card stack">
+        <div>
+            <h2 data-translation-key="boon-details">Boon details</h2>
+            <p class="hint" data-translation-key="boon-editor-hint">Boon editing is restricted to Keeper and Admin accounts.</p>
+        </div>
+        <form id="boon-form" class="editor-form-grid">
+            <label>
+                <span data-translation-key="boon-type">Boon type</span>
+                <select id="boon-type" required></select>
+            </label>
+            <label>
+                <span data-translation-key="debtor">Debtor</span>
+                <select id="boon-debtor" required></select>
+            </label>
+            <label>
+                <span data-translation-key="creditor">Creditor</span>
+                <select id="boon-creditor" required></select>
+            </label>
+            <label>
+                <span data-translation-key="granted-at">Granted at</span>
+                <input id="boon-granted-at" type="date" required>
+            </label>
+            <label>
+                <span data-translation-key="fulfilled-at">Fulfilled at</span>
+                <input id="boon-fulfilled-at" type="date">
+            </label>
+            <label>
+                <span data-translation-key="security-tag">Security tag</span>
+                <select id="boon-security"></select>
+            </label>
+            <label class="editor-checkbox">
+                <input id="boon-private" type="checkbox">
+                <span data-translation-key="private-to-creator">Private to creator</span>
+            </label>
+            <div class="toolbar editor-form-wide">
+                <a id="boon-cancel" href="/person.html" class="quiet-button" data-translation-key="cancel">Cancel</a>
+                <button type="submit" data-translation-key="save-boon">Save boon</button>
+            </div>
+        </form>
+        <p id="boon-editor-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+</main>
+
+<script type="module" src="/js/boon-editor-page.js"></script>
+</body>
+</html>

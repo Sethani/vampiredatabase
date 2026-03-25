@@ -4,9 +4,12 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.common.metadata.Edit;
 import nl.sol.vampiredatabase.common.metadata.HistoryGroupRepository;
@@ -15,10 +18,14 @@ import nl.sol.vampiredatabase.event.model.EnrichedEventParticipant;
 import nl.sol.vampiredatabase.event.model.EventVersion;
 import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantVersion;
 import nl.sol.vampiredatabase.eventparticipant.repository.EventParticipantRepository;
+import nl.sol.vampiredatabase.indexinfo.model.IndexInfo;
+import nl.sol.vampiredatabase.indexinfo.repository.IndexInfoRepository;
 import nl.sol.vampiredatabase.indextag.model.IndexTagReference;
 import nl.sol.vampiredatabase.indextag.repository.IndexTagRepository;
+import nl.sol.vampiredatabase.info.repository.InfoRepository;
 import nl.sol.vampiredatabase.person.model.PersonView;
 import nl.sol.vampiredatabase.person.model.ReferencedPerson;
+import nl.sol.vampiredatabase.person.service.PersonDisplayNameService;
 import nl.sol.vampiredatabase.person.service.PersonService;
 import org.jooq.DSLContext;
 
@@ -29,7 +36,10 @@ public class EnrichedEventService {
   private final EventService eventService;
   private final EventParticipantRepository eventParticipantRepository;
   private final IndexTagRepository indexTagRepository;
+  private final InfoRepository infoRepository;
+  private final IndexInfoRepository indexInfoRepository;
   private final PersonService personService;
+  private final PersonDisplayNameService personDisplayNameService;
   private final HistoryGroupRepository historyGroupRepository;
 
   public EnrichedEventService(
@@ -37,13 +47,19 @@ public class EnrichedEventService {
       EventService eventService,
       EventParticipantRepository eventParticipantRepository,
       IndexTagRepository indexTagRepository,
+      InfoRepository infoRepository,
+      IndexInfoRepository indexInfoRepository,
       PersonService personService,
+      PersonDisplayNameService personDisplayNameService,
       HistoryGroupRepository historyGroupRepository) {
     this.dsl = dsl;
     this.eventService = eventService;
     this.eventParticipantRepository = eventParticipantRepository;
     this.indexTagRepository = indexTagRepository;
+    this.infoRepository = infoRepository;
+    this.indexInfoRepository = indexInfoRepository;
     this.personService = personService;
+    this.personDisplayNameService = personDisplayNameService;
     this.historyGroupRepository = historyGroupRepository;
   }
 
@@ -128,10 +144,23 @@ public class EnrichedEventService {
     }
 
     try {
-      return Optional.of(new ReferencedPerson(personService.getVersionAt(actor, personEntityId, snapshotTimestamp)));
+      return Optional.of(
+          new ReferencedPerson(
+              personService.getVersionAt(actor, personEntityId, snapshotTimestamp),
+              referencedPersonDisplayName(actor, personEntityId, snapshotTimestamp)));
     } catch (RuntimeException exception) {
       return Optional.empty();
     }
+  }
+
+  private String referencedPersonDisplayName(
+      AuthenticatedUser actor, UUID personEntityId, OffsetDateTime snapshotTimestamp) {
+    Map<UUID, IndexInfo> indexInfoById =
+        indexInfoRepository.findAll(dsl).stream()
+            .collect(Collectors.toMap(IndexInfo::id, Function.identity()));
+    return personDisplayNameService.displayName(
+        infoRepository.findByPersonIdAt(dsl, personEntityId, snapshotTimestamp, actor.id()),
+        indexInfoById);
   }
 
   private String languageId(AuthenticatedUser actor) {

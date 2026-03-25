@@ -18,6 +18,11 @@ import nl.sol.vampiredatabase.generated.model.AdminUserAccessResponse;
 import nl.sol.vampiredatabase.generated.model.AuthResponse;
 import nl.sol.vampiredatabase.generated.model.CurrentUserResponse;
 import nl.sol.vampiredatabase.generated.model.HealthResponse;
+import nl.sol.vampiredatabase.generated.model.HistoricalInfo;
+import nl.sol.vampiredatabase.generated.model.HistoricalPerson;
+import nl.sol.vampiredatabase.generated.model.HistoricalPersonRelation;
+import nl.sol.vampiredatabase.generated.model.HistoricalTag;
+import nl.sol.vampiredatabase.generated.model.HistoricalTagTarget;
 import nl.sol.vampiredatabase.generated.model.LanguageOption;
 import nl.sol.vampiredatabase.generated.model.PersonSearchLayoutResponse;
 import nl.sol.vampiredatabase.generated.model.PersonRelation;
@@ -30,6 +35,7 @@ import nl.sol.vampiredatabase.generated.model.Tag;
 import nl.sol.vampiredatabase.generated.model.TagTarget;
 import nl.sol.vampiredatabase.generated.model.UserResponse;
 import nl.sol.vampiredatabase.info.model.InfoView;
+import nl.sol.vampiredatabase.info.model.EnrichedInfo;
 import nl.sol.vampiredatabase.indexboon.model.IndexBoon;
 import nl.sol.vampiredatabase.indexcategory.model.IndexCategory;
 import nl.sol.vampiredatabase.indexevent.model.IndexEvent;
@@ -37,10 +43,12 @@ import nl.sol.vampiredatabase.indexinfo.model.IndexInfo;
 import nl.sol.vampiredatabase.indexlanguage.model.IndexLanguage;
 import nl.sol.vampiredatabase.indextag.model.IndexTagDefinition;
 import nl.sol.vampiredatabase.person.model.PersonView;
+import nl.sol.vampiredatabase.person.model.EnrichedPerson;
 import nl.sol.vampiredatabase.person.service.PersonDisplayNameService;
 import nl.sol.vampiredatabase.searchlayout.model.PersonSearchLayout;
 import nl.sol.vampiredatabase.searchlayout.model.PersonSearchLayoutSort;
 import nl.sol.vampiredatabase.tag.model.TagView;
+import nl.sol.vampiredatabase.tag.model.EnrichedTag;
 
 @ApplicationScoped
 public class ApiModelMapper {
@@ -174,8 +182,92 @@ public class ApiModelMapper {
         .id(person.entityId())
         .displayName(personDisplayNameService.displayName(person))
         .level(person.level())
+        .indexDataSecurityId(person.indexDataSecurityId())
+        .privacyInd(person.privacyInd())
         .infos(person.infos().stream().map(this::toInfo).toList())
         .tags(person.tags().stream().map(this::toTag).toList());
+  }
+
+  public nl.sol.vampiredatabase.generated.model.Edit toEdit(nl.sol.vampiredatabase.common.metadata.Edit edit) {
+    if (edit == null) {
+      return null;
+    }
+    return new nl.sol.vampiredatabase.generated.model.Edit()
+        .editedAt(edit.editedAt())
+        .userId(edit.userId())
+        .username(edit.username())
+        .displayName(edit.displayName());
+  }
+
+  public HistoricalPerson toHistoricalPerson(EnrichedPerson person) {
+    return new HistoricalPerson()
+        .id(person.entityId())
+        .level(person.level())
+        .infos(person.infos().stream().map(this::toHistoricalInfo).toList())
+        .tags(person.tags().stream().map(this::toHistoricalTag).toList())
+        .lastEdit(toEdit(person.lastEdit()))
+        .nextEdit(person.nextEdit().map(this::toEdit).orElse(null))
+        .isFirst(person.isFirst());
+  }
+
+  public HistoricalPersonRelation toHistoricalPersonRelation(PersonView person) {
+    nl.sol.vampiredatabase.common.metadata.Edit lastEdit = person.lastEdit();
+    java.util.Optional<nl.sol.vampiredatabase.common.metadata.Edit> nextEdit = person.nextEdit();
+    boolean isFirst = person.isFirst();
+
+    if (person instanceof EnrichedPerson enrichedPerson) {
+      lastEdit = enrichedPerson.lastEdit();
+      nextEdit = enrichedPerson.nextEdit();
+      isFirst = enrichedPerson.isFirst();
+    }
+
+    return new HistoricalPersonRelation()
+        .id(person.entityId())
+        .displayName(personDisplayNameService.displayName(person))
+        .level(person.level())
+        .infos(person.infos().stream().map(this::toHistoricalInfo).toList())
+        .tags(person.tags().stream().map(this::toHistoricalTag).toList())
+        .lastEdit(toEdit(lastEdit))
+        .nextEdit(nextEdit.map(this::toEdit).orElse(null))
+        .isFirst(isFirst);
+  }
+
+  public HistoricalInfo toHistoricalInfo(InfoView info) {
+    boolean wasEdited = info instanceof EnrichedInfo enrichedInfo && enrichedInfo.wasEditedInLastRevision();
+    return new HistoricalInfo()
+        .id(info.entityId())
+        .indexId(info.indexId())
+        .value(info.value())
+        .wasEditedInLastRevision(wasEdited);
+  }
+
+  public HistoricalTag toHistoricalTag(TagView tag) {
+    boolean wasEdited = tag instanceof EnrichedTag enrichedTag && enrichedTag.wasEditedInLastRevision();
+    return new HistoricalTag()
+        .id(tag.entityId())
+        .name(tag.name())
+        .target(toHistoricalTagTarget(tag.target()))
+        .children(tag.childTags().stream().map(this::toHistoricalTag).toList())
+        .wasEditedInLastRevision(wasEdited);
+  }
+
+  public HistoricalTagTarget toHistoricalTagTarget(Optional<nl.sol.vampiredatabase.tag.model.TagTarget> target) {
+    if (target.isEmpty()) {
+      return null;
+    }
+
+    nl.sol.vampiredatabase.tag.model.TagTarget value = target.orElseThrow();
+    HistoricalTagTarget mapped =
+        new HistoricalTagTarget()
+            .id(value.id())
+            .type(HistoricalTagTarget.TypeEnum.fromValue(value.type()))
+            .name(value.name().orElse(null));
+
+    if ("person".equals(value.type())) {
+      mapped.person(value.person().map(this::toHistoricalPersonRelation).orElse(null));
+    }
+
+    return mapped;
   }
 
   public PersonRelation toPersonRelation(PersonView person) {
@@ -188,7 +280,12 @@ public class ApiModelMapper {
   }
 
   public Info toInfo(InfoView info) {
-    return new Info().id(info.entityId()).indexId(info.indexId()).value(info.value());
+    return new Info()
+        .id(info.entityId())
+        .indexId(info.indexId())
+        .value(info.value())
+        .indexDataSecurityId(info.indexDataSecurityId())
+        .privacyInd(info.privacyInd());
   }
 
   public Tag toTag(TagView tag) {
@@ -196,6 +293,8 @@ public class ApiModelMapper {
         .id(tag.entityId())
         .indexId(tag.indexId())
         .name(tag.name())
+        .indexDataSecurityId(tag.indexDataSecurityId())
+        .privacyInd(tag.privacyInd())
         .target(toTagTarget(tag.target()))
         .children(tag.childTags().stream().map(this::toTag).toList());
   }

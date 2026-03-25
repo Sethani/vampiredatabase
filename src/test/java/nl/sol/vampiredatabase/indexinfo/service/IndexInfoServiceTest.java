@@ -48,11 +48,14 @@ class IndexInfoServiceTest {
     dsl.deleteFrom(table(name("index_info")))
         .where(field(name("name")).like("test_%"))
         .execute();
+    dsl.deleteFrom(table(name("index_data_security")))
+        .where(field(name("name")).like("test_security_%"))
+        .execute();
   }
 
   @Test
   void createUpdateAndDeleteWorkForIndexInfo() {
-    UUID securityTagId = lookupSecurityTag("Private");
+    UUID securityTagId = insertSecurityTag("test_security_private");
 
     IndexInfo created = service.create(new IndexInfoWriteRequest("test_secret_name", securityTagId));
 
@@ -73,7 +76,7 @@ class IndexInfoServiceTest {
 
   @Test
   void visibleListAppliesIndexSecurity() {
-    UUID privateTagId = lookupSecurityTag("Private");
+    UUID privateTagId = insertSecurityTag("test_security_private");
     IndexInfo restricted = service.create(new IndexInfoWriteRequest("test_private_info", privateTagId));
     IndexInfo open = service.create(new IndexInfoWriteRequest("test_open_info", null));
 
@@ -100,7 +103,7 @@ class IndexInfoServiceTest {
             field(name("entity_id")),
             field(name("index_id")),
             field(name("value")),
-            field(name("person_id")),
+            field(name("person_entity_id")),
             field(name("privacy_ind")),
             field(name("current_ind")))
         .values(infoVersionId, infoEntityId, indexId, "value", personId, false, true)
@@ -126,11 +129,13 @@ class IndexInfoServiceTest {
             field(name("item_type")).eq("info").and(field(name("item_id")).eq(infoVersionId))));
   }
 
-  private UUID lookupSecurityTag(String securityName) {
-    return dsl.select(field(name("id"), UUID.class))
-        .from(table(name("index_data_security")))
-        .where(field(name("name")).eq(securityName))
-        .fetchSingle(field(name("id"), UUID.class));
+  private UUID insertSecurityTag(String securityName) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_data_security")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, securityName)
+        .execute();
+    return id;
   }
 
   private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {

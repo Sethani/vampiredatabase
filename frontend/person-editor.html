@@ -4,16 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Person Editor</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
     <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/layout-responsive.css">
     <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
 </head>
-<body data-page="person-editor" data-authenticated-only="true" data-active-only="true" data-required-permission-any="Write,Admin">
+<body data-page="person-editor" data-authenticated-only="true" data-active-only="true" data-required-permission-any="Write,Admin" data-translation-title-key="person-editor">
 <header class="hero app-hero">
     <div>
-        <p class="eyebrow">Person</p>
-        <h1 id="editor-title">Person Editor</h1>
-        <p id="editor-subtitle" class="lede">Create or edit a person and their visible information.</p>
+        <p class="eyebrow" data-translation-key="person">Person</p>
+        <h1 id="editor-title" data-translation-key="person-editor">Person Editor</h1>
+        <p id="editor-subtitle" class="lede" data-translation-key="person-editor-subtitle">Create or edit a person and their information.</p>
     </div>
     <nav id="top-menu"></nav>
 </header>
@@ -23,10 +29,10 @@
         <section class="card">
             <div class="search-results-head">
                 <div>
-                    <h2>Information</h2>
-                    <p class="hint">These rows become versioned info fields on the person.</p>
+                    <h2 data-translation-key="information">Information</h2>
+                    <p class="hint" data-translation-key="person-editor-info-hint">These rows become versioned info fields on the person.</p>
                 </div>
-                <button id="add-info-button" type="button">Add Info</button>
+                <button id="add-info-button" type="button" data-translation-key="add-info-row">Add Info</button>
             </div>
             <div id="editor-info-list" class="editor-stack"></div>
         </section>
@@ -34,10 +40,10 @@
         <section class="card">
             <div class="search-results-head">
                 <div>
-                    <h2>Tags</h2>
-                    <p class="hint">Tag relations can point to another tag or another person.</p>
+                    <h2 data-translation-key="tags">Tags</h2>
+                    <p class="hint" data-translation-key="person-editor-tag-hint">Tag relations can point to another tag or another person.</p>
                 </div>
-                <button id="add-tag-button" type="button">Add Tag</button>
+                <button id="add-tag-button" type="button" data-translation-key="add-tag-row">Add Tag</button>
             </div>
             <div id="editor-tag-list" class="editor-stack"></div>
         </section>
@@ -47,15 +53,34 @@
         <section class="card">
             <div class="search-results-head">
                 <div>
-                    <h2>Save</h2>
-                    <p class="hint">Saving writes one new historical person edit.</p>
+                    <h2 data-translation-key="person-settings">Person Settings</h2>
+                    <p class="hint" data-translation-key="person-settings-hint">These controls affect the person record itself.</p>
+                </div>
+            </div>
+            <div class="stack">
+                <label>
+                    <span data-translation-key="person-security">Person security</span>
+                    <select id="person-security-select"></select>
+                </label>
+                <label class="editor-checkbox">
+                    <input id="person-private-checkbox" type="checkbox">
+                    <span data-translation-key="person-private">Private person record</span>
+                </label>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2 data-translation-key="save">Save</h2>
+                    <p class="hint" data-translation-key="person-save-hint">Saving writes one new historical person edit.</p>
                 </div>
             </div>
             <div class="stack">
                 <p id="editor-status" class="status" role="status" aria-live="polite"></p>
                 <div class="person-action-bar">
-                    <button id="save-person-button" type="button">Save Person</button>
-                    <a id="cancel-person-link" href="/">Cancel</a>
+                    <button id="save-person-button" type="button" data-translation-key="save-person">Save Person</button>
+                    <a id="cancel-person-link" href="/" data-translation-key="cancel">Cancel</a>
                 </div>
             </div>
         </section>

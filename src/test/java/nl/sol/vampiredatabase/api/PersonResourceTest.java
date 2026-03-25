@@ -60,6 +60,8 @@ class PersonResourceTest {
     dsl.deleteFrom(table(name("history_group"))).execute();
     dsl.deleteFrom(table(name("info"))).execute();
     dsl.deleteFrom(table(name("tag"))).execute();
+    dsl.deleteFrom(table(name("event"))).execute();
+    dsl.deleteFrom(table(name("index_event"))).execute();
     dsl.deleteFrom(table(name("refresh_tokens"))).execute();
     dsl.deleteFrom(table(name("user_permission"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
@@ -258,6 +260,60 @@ class PersonResourceTest {
         .statusCode(403);
   }
 
+  @Test
+  void writeUserCanAssignSecurityAndPrivacyToPersonAndFields() {
+    insertLanguage("EN", "English");
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "secured-writer", "secret123");
+    grantPermission(userId, "Write");
+    UUID keeperSecurityId = insertSecurityTag("Keeper");
+    grantDataSecurity(userId, keeperSecurityId);
+
+    UUID firstNameInfoId = insertIndexInfo("First name", true, 0);
+    UUID domainCategoryId = insertCategory("Domain");
+    UUID domainIndexId = insertIndexTag("Utrecht", domainCategoryId);
+
+    String accessToken = loginAndGetAccessToken("secured-writer", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "indexDataSecurityId": "%s",
+              "privacyInd": true,
+              "infos": [
+                {
+                  "indexId": "%s",
+                  "value": "Andreas",
+                  "indexDataSecurityId": "%s",
+                  "privacyInd": true
+                }
+              ],
+              "tags": [
+                {
+                  "indexId": "%s",
+                  "indexDataSecurityId": "%s",
+                  "privacyInd": true
+                }
+              ]
+            }
+            """
+                .formatted(keeperSecurityId, firstNameInfoId, keeperSecurityId, domainIndexId, keeperSecurityId))
+        .when()
+        .post("/api/person")
+        .then()
+        .statusCode(201)
+        .body("indexDataSecurityId", equalTo(keeperSecurityId.toString()))
+        .body("privacyInd", equalTo(true))
+        .body("infos[0].indexDataSecurityId", equalTo(keeperSecurityId.toString()))
+        .body("infos[0].privacyInd", equalTo(true))
+        .body("tags[0].indexDataSecurityId", equalTo(keeperSecurityId.toString()))
+        .body("tags[0].privacyInd", equalTo(true));
+  }
+
   private void insertUser(UUID userId, String username, String password) {
     dsl.insertInto(table(name("users")))
         .columns(
@@ -354,6 +410,31 @@ class PersonResourceTest {
     dsl.insertInto(table(name("user_permission")))
         .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
         .values(UUID.randomUUID(), userId, permissionId)
+        .execute();
+  }
+
+  private UUID insertSecurityTag(String securityName) {
+    UUID existingId =
+        dsl.select(field(name("id"), UUID.class))
+            .from(table(name("index_data_security")))
+            .where(field(name("name")).eq(securityName))
+            .fetchOne(field(name("id"), UUID.class));
+    if (existingId != null) {
+      return existingId;
+    }
+
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_data_security")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, securityName)
+        .execute();
+    return id;
+  }
+
+  private void grantDataSecurity(UUID userId, UUID securityId) {
+    dsl.insertInto(table(name("user_data_security")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+        .values(UUID.randomUUID(), userId, securityId)
         .execute();
   }
 

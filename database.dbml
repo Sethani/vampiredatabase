@@ -345,7 +345,7 @@ Table note {
   }
 }
 
-Table translation {
+Table translationRecord {
   id uuid [pk]
   index_type text [not null]
   index_id uuid [not null]
@@ -353,7 +353,7 @@ Table translation {
   value text [not null]
   description text
 
-  Note: "Polymorphic translation target via (index_type, index_id)"
+  Note: "Polymorphic translationRecord target via (index_type, index_id)"
 }
 
 Table translations_info {
@@ -448,7 +448,7 @@ Ref: event.index_data_security_id > index_data_security.id
 
 Ref: note.index_data_security_id > index_data_security.id
 
-Ref: translation.language_id > index_language.id
+Ref: translationRecord.language_id > index_language.id
 Ref: translations_info.index_id > index_info.id [delete: cascade]
 Ref: translations_info.language_id > index_language.id
 Ref: translations_tags.index_id > index_tag.id [delete: cascade]

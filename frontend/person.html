@@ -4,16 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Person</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
     <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/layout-responsive.css">
     <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
 </head>
-<body data-page="person" data-authenticated-only="true" data-active-only="true">
+<body data-page="person" data-authenticated-only="true" data-active-only="true" data-translation-title-key="person">
 <header class="hero app-hero">
     <div>
-        <p class="eyebrow">Person</p>
+        <p class="eyebrow" data-translation-key="person">Person</p>
         <h1 id="person-title">Person</h1>
-        <p id="person-subtitle" class="lede">Loading person details.</p>
+        <p id="person-subtitle" class="lede" data-translation-key="loading-person-details">Loading person details.</p>
     </div>
     <nav id="top-menu"></nav>
 </header>
@@ -23,7 +29,7 @@
         <section class="card">
             <div class="search-results-head">
                 <div>
-                    <h2>Information</h2>
+                    <h2 data-translation-key="information">Information</h2>
                     <p id="person-status" class="status" role="status" aria-live="polite"></p>
                 </div>
             </div>
@@ -33,11 +39,31 @@
         <section class="card">
             <div class="search-results-head">
                 <div>
-                    <h2>Tags</h2>
-                    <p class="hint">Current tags and their linked targets.</p>
+                    <h2 data-translation-key="tags">Tags</h2>
+                    <p class="hint" data-translation-key="current-tags-linked-targets">Current tags and their linked targets.</p>
                 </div>
             </div>
             <div id="person-tag-list"></div>
+        </section>
+
+        <section id="boons" class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2 data-translation-key="boons">Boons</h2>
+                    <p class="hint" data-translation-key="boons-visible-on-person">Visible boons where this person is debtor or creditor.</p>
+                </div>
+            </div>
+            <div id="person-boon-list" class="stack"></div>
+        </section>
+
+        <section id="events" class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2 data-translation-key="events">Events</h2>
+                    <p class="hint" data-translation-key="events-hosted-by-person">Visible events hosted by this person.</p>
+                </div>
+            </div>
+            <div id="person-event-list" class="stack"></div>
         </section>
     </section>
 
@@ -45,8 +71,8 @@
         <section class="card">
             <div class="search-results-head">
                 <div>
-                    <h2>Actions</h2>
-                    <p class="hint">Editing and history entry points live here.</p>
+                    <h2 data-translation-key="actions">Actions</h2>
+                    <p class="hint" data-translation-key="editing-history-entry-points-live-here">Editing and history entry points live here.</p>
                 </div>
             </div>
             <div id="person-action-bar" class="person-action-bar"></div>

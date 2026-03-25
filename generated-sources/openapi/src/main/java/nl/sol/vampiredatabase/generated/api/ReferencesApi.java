@@ -4,6 +4,7 @@ import nl.sol.vampiredatabase.generated.model.ErrorResponse;
 import nl.sol.vampiredatabase.generated.model.LanguageOption;
 import nl.sol.vampiredatabase.generated.model.ReferenceOption;
 import nl.sol.vampiredatabase.generated.model.ReferenceTagDetails;
+import nl.sol.vampiredatabase.generated.model.SiteElementTranslationResponse;
 import java.util.UUID;
 
 import jakarta.ws.rs.*;
@@ -33,12 +34,12 @@ import jakarta.validation.Valid;
         scheme = "bearer", bearerFormat = "JWT"
     )
 })
-@Path("/api/references")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@Path("/api")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T22:39:07.460313500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public interface ReferencesApi {
 
     @GET
-    @Path("/categories")
+    @Path("/references/categories")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -56,7 +57,7 @@ public interface ReferencesApi {
     Response getCategories();
 
     @GET
-    @Path("/categories/{id}/tags")
+    @Path("/references/categories/{id}/tags")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -77,7 +78,7 @@ public interface ReferencesApi {
     Response getCategoryTags(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
 
     @GET
-    @Path("/info-types")
+    @Path("/references/info-types")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -95,7 +96,7 @@ public interface ReferencesApi {
     Response getInfoTypes();
 
     @GET
-    @Path("/languages")
+    @Path("/references/languages")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -113,7 +114,37 @@ public interface ReferencesApi {
     Response getLanguages();
 
     @GET
-    @Path("/tags/{id}")
+    @Path("/site-elements/translations/{page}")
+    @Produces({ "application/json" })
+    @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
+             @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
+    })
+    @org.eclipse.microprofile.openapi.annotations.Operation(operationId = "getPageTranslations", summary = "Get translated site elements for a page", description = "")
+    @org.eclipse.microprofile.openapi.annotations.tags.Tag(name="References")
+    @org.eclipse.microprofile.openapi.annotations.responses.APIResponses(value = { 
+        @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "200", description = "Translated site elements",  content = { 
+               @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = SiteElementTranslationResponse.class, type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.ARRAY ))
+        })
+    })
+    Response getPageTranslations(@PathParam("page") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Page to get translation tokens for") String page,@QueryParam("language")  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Optional language override")  String language);
+
+    @GET
+    @Path("/site-elements/translation")
+    @Produces({ "application/json" })
+    @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
+             @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
+    })
+    @org.eclipse.microprofile.openapi.annotations.Operation(operationId = "getSiteElementTranslation", summary = "Get a translated site element text", description = "")
+    @org.eclipse.microprofile.openapi.annotations.tags.Tag(name="References")
+    @org.eclipse.microprofile.openapi.annotations.responses.APIResponses(value = { 
+        @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "200", description = "Translated site element",  content = { 
+               @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = SiteElementTranslationResponse.class))
+        })
+    })
+    Response getSiteElementTranslation(@QueryParam("page") @NotNull   String page,@QueryParam("translationKey") @NotNull   String translationKey,@QueryParam("language")   String language);
+
+    @GET
+    @Path("/references/tags/{id}")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")

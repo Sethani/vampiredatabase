@@ -5,7 +5,7 @@ services:
     depends_on:
       - api
     ports:
-      - "8080:80"
+      - "8085:80"
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
@@ -21,8 +21,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/vampiredatabase
       DB_USERNAME: vampire
       DB_PASSWORD: vampire
-      QUARKUS_FLYWAY_BASELINE_ON_MIGRATE: "true"
-      APP_FLYWAY_SEED_MIGRATE_AT_START: ${APP_FLYWAY_SEED_MIGRATE_AT_START:-false}
+      APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START: "false"
       REFRESH_COOKIE_SECURE: "false"
 
   db:

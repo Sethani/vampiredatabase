@@ -9,16 +9,20 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import nl.sol.vampiredatabase.jooq.Indexes;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexTag.IndexTagPath;
 import nl.sol.vampiredatabase.jooq.tables.Person.PersonPath;
+import nl.sol.vampiredatabase.jooq.tables.Tag.TagPath;
 import nl.sol.vampiredatabase.jooq.tables.records.TagRecord;
 
+import org.jooq.Check;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
+import org.jooq.Index;
 import org.jooq.InverseForeignKey;
 import org.jooq.Name;
 import org.jooq.Path;
@@ -34,6 +38,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -65,6 +70,11 @@ public class Tag extends TableImpl<TagRecord> {
     public final TableField<TagRecord, UUID> ID = createField(DSL.name("id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
+     * The column <code>public.tag.entity_id</code>.
+     */
+    public final TableField<TagRecord, UUID> ENTITY_ID = createField(DSL.name("entity_id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
+
+    /**
      * The column <code>public.tag.index_id</code>.
      */
     public final TableField<TagRecord, UUID> INDEX_ID = createField(DSL.name("index_id"), SQLDataType.UUID.nullable(false), this, "");
@@ -72,12 +82,17 @@ public class Tag extends TableImpl<TagRecord> {
     /**
      * The column <code>public.tag.person_id</code>.
      */
-    public final TableField<TagRecord, UUID> PERSON_ID = createField(DSL.name("person_id"), SQLDataType.UUID.nullable(false), this, "");
+    public final TableField<TagRecord, UUID> PERSON_ID = createField(DSL.name("person_id"), SQLDataType.UUID, this, "");
 
     /**
-     * The column <code>public.tag.related_person_id</code>.
+     * The column <code>public.tag.related_tag_id</code>.
      */
-    public final TableField<TagRecord, UUID> RELATED_PERSON_ID = createField(DSL.name("related_person_id"), SQLDataType.UUID, this, "");
+    public final TableField<TagRecord, UUID> RELATED_TAG_ID = createField(DSL.name("related_tag_id"), SQLDataType.UUID, this, "");
+
+    /**
+     * The column <code>public.tag.related_index_tag_id</code>.
+     */
+    public final TableField<TagRecord, UUID> RELATED_INDEX_TAG_ID = createField(DSL.name("related_index_tag_id"), SQLDataType.UUID, this, "");
 
     /**
      * The column <code>public.tag.index_data_security_id</code>.
@@ -93,6 +108,16 @@ public class Tag extends TableImpl<TagRecord> {
      * The column <code>public.tag.current_ind</code>.
      */
     public final TableField<TagRecord, Boolean> CURRENT_IND = createField(DSL.name("current_ind"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
+
+    /**
+     * The column <code>public.tag.person_entity_id</code>.
+     */
+    public final TableField<TagRecord, UUID> PERSON_ENTITY_ID = createField(DSL.name("person_entity_id"), SQLDataType.UUID.nullable(false), this, "");
+
+    /**
+     * The column <code>public.tag.related_tag_entity_id</code>.
+     */
+    public final TableField<TagRecord, UUID> RELATED_TAG_ENTITY_ID = createField(DSL.name("related_tag_entity_id"), SQLDataType.UUID, this, "");
 
     private Tag(Name alias, Table<TagRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -162,51 +187,68 @@ public class Tag extends TableImpl<TagRecord> {
     }
 
     @Override
+    public List<Index> getIndexes() {
+        return Arrays.asList(Indexes.IDX_TAG_ENTITY_ID, Indexes.IDX_TAG_PERSON_ENTITY_ID, Indexes.IDX_TAG_RELATED_TAG_ENTITY_ID, Indexes.UQ_TAG_ENTITY_CURRENT);
+    }
+
+    @Override
     public UniqueKey<TagRecord> getPrimaryKey() {
         return Keys.TAG_PKEY;
     }
 
     @Override
     public List<ForeignKey<TagRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.TAG__FK_TAG_INDEX, Keys.TAG__FK_TAG_PERSON, Keys.TAG__FK_TAG_RELATED_PERSON, Keys.TAG__FK_TAG_SECURITY);
+        return Arrays.asList(Keys.TAG__FK_TAG_INDEX, Keys.TAG__FK_TAG_PERSON, Keys.TAG__FK_TAG_RELATED_INDEX, Keys.TAG__FK_TAG_RELATED_TAG, Keys.TAG__FK_TAG_SECURITY);
     }
 
-    private transient IndexTagPath _indexTag;
+    private transient IndexTagPath _fkTagIndex;
 
     /**
-     * Get the implicit join path to the <code>public.index_tag</code> table.
+     * Get the implicit join path to the <code>public.index_tag</code> table,
+     * via the <code>fk_tag_index</code> key.
      */
-    public IndexTagPath indexTag() {
-        if (_indexTag == null)
-            _indexTag = new IndexTagPath(this, Keys.TAG__FK_TAG_INDEX, null);
+    public IndexTagPath fkTagIndex() {
+        if (_fkTagIndex == null)
+            _fkTagIndex = new IndexTagPath(this, Keys.TAG__FK_TAG_INDEX, null);
 
-        return _indexTag;
+        return _fkTagIndex;
     }
 
-    private transient PersonPath _fkTagPerson;
+    private transient PersonPath _person;
 
     /**
-     * Get the implicit join path to the <code>public.person</code> table, via
-     * the <code>fk_tag_person</code> key.
+     * Get the implicit join path to the <code>public.person</code> table.
      */
-    public PersonPath fkTagPerson() {
-        if (_fkTagPerson == null)
-            _fkTagPerson = new PersonPath(this, Keys.TAG__FK_TAG_PERSON, null);
+    public PersonPath person() {
+        if (_person == null)
+            _person = new PersonPath(this, Keys.TAG__FK_TAG_PERSON, null);
 
-        return _fkTagPerson;
+        return _person;
     }
 
-    private transient PersonPath _fkTagRelatedPerson;
+    private transient IndexTagPath _fkTagRelatedIndex;
 
     /**
-     * Get the implicit join path to the <code>public.person</code> table, via
-     * the <code>fk_tag_related_person</code> key.
+     * Get the implicit join path to the <code>public.index_tag</code> table,
+     * via the <code>fk_tag_related_index</code> key.
      */
-    public PersonPath fkTagRelatedPerson() {
-        if (_fkTagRelatedPerson == null)
-            _fkTagRelatedPerson = new PersonPath(this, Keys.TAG__FK_TAG_RELATED_PERSON, null);
+    public IndexTagPath fkTagRelatedIndex() {
+        if (_fkTagRelatedIndex == null)
+            _fkTagRelatedIndex = new IndexTagPath(this, Keys.TAG__FK_TAG_RELATED_INDEX, null);
 
-        return _fkTagRelatedPerson;
+        return _fkTagRelatedIndex;
+    }
+
+    private transient TagPath _tag;
+
+    /**
+     * Get the implicit join path to the <code>public.tag</code> table.
+     */
+    public TagPath tag() {
+        if (_tag == null)
+            _tag = new TagPath(this, Keys.TAG__FK_TAG_RELATED_TAG, null);
+
+        return _tag;
     }
 
     private transient IndexDataSecurityPath _indexDataSecurity;
@@ -220,6 +262,13 @@ public class Tag extends TableImpl<TagRecord> {
             _indexDataSecurity = new IndexDataSecurityPath(this, Keys.TAG__FK_TAG_SECURITY, null);
 
         return _indexDataSecurity;
+    }
+
+    @Override
+    public List<Check<TagRecord>> getChecks() {
+        return Arrays.asList(
+            Internal.createCheck(this, DSL.name("ck_tag_single_related_target"), "((num_nonnulls(related_tag_id, related_index_tag_id) <= 1))", true)
+        );
     }
 
     @Override

@@ -76,6 +76,20 @@ public class IndexInfoRecord extends UpdatableRecordImpl<IndexInfoRecord> {
         return (Integer) get(3);
     }
 
+    /**
+     * Setter for <code>public.index_info.base_info</code>.
+     */
+    public void setBaseInfo(Boolean value) {
+        set(4, value);
+    }
+
+    /**
+     * Getter for <code>public.index_info.base_info</code>.
+     */
+    public Boolean getBaseInfo() {
+        return (Boolean) get(4);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -99,13 +113,14 @@ public class IndexInfoRecord extends UpdatableRecordImpl<IndexInfoRecord> {
     /**
      * Create a detached, initialised IndexInfoRecord
      */
-    public IndexInfoRecord(UUID id, String name, UUID indexDataSecurityId, Integer viewOrder) {
+    public IndexInfoRecord(UUID id, String name, UUID indexDataSecurityId, Integer viewOrder, Boolean baseInfo) {
         super(IndexInfo.INDEX_INFO);
 
         setId(id);
         setName(name);
         setIndexDataSecurityId(indexDataSecurityId);
         setViewOrder(viewOrder);
+        setBaseInfo(baseInfo);
         resetChangedOnNotNull();
     }
 }

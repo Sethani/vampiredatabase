@@ -1,4 +1,4 @@
-import { apiGet, apiPost, createRestResource } from "/js/api.js";
+import { apiGet, apiPost, apiPut, createRestResource } from "/js/api.js";
 
 export const referenceApi = {
     categories() {
@@ -26,7 +26,31 @@ export const referenceApi = {
     },
     boonTypes() {
         return apiGet("/api/references/boon-types");
+    },
+    eventTemplates() {
+        return apiGet("/api/references/event-templates");
+    },
+    dataSecurity() {
+        return apiGet("/api/references/data-security");
+    },
+    permissions() {
+        return apiGet("/api/references/permissions");
+    },
+    translations(translationKey, page, language = null) {
+        let uri = `/api/references/site-elements/translation?page=${encodeURIComponent(page)}&translationKey=${encodeURIComponent(translationKey)}`;
+        if (language != null) {
+            uri += `&language=${encodeURIComponent(language)}`;
+        }
+        return apiGet(uri);
+    },
+    pageTranslations(page, language = null) {
+        let uri = `/api/references/site-elements/translations/${encodeURIComponent(page)}`;
+        if (language != null) {
+            uri += `?language=${encodeURIComponent(language)}`;
+        }
+        return apiGet(uri);
     }
+
 };
 
 export const personSearchApi = {
@@ -37,10 +61,47 @@ export const personSearchApi = {
 
 export const personApi = createRestResource("/api/person");
 
+export const boonApi = {
+    ...createRestResource("/api/boon"),
+    list(options = {}) {
+        return apiGet("/api/boon", options);
+    },
+    listByPerson(personId, options = {}) {
+        return apiGet(`/api/boon/person/${encodeURIComponent(personId)}`, options);
+    },
+    history(id, options = {}) {
+        return apiGet(`/api/boon/${encodeURIComponent(id)}/history`, options);
+    }
+};
+
+export const eventApi = {
+    ...createRestResource("/api/event"),
+    listByHost(personId, options = {}) {
+        return apiGet(`/api/event/host/${encodeURIComponent(personId)}`, options);
+    },
+    participants(id, options = {}) {
+        return apiGet(`/api/event/${encodeURIComponent(id)}/participants`, options);
+    },
+    replaceParticipants(id, payload, options = {}) {
+        return apiPut(`/api/event/${encodeURIComponent(id)}/participants`, payload, options);
+    }
+};
+
+export const noteApi = createRestResource("/api/note");
+
 export const personSearchLayoutApi = {
     ...createRestResource("/api/me/person-search-layouts"),
     default() {
         return apiGet("/api/me/person-search-layouts/default");
+    }
+};
+
+export const meApi = {
+    person(options = {}) {
+        return apiGet("/api/me/person", options);
+    },
+    replacePerson(payload, options = {}) {
+        return apiPut("/api/me/person", payload, options);
     }
 };
 
@@ -53,4 +114,25 @@ export const adminIndexApi = {
     eventTemplates: createRestResource("/api/admin/index/event-templates"),
     boonTypes: createRestResource("/api/admin/index/boon-types"),
     languages: createRestResource("/api/admin/index/languages")
+};
+
+export const adminApi = {
+    users(options = {}) {
+        return apiGet("/api/admin/users", options);
+    },
+    userAccess(id, options = {}) {
+        return apiGet(`/api/admin/users/${encodeURIComponent(id)}/access`, options);
+    },
+    replaceUserAccess(id, payload, options = {}) {
+        return apiPut(`/api/admin/users/${encodeURIComponent(id)}/access`, payload, options);
+    },
+    personHistory(id, options = {}) {
+        return apiGet(`/api/admin/person/${encodeURIComponent(id)}/history`, options);
+    },
+    rollbackPerson(id, at, options = {}) {
+        return apiPost(`/api/admin/person/${encodeURIComponent(id)}/rollback`, null, {
+            ...options,
+            query: { at }
+        });
+    }
 };

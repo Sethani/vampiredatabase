@@ -4,21 +4,24 @@
 package nl.sol.vampiredatabase.jooq.tables;
 
 
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import nl.sol.vampiredatabase.jooq.Indexes;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
 import nl.sol.vampiredatabase.jooq.tables.IndexBoon.IndexBoonPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
-import nl.sol.vampiredatabase.jooq.tables.Person.PersonPath;
+import nl.sol.vampiredatabase.jooq.tables.Users.UsersPath;
 import nl.sol.vampiredatabase.jooq.tables.records.BoonRecord;
 
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
+import org.jooq.Index;
 import org.jooq.InverseForeignKey;
 import org.jooq.Name;
 import org.jooq.Path;
@@ -65,19 +68,39 @@ public class Boon extends TableImpl<BoonRecord> {
     public final TableField<BoonRecord, UUID> ID = createField(DSL.name("id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
-     * The column <code>public.boon.debter</code>.
+     * The column <code>public.boon.entity_id</code>.
      */
-    public final TableField<BoonRecord, UUID> DEBTER = createField(DSL.name("debter"), SQLDataType.UUID.nullable(false), this, "");
+    public final TableField<BoonRecord, UUID> ENTITY_ID = createField(DSL.name("entity_id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
-     * The column <code>public.boon.crediter</code>.
+     * The column <code>public.boon.debtor_id</code>.
      */
-    public final TableField<BoonRecord, UUID> CREDITER = createField(DSL.name("crediter"), SQLDataType.UUID.nullable(false), this, "");
+    public final TableField<BoonRecord, UUID> DEBTOR_ID = createField(DSL.name("debtor_id"), SQLDataType.UUID, this, "");
+
+    /**
+     * The column <code>public.boon.creditor_id</code>.
+     */
+    public final TableField<BoonRecord, UUID> CREDITOR_ID = createField(DSL.name("creditor_id"), SQLDataType.UUID, this, "");
 
     /**
      * The column <code>public.boon.index_id</code>.
      */
     public final TableField<BoonRecord, UUID> INDEX_ID = createField(DSL.name("index_id"), SQLDataType.UUID.nullable(false), this, "");
+
+    /**
+     * The column <code>public.boon.granted_at</code>.
+     */
+    public final TableField<BoonRecord, OffsetDateTime> GRANTED_AT = createField(DSL.name("granted_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false), this, "");
+
+    /**
+     * The column <code>public.boon.fulfilled_at</code>.
+     */
+    public final TableField<BoonRecord, OffsetDateTime> FULFILLED_AT = createField(DSL.name("fulfilled_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
+
+    /**
+     * The column <code>public.boon.created_by</code>.
+     */
+    public final TableField<BoonRecord, UUID> CREATED_BY = createField(DSL.name("created_by"), SQLDataType.UUID, this, "");
 
     /**
      * The column <code>public.boon.index_data_security_id</code>.
@@ -93,6 +116,16 @@ public class Boon extends TableImpl<BoonRecord> {
      * The column <code>public.boon.current_ind</code>.
      */
     public final TableField<BoonRecord, Boolean> CURRENT_IND = createField(DSL.name("current_ind"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
+
+    /**
+     * The column <code>public.boon.debtor_entity_id</code>.
+     */
+    public final TableField<BoonRecord, UUID> DEBTOR_ENTITY_ID = createField(DSL.name("debtor_entity_id"), SQLDataType.UUID.nullable(false), this, "");
+
+    /**
+     * The column <code>public.boon.creditor_entity_id</code>.
+     */
+    public final TableField<BoonRecord, UUID> CREDITOR_ENTITY_ID = createField(DSL.name("creditor_entity_id"), SQLDataType.UUID.nullable(false), this, "");
 
     private Boon(Name alias, Table<BoonRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -162,39 +195,30 @@ public class Boon extends TableImpl<BoonRecord> {
     }
 
     @Override
+    public List<Index> getIndexes() {
+        return Arrays.asList(Indexes.IDX_BOON_ENTITY_ID, Indexes.UQ_BOON_ENTITY_CURRENT);
+    }
+
+    @Override
     public UniqueKey<BoonRecord> getPrimaryKey() {
         return Keys.BOON_PKEY;
     }
 
     @Override
     public List<ForeignKey<BoonRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.BOON__FK_BOON_CREDITER, Keys.BOON__FK_BOON_DEBTER, Keys.BOON__FK_BOON_INDEX, Keys.BOON__FK_BOON_SECURITY);
+        return Arrays.asList(Keys.BOON__FK_BOON_CREATED_BY, Keys.BOON__FK_BOON_INDEX, Keys.BOON__FK_BOON_SECURITY);
     }
 
-    private transient PersonPath _fkBoonCrediter;
+    private transient UsersPath _users;
 
     /**
-     * Get the implicit join path to the <code>public.person</code> table, via
-     * the <code>fk_boon_crediter</code> key.
+     * Get the implicit join path to the <code>public.users</code> table.
      */
-    public PersonPath fkBoonCrediter() {
-        if (_fkBoonCrediter == null)
-            _fkBoonCrediter = new PersonPath(this, Keys.BOON__FK_BOON_CREDITER, null);
+    public UsersPath users() {
+        if (_users == null)
+            _users = new UsersPath(this, Keys.BOON__FK_BOON_CREATED_BY, null);
 
-        return _fkBoonCrediter;
-    }
-
-    private transient PersonPath _fkBoonDebter;
-
-    /**
-     * Get the implicit join path to the <code>public.person</code> table, via
-     * the <code>fk_boon_debter</code> key.
-     */
-    public PersonPath fkBoonDebter() {
-        if (_fkBoonDebter == null)
-            _fkBoonDebter = new PersonPath(this, Keys.BOON__FK_BOON_DEBTER, null);
-
-        return _fkBoonDebter;
+        return _users;
     }
 
     private transient IndexBoonPath _indexBoon;

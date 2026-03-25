@@ -15,10 +15,13 @@ import nl.sol.vampiredatabase.jooq.tables.Event.EventPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexCategory.IndexCategoryPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexEvent.IndexEventPath;
+import nl.sol.vampiredatabase.jooq.tables.IndexLanguage.IndexLanguagePath;
 import nl.sol.vampiredatabase.jooq.tables.IndexTag.IndexTagPath;
 import nl.sol.vampiredatabase.jooq.tables.Tag.TagPath;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsTags.TranslationsTagsPath;
 import nl.sol.vampiredatabase.jooq.tables.records.IndexTagRecord;
 
+import org.jooq.Check;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
@@ -38,6 +41,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -74,9 +78,14 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
     public final TableField<IndexTagRecord, String> NAME = createField(DSL.name("name"), SQLDataType.CLOB.nullable(false), this, "");
 
     /**
-     * The column <code>public.index_tag.related_tag_id</code>.
+     * The column <code>public.index_tag.related_index_tag_id</code>.
      */
-    public final TableField<IndexTagRecord, UUID> RELATED_TAG_ID = createField(DSL.name("related_tag_id"), SQLDataType.UUID, this, "");
+    public final TableField<IndexTagRecord, UUID> RELATED_INDEX_TAG_ID = createField(DSL.name("related_index_tag_id"), SQLDataType.UUID, this, "");
+
+    /**
+     * The column <code>public.index_tag.related_category_id</code>.
+     */
+    public final TableField<IndexTagRecord, UUID> RELATED_CATEGORY_ID = createField(DSL.name("related_category_id"), SQLDataType.UUID, this, "");
 
     /**
      * The column <code>public.index_tag.parent_tag_id</code>.
@@ -182,20 +191,20 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
 
     @Override
     public List<ForeignKey<IndexTagRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.INDEX_TAG__FK_INDEX_TAG_CATEGORY, Keys.INDEX_TAG__FK_INDEX_TAG_PARENT, Keys.INDEX_TAG__FK_INDEX_TAG_RELATED, Keys.INDEX_TAG__FK_INDEX_TAG_SECURITY);
+        return Arrays.asList(Keys.INDEX_TAG__FK_INDEX_TAG_CATEGORY, Keys.INDEX_TAG__FK_INDEX_TAG_PARENT, Keys.INDEX_TAG__FK_INDEX_TAG_RELATED_CATEGORY, Keys.INDEX_TAG__FK_INDEX_TAG_RELATED_INDEX, Keys.INDEX_TAG__FK_INDEX_TAG_SECURITY);
     }
 
-    private transient IndexCategoryPath _indexCategory;
+    private transient IndexCategoryPath _fkIndexTagCategory;
 
     /**
      * Get the implicit join path to the <code>public.index_category</code>
-     * table.
+     * table, via the <code>fk_index_tag_category</code> key.
      */
-    public IndexCategoryPath indexCategory() {
-        if (_indexCategory == null)
-            _indexCategory = new IndexCategoryPath(this, Keys.INDEX_TAG__FK_INDEX_TAG_CATEGORY, null);
+    public IndexCategoryPath fkIndexTagCategory() {
+        if (_fkIndexTagCategory == null)
+            _fkIndexTagCategory = new IndexCategoryPath(this, Keys.INDEX_TAG__FK_INDEX_TAG_CATEGORY, null);
 
-        return _indexCategory;
+        return _fkIndexTagCategory;
     }
 
     private transient IndexTagPath _fkIndexTagParent;
@@ -211,17 +220,30 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
         return _fkIndexTagParent;
     }
 
-    private transient IndexTagPath _fkIndexTagRelated;
+    private transient IndexCategoryPath _fkIndexTagRelatedCategory;
+
+    /**
+     * Get the implicit join path to the <code>public.index_category</code>
+     * table, via the <code>fk_index_tag_related_category</code> key.
+     */
+    public IndexCategoryPath fkIndexTagRelatedCategory() {
+        if (_fkIndexTagRelatedCategory == null)
+            _fkIndexTagRelatedCategory = new IndexCategoryPath(this, Keys.INDEX_TAG__FK_INDEX_TAG_RELATED_CATEGORY, null);
+
+        return _fkIndexTagRelatedCategory;
+    }
+
+    private transient IndexTagPath _fkIndexTagRelatedIndex;
 
     /**
      * Get the implicit join path to the <code>public.index_tag</code> table,
-     * via the <code>fk_index_tag_related</code> key.
+     * via the <code>fk_index_tag_related_index</code> key.
      */
-    public IndexTagPath fkIndexTagRelated() {
-        if (_fkIndexTagRelated == null)
-            _fkIndexTagRelated = new IndexTagPath(this, Keys.INDEX_TAG__FK_INDEX_TAG_RELATED, null);
+    public IndexTagPath fkIndexTagRelatedIndex() {
+        if (_fkIndexTagRelatedIndex == null)
+            _fkIndexTagRelatedIndex = new IndexTagPath(this, Keys.INDEX_TAG__FK_INDEX_TAG_RELATED_INDEX, null);
 
-        return _fkIndexTagRelated;
+        return _fkIndexTagRelatedIndex;
     }
 
     private transient IndexDataSecurityPath _indexDataSecurity;
@@ -275,16 +297,58 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
         return _fkIndexEventHostTitle;
     }
 
-    private transient TagPath _tag;
+    private transient TagPath _fkTagIndex;
 
     /**
-     * Get the implicit to-many join path to the <code>public.tag</code> table
+     * Get the implicit to-many join path to the <code>public.tag</code> table,
+     * via the <code>fk_tag_index</code> key
      */
-    public TagPath tag() {
-        if (_tag == null)
-            _tag = new TagPath(this, null, Keys.TAG__FK_TAG_INDEX.getInverseKey());
+    public TagPath fkTagIndex() {
+        if (_fkTagIndex == null)
+            _fkTagIndex = new TagPath(this, null, Keys.TAG__FK_TAG_INDEX.getInverseKey());
 
-        return _tag;
+        return _fkTagIndex;
+    }
+
+    private transient TagPath _fkTagRelatedIndex;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.tag</code> table,
+     * via the <code>fk_tag_related_index</code> key
+     */
+    public TagPath fkTagRelatedIndex() {
+        if (_fkTagRelatedIndex == null)
+            _fkTagRelatedIndex = new TagPath(this, null, Keys.TAG__FK_TAG_RELATED_INDEX.getInverseKey());
+
+        return _fkTagRelatedIndex;
+    }
+
+    private transient TranslationsTagsPath _translationsTags;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.translations_tags</code> table
+     */
+    public TranslationsTagsPath translationsTags() {
+        if (_translationsTags == null)
+            _translationsTags = new TranslationsTagsPath(this, null, Keys.TRANSLATIONS_TAGS__TRANSLATIONS_TAGS_INDEX_ID_FKEY.getInverseKey());
+
+        return _translationsTags;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.index_language</code> table
+     */
+    public IndexLanguagePath indexLanguage() {
+        return translationsTags().indexLanguage();
+    }
+
+    @Override
+    public List<Check<IndexTagRecord>> getChecks() {
+        return Arrays.asList(
+            Internal.createCheck(this, DSL.name("ck_index_tag_related_selector"), "((num_nonnulls(related_index_tag_id, related_category_id) <= 1))", true)
+        );
     }
 
     @Override

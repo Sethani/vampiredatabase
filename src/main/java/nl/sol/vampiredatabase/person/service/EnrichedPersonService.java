@@ -3,11 +3,15 @@ package nl.sol.vampiredatabase.person.service;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.common.metadata.Edit;
 import nl.sol.vampiredatabase.common.metadata.HistoryGroupRepository;
@@ -46,6 +50,7 @@ public class EnrichedPersonService {
   private final NoteService noteService;
   private final HistoryGroupRepository historyGroupRepository;
   private final SecurityTagAccessService securityTagAccessService;
+  private final PersonDisplayNameService personDisplayNameService;
 
   public EnrichedPersonService(
       DSLContext dsl,
@@ -57,7 +62,8 @@ public class EnrichedPersonService {
       IndexTagRepository indexTagRepository,
       NoteService noteService,
       HistoryGroupRepository historyGroupRepository,
-      SecurityTagAccessService securityTagAccessService) {
+      SecurityTagAccessService securityTagAccessService,
+      PersonDisplayNameService personDisplayNameService) {
     this.dsl = dsl;
     this.personService = personService;
     this.personRepository = personRepository;
@@ -68,6 +74,7 @@ public class EnrichedPersonService {
     this.noteService = noteService;
     this.historyGroupRepository = historyGroupRepository;
     this.securityTagAccessService = securityTagAccessService;
+    this.personDisplayNameService = personDisplayNameService;
   }
 
   public EnrichedPerson getCurrent(AuthenticatedUser actor, UUID entityId) {
@@ -246,10 +253,23 @@ public class EnrichedPersonService {
     }
 
     try {
-      return Optional.of(new ReferencedPerson(personService.getVersionAt(actor, personEntityId, snapshotTimestamp)));
+      return Optional.of(
+          new ReferencedPerson(
+              personService.getVersionAt(actor, personEntityId, snapshotTimestamp),
+              referencedPersonDisplayName(actor, personEntityId, snapshotTimestamp)));
     } catch (RuntimeException ex) {
       return Optional.empty();
     }
+  }
+
+  private String referencedPersonDisplayName(
+      AuthenticatedUser actor, UUID personEntityId, OffsetDateTime snapshotTimestamp) {
+    Map<UUID, IndexInfo> indexInfoById =
+        indexInfoRepository.findAll(dsl).stream()
+            .collect(Collectors.toMap(IndexInfo::id, Function.identity()));
+    return personDisplayNameService.displayName(
+        infoRepository.findByPersonIdAt(dsl, personEntityId, snapshotTimestamp, actor.id()),
+        indexInfoById);
   }
 
   private Optional<IndexTagReference> relatedIndexTag(TagVersion tag, AuthenticatedUser actor) {
@@ -319,6 +339,8 @@ public class EnrichedPersonService {
     return versions.stream()
         .filter(
             version ->
+                ownsVersion(actor, version)
+                    ||
                 securityTagAccessService.canAccess(
                     actor,
                     version.lastEdit().userId(),
@@ -326,5 +348,21 @@ public class EnrichedPersonService {
                     version.privacyInd(),
                     grantedTags))
         .toList();
+  }
+
+  private boolean ownsVersion(AuthenticatedUser actor, VersionedEntity version) {
+    if (actor.personEntityId() == null) {
+      return false;
+    }
+    if (version instanceof PersonVersion personVersion) {
+      return actor.personEntityId().equals(personVersion.entityId());
+    }
+    if (version instanceof InfoVersion infoVersion) {
+      return actor.personEntityId().equals(infoVersion.personId());
+    }
+    if (version instanceof TagVersion tagVersion) {
+      return actor.personEntityId().equals(tagVersion.personId());
+    }
+    return false;
   }
 }

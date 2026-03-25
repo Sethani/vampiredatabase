@@ -61,7 +61,7 @@ class EventServiceTest {
     UUID securityTagId = insertSecurityTag("Private");
     UUID domainId = insertTagIndex("camarilla");
     UUID hostId = insertPerson();
-    AuthenticatedUser actor = insertUser("keeper", Set.of(securityTagId), Set.of("Admin"));
+    AuthenticatedUser actor = insertUser("keeper", Set.of(securityTagId), Set.of("Keeper"), null);
     OffsetDateTime start = OffsetDateTime.parse("2026-03-18T19:00:00Z");
     OffsetDateTime end = OffsetDateTime.parse("2026-03-18T22:00:00Z");
 
@@ -137,8 +137,8 @@ class EventServiceTest {
     UUID securityTagId = insertSecurityTag("Private");
     UUID domainId = insertTagIndex("camarilla");
     UUID hostId = insertPerson();
-    AuthenticatedUser allowed = insertUser("allowed", Set.of(securityTagId), Set.of());
-    AuthenticatedUser denied = insertUser("denied", Set.of(), Set.of());
+    AuthenticatedUser allowed = insertUser("allowed", Set.of(securityTagId), Set.of("Keeper"), null);
+    AuthenticatedUser denied = insertUser("denied", Set.of(), Set.of("Keeper"), null);
 
     EventVersion created =
         eventService.create(
@@ -181,6 +181,83 @@ class EventServiceTest {
                     false)));
   }
 
+  @Test
+  void hostCanAlwaysSeeOwnEventsButCannotEditWithoutKeeper() {
+    UUID securityTagId = insertSecurityTag("Keeper");
+    UUID domainId = insertTagIndex("domain");
+    UUID hostId = insertPerson();
+    AuthenticatedUser keeper = insertUser("keeper_host", Set.of(securityTagId), Set.of("Keeper"), null);
+
+    EventVersion created =
+        eventService.create(
+            keeper,
+            new EventWriteRequest(
+                "Hosted Event",
+                null,
+                LocalDate.of(2026, 3, 23),
+                null,
+                null,
+                domainId,
+                hostId,
+                null,
+                null,
+                null,
+                null,
+                securityTagId,
+                false));
+
+    AuthenticatedUser hostViewer = insertUser("host_viewer", Set.of(), Set.of(), hostId);
+    assertEquals(created.entityId(), eventService.getCurrent(hostViewer, created.entityId()).entityId());
+    assertEquals(1, eventService.listByHost(hostViewer, hostId).size());
+    assertThrows(
+        SecurityException.class,
+        () ->
+            eventService.update(
+                hostViewer,
+                created.entityId(),
+                new EventWriteRequest(
+                    "Hosted Event Updated",
+                    null,
+                    LocalDate.of(2026, 3, 23),
+                    null,
+                    null,
+                    domainId,
+                    hostId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    securityTagId,
+                    false)));
+  }
+
+  @Test
+  void usersWithoutKeeperOrAdminCannotEditEvents() {
+    UUID domainId = insertTagIndex("open_domain");
+    UUID hostId = insertPerson();
+    AuthenticatedUser actor = insertUser("plain_user", Set.of(), Set.of(), null);
+
+    assertThrows(
+        SecurityException.class,
+        () ->
+            eventService.create(
+                actor,
+                new EventWriteRequest(
+                    "Open Event",
+                    null,
+                    LocalDate.of(2026, 3, 24),
+                    null,
+                    null,
+                    domainId,
+                    hostId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false)));
+  }
+
   private UUID insertPerson() {
     UUID personId = UUID.randomUUID();
     dsl.insertInto(table(name("person")))
@@ -194,7 +271,8 @@ class EventServiceTest {
     return personId;
   }
 
-  private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
+  private AuthenticatedUser insertUser(
+      String username, Set<UUID> grantedSecurityTags, Set<String> roles, UUID personEntityId) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))
@@ -213,7 +291,7 @@ class EventServiceTest {
           .execute();
     }
 
-    return new AuthenticatedUser(userId, username, username, "EN", roles);
+    return new AuthenticatedUser(userId, username, username, "EN", personEntityId, "business", true, roles);
   }
 
   private UUID insertSecurityTag(String securityName) {

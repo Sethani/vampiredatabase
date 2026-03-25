@@ -238,7 +238,7 @@ CREATE TABLE note (
     current_ind BOOLEAN NOT NULL DEFAULT TRUE
 );
 
-CREATE TABLE translation (
+CREATE TABLE translationRecord (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     index_type TEXT NOT NULL,
     index_id UUID NOT NULL,
@@ -377,7 +377,7 @@ ALTER TABLE note
     ADD CONSTRAINT fk_note_security
         FOREIGN KEY (index_data_security_id) REFERENCES index_data_security (id);
 
-ALTER TABLE translation
+ALTER TABLE translationRecord
     ADD CONSTRAINT fk_translation_language
         FOREIGN KEY (language_id) REFERENCES index_language (id);
 
@@ -835,10 +835,25 @@ CREATE INDEX idx_tag_related_tag_entity_id ON tag (related_tag_entity_id);
 -- ===== V9__relax_legacy_info_and_tag_references.sql =====
 
 ALTER TABLE info
-    ALTER COLUMN person_id DROP NOT NULL;
+    DROP CONSTRAINT IF EXISTS fk_info_person,
+    DROP COLUMN person_id;
 
 ALTER TABLE tag
-    ALTER COLUMN person_id DROP NOT NULL;
+    DROP CONSTRAINT IF EXISTS fk_tag_person,
+    DROP CONSTRAINT IF EXISTS fk_tag_related_tag,
+    DROP COLUMN person_id,
+    DROP COLUMN related_tag_id;
+
+ALTER TABLE boon
+    DROP COLUMN debtor_id,
+    DROP COLUMN creditor_id;
+
+ALTER TABLE event
+    DROP COLUMN host_id;
+
+ALTER TABLE event_participant
+    DROP COLUMN event_id,
+    DROP COLUMN participant_id;
 
 -- ===== V10__add_user_person_search_layouts.sql =====
 
@@ -883,4 +898,22 @@ CREATE TABLE user_person_search_layout_tag_category
     display_order               INTEGER NOT NULL,
     PRIMARY KEY (user_person_search_layout_id, index_category_id),
     UNIQUE (user_person_search_layout_id, display_order)
+);
+
+CREATE TABLE site_elements (
+                                      id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                      translation_key varchar NOT NULL,
+                                      page varchar NOT NULL,
+                                      description varchar NULL,
+                                      CONSTRAINT site_translations_pk PRIMARY KEY (id),
+                                      CONSTRAINT site_elements_uq UNIQUE (translation_key, page)
+);
+
+CREATE TABLE translations_site_elements (
+                                                   site_element_id uuid NOT NULL,
+                                                   "language" bpchar(2) NOT NULL,
+                                                   "translationRecord" text NOT NULL,
+                                                   PRIMARY KEY (site_element_id, "language"),
+                                                   CONSTRAINT translations_site_elements_site_elements_fk FOREIGN KEY (site_element_id) REFERENCES site_elements(id) ON DELETE CASCADE,
+                                                   CONSTRAINT translations_site_elements_index_language_fk FOREIGN KEY ("language") REFERENCES index_language(id) ON DELETE CASCADE
 );

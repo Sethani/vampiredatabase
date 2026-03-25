@@ -10,7 +10,15 @@ import java.util.List;
 
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
-import nl.sol.vampiredatabase.jooq.tables.Translation.TranslationPath;
+import nl.sol.vampiredatabase.jooq.tables.IndexCategory.IndexCategoryPath;
+import nl.sol.vampiredatabase.jooq.tables.IndexInfo.IndexInfoPath;
+import nl.sol.vampiredatabase.jooq.tables.IndexTag.IndexTagPath;
+import nl.sol.vampiredatabase.jooq.tables.SiteElements.SiteElementsPath;
+import nl.sol.vampiredatabase.jooq.tables.Translationrecord.TranslationrecordPath;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsCategory.TranslationsCategoryPath;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsInfo.TranslationsInfoPath;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsSiteElements.TranslationsSiteElementsPath;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsTags.TranslationsTagsPath;
 import nl.sol.vampiredatabase.jooq.tables.Users.UsersPath;
 import nl.sol.vampiredatabase.jooq.tables.records.IndexLanguageRecord;
 
@@ -144,17 +152,17 @@ public class IndexLanguage extends TableImpl<IndexLanguageRecord> {
         return Arrays.asList(Keys.INDEX_LANGUAGE_NAME_KEY);
     }
 
-    private transient TranslationPath _translation;
+    private transient TranslationrecordPath _translationrecord;
 
     /**
-     * Get the implicit to-many join path to the <code>public.translation</code>
-     * table
+     * Get the implicit to-many join path to the
+     * <code>public.translationrecord</code> table
      */
-    public TranslationPath translation() {
-        if (_translation == null)
-            _translation = new TranslationPath(this, null, Keys.TRANSLATION__FK_TRANSLATION_LANGUAGE.getInverseKey());
+    public TranslationrecordPath translationrecord() {
+        if (_translationrecord == null)
+            _translationrecord = new TranslationrecordPath(this, null, Keys.TRANSLATIONRECORD__FK_TRANSLATION_LANGUAGE.getInverseKey());
 
-        return _translation;
+        return _translationrecord;
     }
 
     private transient UsersPath _users;
@@ -167,6 +175,90 @@ public class IndexLanguage extends TableImpl<IndexLanguageRecord> {
             _users = new UsersPath(this, null, Keys.USERS__FK_USERS_LANGUAGE.getInverseKey());
 
         return _users;
+    }
+
+    private transient TranslationsCategoryPath _translationsCategory;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.translations_category</code> table
+     */
+    public TranslationsCategoryPath translationsCategory() {
+        if (_translationsCategory == null)
+            _translationsCategory = new TranslationsCategoryPath(this, null, Keys.TRANSLATIONS_CATEGORY__TRANSLATIONS_CATEGORY_LANGUAGE_ID_FKEY.getInverseKey());
+
+        return _translationsCategory;
+    }
+
+    private transient TranslationsInfoPath _translationsInfo;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.translations_info</code> table
+     */
+    public TranslationsInfoPath translationsInfo() {
+        if (_translationsInfo == null)
+            _translationsInfo = new TranslationsInfoPath(this, null, Keys.TRANSLATIONS_INFO__TRANSLATIONS_INFO_LANGUAGE_ID_FKEY.getInverseKey());
+
+        return _translationsInfo;
+    }
+
+    private transient TranslationsSiteElementsPath _translationsSiteElements;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.translations_site_elements</code> table
+     */
+    public TranslationsSiteElementsPath translationsSiteElements() {
+        if (_translationsSiteElements == null)
+            _translationsSiteElements = new TranslationsSiteElementsPath(this, null, Keys.TRANSLATIONS_SITE_ELEMENTS__TRANSLATIONS_SITE_ELEMENTS_INDEX_LANGUAGE_FK.getInverseKey());
+
+        return _translationsSiteElements;
+    }
+
+    private transient TranslationsTagsPath _translationsTags;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.translations_tags</code> table
+     */
+    public TranslationsTagsPath translationsTags() {
+        if (_translationsTags == null)
+            _translationsTags = new TranslationsTagsPath(this, null, Keys.TRANSLATIONS_TAGS__TRANSLATIONS_TAGS_LANGUAGE_ID_FKEY.getInverseKey());
+
+        return _translationsTags;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.index_category</code> table
+     */
+    public IndexCategoryPath indexCategory() {
+        return translationsCategory().indexCategory();
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.index_info</code> table
+     */
+    public IndexInfoPath indexInfo() {
+        return translationsInfo().indexInfo();
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.site_elements</code> table
+     */
+    public SiteElementsPath siteElements() {
+        return translationsSiteElements().siteElements();
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.index_tag</code> table
+     */
+    public IndexTagPath indexTag() {
+        return translationsTags().indexTag();
     }
 
     @Override

@@ -1,0 +1,400 @@
+package nl.sol.vampiredatabase.api;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.jooq.impl.DSL.field;
+import static org.jooq.impl.DSL.name;
+import static org.jooq.impl.DSL.table;
+
+import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import java.time.LocalDate;
+import java.util.Set;
+import java.util.UUID;
+import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
+import nl.sol.vampiredatabase.auth.service.PasswordService;
+import nl.sol.vampiredatabase.event.model.EventWriteRequest;
+import nl.sol.vampiredatabase.event.service.EventService;
+import nl.sol.vampiredatabase.info.model.InfoWriteRequest;
+import nl.sol.vampiredatabase.info.service.InfoService;
+import nl.sol.vampiredatabase.person.model.PersonWriteRequest;
+import nl.sol.vampiredatabase.person.service.PersonService;
+import nl.sol.vampiredatabase.testing.PostgresTestResource;
+import org.jooq.DSLContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+@QuarkusTest
+@QuarkusTestResource(PostgresTestResource.class)
+class EventResourceTest {
+
+  private final DSLContext dsl;
+  private final PasswordService passwordService;
+  private final EventService eventService;
+  private final InfoService infoService;
+  private final PersonService personService;
+
+  EventResourceTest(
+      DSLContext dsl,
+      PasswordService passwordService,
+      EventService eventService,
+      InfoService infoService,
+      PersonService personService) {
+    this.dsl = dsl;
+    this.passwordService = passwordService;
+    this.eventService = eventService;
+    this.infoService = infoService;
+    this.personService = personService;
+  }
+
+  @BeforeEach
+  void setUp() {
+    dsl.deleteFrom(table(name("boon"))).execute();
+    dsl.deleteFrom(table(name("metadata"))).execute();
+    dsl.deleteFrom(table(name("change_set"))).execute();
+    dsl.deleteFrom(table(name("rollback_group_target"))).execute();
+    dsl.deleteFrom(table(name("rollback_group"))).execute();
+    dsl.deleteFrom(table(name("history_group"))).execute();
+    dsl.deleteFrom(table(name("event_participant"))).execute();
+    dsl.deleteFrom(table(name("event"))).execute();
+    dsl.deleteFrom(table(name("translations_info"))).execute();
+    dsl.deleteFrom(table(name("translations_tags"))).execute();
+    dsl.deleteFrom(table(name("translations_category"))).execute();
+    dsl.deleteFrom(table(name("translations_site_elements"))).execute();
+    dsl.deleteFrom(table(name("user_permission"))).execute();
+    dsl.deleteFrom(table(name("user_data_security"))).execute();
+    dsl.deleteFrom(table(name("users"))).execute();
+    dsl.deleteFrom(table(name("person"))).execute();
+    dsl.deleteFrom(table(name("index_event"))).execute();
+    dsl.deleteFrom(table(name("info"))).execute();
+    dsl.deleteFrom(table(name("index_info"))).execute();
+    dsl.deleteFrom(table(name("index_tag"))).execute();
+    dsl.deleteFrom(table(name("index_category"))).execute();
+    dsl.deleteFrom(table(name("index_data_security"))).execute();
+    dsl.deleteFrom(table(name("index_language"))).execute();
+    dsl.insertInto(table(name("index_language")))
+        .columns(field(name("id")), field(name("name")))
+        .values("EN", "English")
+        .execute();
+  }
+
+  @Test
+  void hostCanViewOwnKeeperSecuredEventButCannotEditWithoutKeeperPermission() {
+    UUID keeperSecurityId = insertSecurityTag("Keeper");
+    UUID domainId = insertDomainTag();
+    UUID hostEntityId = insertPerson();
+    UUID keeperUserId = UUID.randomUUID();
+    insertUser(keeperUserId, "event-keeper", "secret123", null, Set.of("Keeper"), Set.of(keeperSecurityId));
+
+    AuthenticatedUser keeperActor =
+        new AuthenticatedUser(keeperUserId, "event-keeper", "event-keeper", "EN", null, "business", true, Set.of("Keeper"));
+    UUID eventEntityId =
+        eventService.create(
+            keeperActor,
+            new EventWriteRequest(
+                "Keeper Court",
+                "Domplein",
+                LocalDate.of(2026, 3, 25),
+                null,
+                null,
+                domainId,
+                hostEntityId,
+                "Hidden keeper event",
+                null,
+                null,
+                null,
+                keeperSecurityId,
+                false))
+            .entityId();
+
+    UUID hostViewerUserId = UUID.randomUUID();
+    insertUser(hostViewerUserId, "host-viewer", "secret123", hostEntityId, Set.of(), Set.of());
+    String accessToken = loginAndGetAccessToken("host-viewer", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .when()
+        .get("/api/event/{id}", eventEntityId)
+        .then()
+        .statusCode(200)
+        .body("event.entityId", equalTo(eventEntityId.toString()))
+        .body("event.hostId", equalTo(hostEntityId.toString()));
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .when()
+        .get("/api/event/host/{personId}", hostEntityId)
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(1))
+        .body("[0].event.entityId", equalTo(eventEntityId.toString()))
+        .body("[0].event.hostId", equalTo(hostEntityId.toString()));
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "name": "Changed Court",
+              "eventDate": "2026-03-25",
+              "domainId": "%s",
+              "hostId": "%s",
+              "indexDataSecurityId": "%s",
+              "privacyInd": false
+            }
+            """
+                .formatted(domainId, hostEntityId, keeperSecurityId))
+        .when()
+        .put("/api/event/{id}", eventEntityId)
+        .then()
+        .statusCode(403);
+  }
+
+  @Test
+  void visibleEventsEndpointReturnsOnlyAccessibleEvents() {
+    UUID keeperSecurityId = insertSecurityTag("Keeper");
+    UUID domainId = insertDomainTag();
+    UUID hostEntityId = insertPerson();
+    UUID keeperUserId = UUID.randomUUID();
+    insertUser(keeperUserId, "event-keeper", "secret123", null, Set.of("Keeper"), Set.of(keeperSecurityId));
+
+    AuthenticatedUser keeperActor =
+        new AuthenticatedUser(keeperUserId, "event-keeper", "event-keeper", "EN", null, "business", true, Set.of("Keeper"));
+    UUID hiddenEventId =
+        eventService.create(
+            keeperActor,
+            new EventWriteRequest(
+                "Keeper Court",
+                null,
+                LocalDate.of(2026, 3, 26),
+                null,
+                null,
+                domainId,
+                hostEntityId,
+                null,
+                null,
+                null,
+                null,
+                keeperSecurityId,
+                false))
+            .entityId();
+    UUID openEventId =
+        eventService.create(
+            keeperActor,
+            new EventWriteRequest(
+                "Open Court",
+                null,
+                LocalDate.of(2026, 3, 27),
+                null,
+                null,
+                domainId,
+                hostEntityId,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false))
+            .entityId();
+
+    UUID viewerUserId = UUID.randomUUID();
+    insertUser(viewerUserId, "viewer", "secret123", null, Set.of(), Set.of());
+    String accessToken = loginAndGetAccessToken("viewer", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .when()
+        .get("/api/event")
+        .then()
+        .statusCode(200)
+        .body("event.entityId", hasSize(1))
+        .body("event.entityId[0]", equalTo(openEventId.toString()));
+  }
+
+  @Test
+  void keeperCanReplaceEventParticipants() {
+    UUID nameInfoId = insertIndexInfo("First name");
+    UUID domainId = insertDomainTag();
+    UUID keeperUserId = UUID.randomUUID();
+    insertUser(keeperUserId, "event-keeper", "secret123", null, Set.of("Keeper"), Set.of());
+
+    AuthenticatedUser keeperActor =
+        new AuthenticatedUser(
+            keeperUserId, "event-keeper", "event-keeper", "EN", null, "business", true, Set.of("Keeper"));
+    UUID hostEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID guestEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID eventEntityId =
+        eventService.create(
+                keeperActor,
+                new EventWriteRequest(
+                    "Keeper Court",
+                    null,
+                    LocalDate.of(2026, 3, 29),
+                    null,
+                    null,
+                    domainId,
+                    hostEntityId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false))
+            .entityId();
+    infoService.create(
+        keeperActor, new InfoWriteRequest(nameInfoId, "Host Name", hostEntityId, null, false));
+    infoService.create(
+        keeperActor, new InfoWriteRequest(nameInfoId, "Guest Name", guestEntityId, null, false));
+
+    String accessToken = loginAndGetAccessToken("event-keeper", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "participantIds": ["%s"]
+            }
+            """
+                .formatted(guestEntityId))
+        .when()
+        .put("/api/event/{id}/participants", eventEntityId)
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(1))
+        .body("[0].participant.entityId", notNullValue())
+        .body("[0].participant.participantEntityId", equalTo(guestEntityId.toString()))
+        .body("[0].person.displayName", equalTo("Guest Name"));
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .when()
+        .get("/api/event/{id}", eventEntityId)
+        .then()
+        .statusCode(200)
+        .body("participants", hasSize(1))
+        .body("host.displayName", equalTo("Host Name"))
+        .body("participants[0].participant.participantEntityId", equalTo(guestEntityId.toString()))
+        .body("participants[0].person.displayName", equalTo("Guest Name"));
+  }
+
+  private void insertUser(
+      UUID userId,
+      String username,
+      String password,
+      UUID personEntityId,
+      Set<String> permissions,
+      Set<UUID> dataSecurityIds) {
+    dsl.insertInto(table(name("users")))
+        .columns(
+            field(name("id")),
+            field(name("username")),
+            field(name("display_name")),
+            field(name("password_hash")),
+            field(name("language_id")),
+            field(name("person_entity_id")),
+            field(name("active")))
+        .values(userId, username, username, passwordService.hash(password), "EN", personEntityId, true)
+        .execute();
+
+    for (String permission : permissions) {
+      UUID permissionId =
+          dsl.select(field(name("id"), UUID.class))
+              .from(table(name("index_user_permission")))
+              .where(field(name("name")).eq(permission))
+              .fetchOne(field(name("id"), UUID.class));
+      if (permissionId == null) {
+        permissionId = UUID.randomUUID();
+        dsl.insertInto(table(name("index_user_permission")))
+            .columns(field(name("id")), field(name("name")))
+            .values(permissionId, permission)
+            .execute();
+      }
+
+      dsl.insertInto(table(name("user_permission")))
+          .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+          .values(UUID.randomUUID(), userId, permissionId)
+          .execute();
+    }
+
+    for (UUID dataSecurityId : dataSecurityIds) {
+      dsl.insertInto(table(name("user_data_security")))
+          .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+          .values(UUID.randomUUID(), userId, dataSecurityId)
+          .execute();
+    }
+  }
+
+  private UUID insertSecurityTag(String securityName) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_data_security")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, securityName)
+        .execute();
+    return id;
+  }
+
+  private UUID insertPerson() {
+    UUID entityId = UUID.randomUUID();
+    UUID versionId = UUID.randomUUID();
+    dsl.insertInto(table(name("person")))
+        .columns(
+            field(name("id")),
+            field(name("entity_id")),
+            field(name("privacy_ind")),
+            field(name("current_ind")))
+        .values(versionId, entityId, false, true)
+        .execute();
+    return entityId;
+  }
+
+  private UUID insertDomainTag() {
+    UUID categoryId = UUID.randomUUID();
+    UUID tagId = UUID.randomUUID();
+    dsl.insertInto(table(name("index_category")))
+        .columns(field(name("id")), field(name("name")))
+        .values(categoryId, "event_domain")
+        .execute();
+    dsl.insertInto(table(name("index_tag")))
+        .columns(field(name("id")), field(name("name")), field(name("category_id")))
+        .values(tagId, "event_domain_tag", categoryId)
+        .execute();
+    return tagId;
+  }
+
+  private UUID insertIndexInfo(String name) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_info")))
+        .columns(field(name("id")), field(name("name")), field(name("base_info")), field(name("view_order")))
+        .values(id, name, true, 1)
+        .execute();
+    return id;
+  }
+
+  private String loginAndGetAccessToken(String username, String password) {
+    return given()
+        .contentType(ContentType.JSON)
+        .body("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}")
+        .when()
+        .post("/api/auth/login")
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("accessToken");
+  }
+}

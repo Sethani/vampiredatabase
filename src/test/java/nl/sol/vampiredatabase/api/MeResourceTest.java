@@ -39,11 +39,6 @@ class MeResourceTest {
     dsl.deleteFrom(table(name("user_permission"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
-    dsl.deleteFrom(table(name("index_info"))).execute();
-    dsl.deleteFrom(table(name("index_tag"))).execute();
-    dsl.deleteFrom(table(name("index_category"))).execute();
-    dsl.deleteFrom(table(name("index_data_security"))).execute();
-    dsl.deleteFrom(table(name("index_language"))).execute();
 
     insertLanguage("EN", "English");
   }
@@ -199,6 +194,9 @@ class MeResourceTest {
     dsl.insertInto(table(name("index_language")))
         .columns(field(name("id")), field(name("name")))
         .values(languageId, displayName)
+        .onConflict(field(name("id")))
+        .doUpdate()
+        .set(field(name("name")), displayName)
         .execute();
   }
 

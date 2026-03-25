@@ -17,6 +17,7 @@ import nl.sol.vampiredatabase.jooq.tables.IndexCategory.IndexCategoryPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexInfo.IndexInfoPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexTag.IndexTagPath;
 import nl.sol.vampiredatabase.jooq.tables.Info.InfoPath;
+import nl.sol.vampiredatabase.jooq.tables.Note.NotePath;
 import nl.sol.vampiredatabase.jooq.tables.Person.PersonPath;
 import nl.sol.vampiredatabase.jooq.tables.Tag.TagPath;
 import nl.sol.vampiredatabase.jooq.tables.UserDataSecurity.UserDataSecurityPath;
@@ -226,6 +227,18 @@ public class IndexDataSecurity extends TableImpl<IndexDataSecurityRecord> {
             _info = new InfoPath(this, null, Keys.INFO__FK_INFO_SECURITY.getInverseKey());
 
         return _info;
+    }
+
+    private transient NotePath _note;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.note</code> table
+     */
+    public NotePath note() {
+        if (_note == null)
+            _note = new NotePath(this, null, Keys.NOTE__FK_NOTE_SECURITY.getInverseKey());
+
+        return _note;
     }
 
     private transient PersonPath _person;

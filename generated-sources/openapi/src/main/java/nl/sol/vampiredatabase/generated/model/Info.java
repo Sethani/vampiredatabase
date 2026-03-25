@@ -14,11 +14,13 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("Info")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T22:39:07.460313500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class Info   {
   private UUID id;
   private UUID indexId;
   private String value;
+  private UUID indexDataSecurityId;
+  private Boolean privacyInd;
 
   public Info() {
   }
@@ -27,11 +29,13 @@ public class Info   {
   public Info(
     @JsonProperty(required = true, value = "id") UUID id,
     @JsonProperty(required = true, value = "indexId") UUID indexId,
-    @JsonProperty(required = true, value = "value") String value
+    @JsonProperty(required = true, value = "value") String value,
+    @JsonProperty(required = true, value = "privacyInd") Boolean privacyInd
   ) {
     this.id = id;
     this.indexId = indexId;
     this.value = value;
+    this.privacyInd = privacyInd;
   }
 
   /**
@@ -91,6 +95,44 @@ public class Info   {
     this.value = value;
   }
 
+  /**
+   **/
+  public Info indexDataSecurityId(UUID indexDataSecurityId) {
+    this.indexDataSecurityId = indexDataSecurityId;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("indexDataSecurityId")
+  public UUID getIndexDataSecurityId() {
+    return indexDataSecurityId;
+  }
+
+  @JsonProperty("indexDataSecurityId")
+  public void setIndexDataSecurityId(UUID indexDataSecurityId) {
+    this.indexDataSecurityId = indexDataSecurityId;
+  }
+
+  /**
+   **/
+  public Info privacyInd(Boolean privacyInd) {
+    this.privacyInd = privacyInd;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "privacyInd")
+  @NotNull public Boolean getPrivacyInd() {
+    return privacyInd;
+  }
+
+  @JsonProperty(required = true, value = "privacyInd")
+  public void setPrivacyInd(Boolean privacyInd) {
+    this.privacyInd = privacyInd;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -103,12 +145,14 @@ public class Info   {
     Info info = (Info) o;
     return Objects.equals(this.id, info.id) &&
         Objects.equals(this.indexId, info.indexId) &&
-        Objects.equals(this.value, info.value);
+        Objects.equals(this.value, info.value) &&
+        Objects.equals(this.indexDataSecurityId, info.indexDataSecurityId) &&
+        Objects.equals(this.privacyInd, info.privacyInd);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, indexId, value);
+    return Objects.hash(id, indexId, value, indexDataSecurityId, privacyInd);
   }
 
   @Override
@@ -119,6 +163,8 @@ public class Info   {
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
     sb.append("    indexId: ").append(toIndentedString(indexId)).append("\n");
     sb.append("    value: ").append(toIndentedString(value)).append("\n");
+    sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
+    sb.append("    privacyInd: ").append(toIndentedString(privacyInd)).append("\n");
     sb.append("}");
     return sb.toString();
   }

@@ -26,8 +26,6 @@ public class BoonRepository extends AbstractSecuredVersionedTableRepository<Boon
 
   private static final Field<UUID> ID = uuidField("boon", "id");
   private static final Field<UUID> ENTITY_ID = uuidField("boon", "entity_id");
-  private static final Field<UUID> DEBTOR_VERSION_ID = uuidField("boon", "debtor_id");
-  private static final Field<UUID> CREDITOR_VERSION_ID = uuidField("boon", "creditor_id");
   private static final Field<UUID> DEBTOR_ENTITY_ID = uuidField("boon", "debtor_entity_id");
   private static final Field<UUID> CREDITOR_ENTITY_ID = uuidField("boon", "creditor_entity_id");
   private static final Field<UUID> INDEX_ID = uuidField("boon", "index_id");
@@ -52,8 +50,6 @@ public class BoonRepository extends AbstractSecuredVersionedTableRepository<Boon
         new Field<?>[] {
           ID,
           ENTITY_ID,
-          DEBTOR_VERSION_ID,
-          CREDITOR_VERSION_ID,
           DEBTOR_ENTITY_ID,
           CREDITOR_ENTITY_ID,
           INDEX_ID,
@@ -67,8 +63,6 @@ public class BoonRepository extends AbstractSecuredVersionedTableRepository<Boon
         new Object[] {
           versionId,
           entityId,
-          null,
-          null,
           request.debtorId(),
           request.creditorId(),
           request.indexId(),
@@ -131,7 +125,22 @@ public class BoonRepository extends AbstractSecuredVersionedTableRepository<Boon
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(DEBTOR_ENTITY_ID.eq(personEntityId).or(CREDITOR_ENTITY_ID.eq(personEntityId)))
         .and(CURRENT_IND.eq(true))
-        .and(PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .orderBy(GRANTED_AT.desc(), METADATA.SEEN_FROM.desc(), ID.asc())
+        .fetch(this::mapRecord);
+  }
+
+  public List<Boon> findAllCurrentAnyAccess(DSLContext dsl) {
+    return dsl.select(selectFields())
+        .from(BOON)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("boon"))
+        .and(METADATA.ITEM_ID.eq(ID))
+        .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(CURRENT_IND.eq(true))
         .orderBy(GRANTED_AT.desc(), METADATA.SEEN_FROM.desc(), ID.asc())
         .fetch(this::mapRecord);
   }

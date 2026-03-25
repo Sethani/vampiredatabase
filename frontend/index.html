@@ -4,14 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>People</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
     <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/layout-responsive.css">
     <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
 </head>
-<body data-page="home" data-authenticated-only="true" data-active-only="true">
+<body data-page="home" data-authenticated-only="true" data-active-only="true" data-translation-title-key="people">
 <header class="hero app-hero">
     <div>
-        <p class="eyebrow">Search</p>
+        <p class="eyebrow" data-translation-key="search">Search</p>
         <h1 id="search-page-title">People</h1>
         <p id="search-scope" class="lede">All visible people.</p>
     </div>
@@ -23,26 +29,37 @@
         <form id="search-form" class="search-form" novalidate>
             <div class="search-toolbar">
                 <label class="search-input">
-                    <span>Look In Any Data</span>
-                    <input id="search-text" type="search" name="query" autocomplete="off" placeholder="Search across connected people too">
+                    <span data-translation-key="look-in-any-data">Look In Any Data</span>
+                    <input id="search-text" type="search" name="query" autocomplete="off" placeholder="Search across connected people too" data-translation-placeholder-key="search-across-connected-people-too">
                 </label>
                 <label class="layout-input">
-                    <span>Layout</span>
+                    <span data-translation-key="layout">Layout</span>
                     <select id="layout-select" name="layout"></select>
                 </label>
-                <button type="submit">Run search</button>
-                <button id="search-reset" type="button" class="quiet-button">Reset</button>
+                <div class="toolbar">
+                    <button type="submit" data-translation-key="run-search">Run search</button>
+                    <button id="search-reset" type="button" class="quiet-button" data-translation-key="reset">Reset</button>
+                </div>
             </div>
 
-            <div class="search-controls-bar" role="tablist" aria-label="Search controls">
+            <div class="search-toolbar">
+                <div class="toolbar">
+                    <button id="layout-save" type="button" class="quiet-button" data-translation-key="save-layout">Save layout</button>
+                    <button id="layout-update" type="button" class="quiet-button" data-translation-key="update-layout">Update layout</button>
+                    <button id="layout-delete" type="button" class="quiet-button" data-translation-key="delete-layout">Delete layout</button>
+                </div>
+                <p id="layout-status" class="status" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="search-controls-bar" role="tablist" aria-label="Search controls" data-translation-aria-label-key="search-controls">
                 <button id="toggle-fields" type="button" class="quiet-button search-toggle" aria-expanded="false">
-                    Show fields <span id="fields-count" class="search-toggle-count">(0 active)</span>
+                    <span data-translation-key="show-fields">Show fields</span> <span id="fields-count" class="search-toggle-count">(0 active)</span>
                 </button>
                 <button id="toggle-filters" type="button" class="quiet-button search-toggle" aria-expanded="false">
-                    Extra search criteria <span id="filters-count" class="search-toggle-count">(0 active)</span>
+                    <span data-translation-key="extra-search-criteria">Extra search criteria</span> <span id="filters-count" class="search-toggle-count">(0 active)</span>
                 </button>
                 <button id="toggle-sorting" type="button" class="quiet-button search-toggle" aria-expanded="false">
-                    Sorting order <span id="sorting-count" class="search-toggle-count">(0 active)</span>
+                    <span data-translation-key="sorting-order">Sorting order</span> <span id="sorting-count" class="search-toggle-count">(0 active)</span>
                 </button>
             </div>
         </form>
@@ -52,27 +69,27 @@
     <section id="fields-panel" class="card search-panel hidden">
         <div class="panel-header">
             <div>
-                <h2>Show Fields</h2>
-                <p class="hint">Choose which info and tag columns are visible, and reorder them.</p>
+                <h2 data-translation-key="show-fields">Show Fields</h2>
+                <p class="hint" data-translation-key="choose-visible-and-reorder">Choose which info and tag columns are visible, and reorder them.</p>
             </div>
-            <button type="button" class="editor-icon-button panel-close-button" data-close-panel="fields" aria-label="Close show fields">×</button>
+            <button type="button" class="editor-icon-button panel-close-button" data-close-panel="fields" aria-label="Close show fields" data-translation-aria-label-key="close-show-fields">×</button>
         </div>
         <div class="stack">
             <div id="fields-list" class="editor-list"></div>
             <div class="split panel-add-grid">
                 <div class="inline-editor">
                     <label>
-                        Add info field
+                        <span data-translation-key="add-info-field">Add info field</span>
                         <select id="add-info-field-select"></select>
                     </label>
-                    <button id="add-info-field-button" type="button">Add info</button>
+                    <button id="add-info-field-button" type="button" data-translation-key="add-info">Add info</button>
                 </div>
                 <div class="inline-editor">
                     <label>
-                        Add tag field
+                        <span data-translation-key="add-tag-field">Add tag field</span>
                         <select id="add-tag-field-select"></select>
                     </label>
-                    <button id="add-tag-field-button" type="button">Add tag</button>
+                    <button id="add-tag-field-button" type="button" data-translation-key="add-tag">Add tag</button>
                 </div>
             </div>
         </div>
@@ -81,40 +98,48 @@
     <section id="filters-panel" class="card search-panel hidden">
         <div class="panel-header">
             <div>
-                <h2>Extra Search Criteria</h2>
-                <p class="hint">All active precise filters are visible here, including route-locked ones.</p>
+                <h2 data-translation-key="extra-search-criteria">Extra Search Criteria</h2>
+                <p class="hint" data-translation-key="active-precise-filters-visible">All active precise filters are visible here, including route-locked ones.</p>
             </div>
-            <button type="button" class="editor-icon-button panel-close-button" data-close-panel="filters" aria-label="Close extra search criteria">×</button>
+            <button type="button" class="editor-icon-button panel-close-button" data-close-panel="filters" aria-label="Close extra search criteria" data-translation-aria-label-key="close-extra-search-criteria">×</button>
         </div>
         <div class="stack">
             <div id="active-filters" class="chip-list"></div>
             <div class="split panel-add-grid">
                 <div class="stack">
-                    <h3 class="panel-subtitle">Add tag filter</h3>
+                    <h3 class="panel-subtitle" data-translation-key="add-tag-filter">Add tag filter</h3>
                     <div class="inline-editor">
                         <label>
-                            Category
+                            <span data-translation-key="category">Category</span>
                             <select id="filter-category-select"></select>
                         </label>
                         <label>
-                            Tag
+                            <span data-translation-key="tag">Tag</span>
                             <select id="filter-tag-select"></select>
                         </label>
-                        <button id="add-tag-filter-button" type="button">Add filter</button>
+                        <label>
+                            <span data-translation-key="exclude-matches">Exclude matches</span>
+                            <input id="filter-tag-negated" type="checkbox">
+                        </label>
+                        <button id="add-tag-filter-button" type="button" data-translation-key="add-filter">Add filter</button>
                     </div>
                 </div>
                 <div class="stack">
-                    <h3 class="panel-subtitle">Add info filter</h3>
+                    <h3 class="panel-subtitle" data-translation-key="add-info-filter">Add info filter</h3>
                     <div class="inline-editor">
                         <label>
-                            Info field
+                            <span data-translation-key="info-field">Info field</span>
                             <select id="filter-info-select"></select>
                         </label>
                         <label>
-                            Value
-                            <input id="filter-info-value" type="search" autocomplete="off" placeholder="Enter a value">
+                            <span data-translation-key="value">Value</span>
+                            <input id="filter-info-value" type="search" autocomplete="off" placeholder="Enter a value" data-translation-placeholder-key="enter-a-value">
                         </label>
-                        <button id="add-info-filter-button" type="button">Add filter</button>
+                        <label>
+                            <span data-translation-key="exclude-matches">Exclude matches</span>
+                            <input id="filter-info-negated" type="checkbox">
+                        </label>
+                        <button id="add-info-filter-button" type="button" data-translation-key="add-filter">Add filter</button>
                     </div>
                 </div>
             </div>
@@ -124,19 +149,19 @@
     <section id="sorting-panel" class="card search-panel hidden">
         <div class="panel-header">
             <div>
-                <h2>Sorting Order</h2>
-                <p class="hint">Primary sort appears in the results header. Drag to reorder precedence.</p>
+                <h2 data-translation-key="sorting-order">Sorting Order</h2>
+                <p class="hint" data-translation-key="primary-sort-and-drag">Primary sort appears in the results header. Drag to reorder precedence.</p>
             </div>
-            <button type="button" class="editor-icon-button panel-close-button" data-close-panel="sorting" aria-label="Close sorting order">×</button>
+            <button type="button" class="editor-icon-button panel-close-button" data-close-panel="sorting" aria-label="Close sorting order" data-translation-aria-label-key="close-sorting-order">×</button>
         </div>
         <div class="stack">
             <div id="sort-list" class="editor-list"></div>
             <div class="inline-editor">
                 <label>
-                    Add sort field
+                    <span data-translation-key="add-sort-field">Add sort field</span>
                     <select id="sort-field-select"></select>
                 </label>
-                <button id="add-sort-field-button" type="button">Add sort</button>
+                <button id="add-sort-field-button" type="button" data-translation-key="add-sort">Add sort</button>
             </div>
         </div>
     </section>
@@ -144,8 +169,8 @@
     <section id="tag-context-card" class="card hidden">
         <div class="search-results-head">
             <div>
-                <h2 id="tag-context-title">Selected tag</h2>
-                <p class="hint">Current notes on the selected tag index.</p>
+                <h2 id="tag-context-title" data-empty-translation-key="selected-tag">Selected tag</h2>
+                <p class="hint" data-translation-key="current-notes-on-selected-tag">Current notes on the selected tag index.</p>
             </div>
         </div>
         <div id="tag-context-notes" class="stack"></div>
@@ -154,23 +179,24 @@
     <section class="card">
         <div class="search-results-head">
             <div>
-                <h2>Results</h2>
+                <h2 data-translation-key="results">Results</h2>
                 <p id="result-count" class="hint">Loading...</p>
             </div>
+            <div id="result-actions" class="toolbar"></div>
             <form id="pagination-form" class="pagination-controls" novalidate>
                 <div class="pagination-buttons">
-                    <button id="page-first" type="button" class="quiet-button" aria-label="First page">&lt;&lt;</button>
-                    <button id="page-previous" type="button" class="quiet-button" aria-label="Previous page">&lt;</button>
+                    <button id="page-first" type="button" class="quiet-button" aria-label="First page" data-translation-aria-label-key="first-page">&lt;&lt;</button>
+                    <button id="page-previous" type="button" class="quiet-button" aria-label="Previous page" data-translation-aria-label-key="previous-page">&lt;</button>
                 </div>
                 <label class="pagination-page-input">
-                    <span>Page</span>
+                    <span data-translation-key="page">Page</span>
                     <input id="page-number-input" type="number" min="1" step="1" inputmode="numeric">
                 </label>
                 <p id="page-total" class="hint pagination-total">of 1</p>
-                <button id="page-go" type="submit" class="quiet-button">Go</button>
+                <button id="page-go" type="submit" class="quiet-button" data-translation-key="go">Go</button>
                 <div class="pagination-buttons">
-                    <button id="page-next" type="button" class="quiet-button" aria-label="Next page">&gt;</button>
-                    <button id="page-last" type="button" class="quiet-button" aria-label="Last page">&gt;&gt;</button>
+                    <button id="page-next" type="button" class="quiet-button" aria-label="Next page" data-translation-aria-label-key="next-page">&gt;</button>
+                    <button id="page-last" type="button" class="quiet-button" aria-label="Last page" data-translation-aria-label-key="last-page">&gt;&gt;</button>
                 </div>
             </form>
         </div>

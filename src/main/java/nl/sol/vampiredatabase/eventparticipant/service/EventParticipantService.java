@@ -17,6 +17,8 @@ import org.jooq.DSLContext;
 public class EventParticipantService
     extends AbstractVersionedService<EventParticipantVersion, EventParticipantWriteRequest> {
 
+  private final SecurityTagAccessService securityTagAccessService;
+
   public EventParticipantService(
       DSLContext dsl,
       EventParticipantRepository repository,
@@ -24,6 +26,30 @@ public class EventParticipantService
       MetadataRepository metadataRepository,
       SecurityTagAccessService securityTagAccessService) {
     super(dsl, repository, changeSetRepository, metadataRepository, securityTagAccessService);
+    this.securityTagAccessService = securityTagAccessService;
+  }
+
+  @Override
+  public EventParticipantVersion create(
+      nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor,
+      EventParticipantWriteRequest request) {
+    requireEditPermission(actor);
+    return super.create(actor, request);
+  }
+
+  @Override
+  public EventParticipantVersion update(
+      nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor,
+      UUID entityId,
+      EventParticipantWriteRequest request) {
+    requireEditPermission(actor);
+    return super.update(actor, entityId, request);
+  }
+
+  @Override
+  public void delete(nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor, UUID entityId) {
+    requireEditPermission(actor);
+    super.delete(actor, entityId);
   }
 
   @Override
@@ -77,5 +103,11 @@ public class EventParticipantService
       return new AggregateTarget("event", current.eventEntityId());
     }
     return null;
+  }
+
+  private void requireEditPermission(nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor) {
+    if (!securityTagAccessService.hasAnyPermission(actor, "Keeper", "Admin")) {
+      throw new SecurityException("User cannot edit events");
+    }
   }
 }

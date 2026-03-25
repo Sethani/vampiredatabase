@@ -16,13 +16,14 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Filter on a person tag entry by exact tag or by tag category.")
 @JsonTypeName("TagFilter")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T22:39:07.460313500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class TagFilter   {
   private UUID indexId;
   private UUID categoryId;
   private UUID relatedTagId;
   private UUID relatedIndexTagId;
   private UUID relatedPersonId;
+  private Boolean negated = false;
 
   public TagFilter() {
   }
@@ -122,6 +123,25 @@ public class TagFilter   {
     this.relatedPersonId = relatedPersonId;
   }
 
+  /**
+   **/
+  public TagFilter negated(Boolean negated) {
+    this.negated = negated;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("negated")
+  public Boolean getNegated() {
+    return negated;
+  }
+
+  @JsonProperty("negated")
+  public void setNegated(Boolean negated) {
+    this.negated = negated;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -136,12 +156,13 @@ public class TagFilter   {
         Objects.equals(this.categoryId, tagFilter.categoryId) &&
         Objects.equals(this.relatedTagId, tagFilter.relatedTagId) &&
         Objects.equals(this.relatedIndexTagId, tagFilter.relatedIndexTagId) &&
-        Objects.equals(this.relatedPersonId, tagFilter.relatedPersonId);
+        Objects.equals(this.relatedPersonId, tagFilter.relatedPersonId) &&
+        Objects.equals(this.negated, tagFilter.negated);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(indexId, categoryId, relatedTagId, relatedIndexTagId, relatedPersonId);
+    return Objects.hash(indexId, categoryId, relatedTagId, relatedIndexTagId, relatedPersonId, negated);
   }
 
   @Override
@@ -154,6 +175,7 @@ public class TagFilter   {
     sb.append("    relatedTagId: ").append(toIndentedString(relatedTagId)).append("\n");
     sb.append("    relatedIndexTagId: ").append(toIndentedString(relatedIndexTagId)).append("\n");
     sb.append("    relatedPersonId: ").append(toIndentedString(relatedPersonId)).append("\n");
+    sb.append("    negated: ").append(toIndentedString(negated)).append("\n");
     sb.append("}");
     return sb.toString();
   }

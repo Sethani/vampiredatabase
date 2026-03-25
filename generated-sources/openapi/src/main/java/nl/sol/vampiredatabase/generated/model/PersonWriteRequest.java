@@ -3,6 +3,7 @@ package nl.sol.vampiredatabase.generated.model;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import nl.sol.vampiredatabase.generated.model.InfoWriteRequest;
 import nl.sol.vampiredatabase.generated.model.TagWriteRequest;
 import jakarta.validation.constraints.*;
@@ -20,12 +21,52 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Write model for a person aggregate. The person identifier is supplied in the URL, not in this object. ")
 @JsonTypeName("PersonWriteRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T22:39:07.460313500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class PersonWriteRequest   {
+  private UUID indexDataSecurityId;
+  private Boolean privacyInd = false;
   private @Valid List<@Valid InfoWriteRequest> infos = new ArrayList<>();
   private @Valid List<@Valid TagWriteRequest> tags = new ArrayList<>();
 
   public PersonWriteRequest() {
+  }
+
+  /**
+   **/
+  public PersonWriteRequest indexDataSecurityId(UUID indexDataSecurityId) {
+    this.indexDataSecurityId = indexDataSecurityId;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("indexDataSecurityId")
+  public UUID getIndexDataSecurityId() {
+    return indexDataSecurityId;
+  }
+
+  @JsonProperty("indexDataSecurityId")
+  public void setIndexDataSecurityId(UUID indexDataSecurityId) {
+    this.indexDataSecurityId = indexDataSecurityId;
+  }
+
+  /**
+   **/
+  public PersonWriteRequest privacyInd(Boolean privacyInd) {
+    this.privacyInd = privacyInd;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("privacyInd")
+  public Boolean getPrivacyInd() {
+    return privacyInd;
+  }
+
+  @JsonProperty("privacyInd")
+  public void setPrivacyInd(Boolean privacyInd) {
+    this.privacyInd = privacyInd;
   }
 
   /**
@@ -108,13 +149,15 @@ public class PersonWriteRequest   {
       return false;
     }
     PersonWriteRequest personWriteRequest = (PersonWriteRequest) o;
-    return Objects.equals(this.infos, personWriteRequest.infos) &&
+    return Objects.equals(this.indexDataSecurityId, personWriteRequest.indexDataSecurityId) &&
+        Objects.equals(this.privacyInd, personWriteRequest.privacyInd) &&
+        Objects.equals(this.infos, personWriteRequest.infos) &&
         Objects.equals(this.tags, personWriteRequest.tags);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(infos, tags);
+    return Objects.hash(indexDataSecurityId, privacyInd, infos, tags);
   }
 
   @Override
@@ -122,6 +165,8 @@ public class PersonWriteRequest   {
     StringBuilder sb = new StringBuilder();
     sb.append("class PersonWriteRequest {\n");
     
+    sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
+    sb.append("    privacyInd: ").append(toIndentedString(privacyInd)).append("\n");
     sb.append("    infos: ").append(toIndentedString(infos)).append("\n");
     sb.append("    tags: ").append(toIndentedString(tags)).append("\n");
     sb.append("}");

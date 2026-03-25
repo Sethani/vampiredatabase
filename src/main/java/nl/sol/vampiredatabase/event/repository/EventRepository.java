@@ -1,14 +1,19 @@
 package nl.sol.vampiredatabase.event.repository;
 
 import static nl.sol.vampiredatabase.jooq.Tables.EVENT;
+import static nl.sol.vampiredatabase.jooq.Tables.METADATA;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import nl.sol.vampiredatabase.common.metadata.VersionedMetadataQuery;
 import nl.sol.vampiredatabase.common.versioning.AbstractSecuredVersionedTableRepository;
 import nl.sol.vampiredatabase.common.versioning.VersionedInsertSpec;
 import nl.sol.vampiredatabase.event.model.EventVersion;
 import nl.sol.vampiredatabase.event.model.EventWriteRequest;
+import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
 
@@ -116,5 +121,105 @@ public class EventRepository
         record.get(EVENT.INDEX_DATA_SECURITY_ID),
         Boolean.TRUE.equals(record.get(EVENT.PRIVACY_IND)),
         Boolean.TRUE.equals(record.get(EVENT.CURRENT_IND)));
+  }
+
+  public List<EventVersion> findCurrentByHostEntityId(
+      DSLContext dsl, UUID hostEntityId, UUID callerUserId) {
+    return dsl.select(selectFields())
+        .from(EVENT)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("event"))
+        .and(METADATA.ITEM_ID.eq(EVENT.ID))
+        .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(HOST_ENTITY_ID_FIELD.eq(hostEntityId))
+        .and(EVENT.CURRENT_IND.eq(true))
+        .orderBy(EVENT.EVENT_DATE.desc().nullsLast(), METADATA.SEEN_FROM.desc(), EVENT.ID.asc())
+        .fetch(this::mapRecord);
+  }
+
+  public List<EventVersion> findAllCurrentAnyAccess(DSLContext dsl) {
+    return dsl.select(selectFields())
+        .from(EVENT)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("event"))
+        .and(METADATA.ITEM_ID.eq(EVENT.ID))
+        .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(EVENT.CURRENT_IND.eq(true))
+        .orderBy(EVENT.EVENT_DATE.desc().nullsLast(), METADATA.SEEN_FROM.desc(), EVENT.ID.asc())
+        .fetch(this::mapRecord);
+  }
+
+  public Optional<EventVersion> findCurrentByEntityIdAnyAccess(DSLContext dsl, UUID entityId) {
+    Record record =
+        dsl.select(selectFields())
+            .from(EVENT)
+            .join(METADATA)
+            .on(METADATA.ITEM_TYPE.eq("event"))
+            .and(METADATA.ITEM_ID.eq(EVENT.ID))
+            .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+            .leftJoin(lastEditUser())
+            .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+            .leftJoin(nextEditUser())
+            .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+            .where(ENTITY_ID_FIELD.eq(entityId))
+            .and(EVENT.CURRENT_IND.eq(true))
+            .fetchOne();
+
+    return Optional.ofNullable(record).map(this::mapRecord);
+  }
+
+  public Optional<EventVersion> findByEntityIdAtAnyAccess(
+      DSLContext dsl, UUID entityId, OffsetDateTime timestamp) {
+    Record record =
+        dsl.select(selectFields())
+            .from(EVENT)
+            .join(METADATA)
+            .on(METADATA.ITEM_TYPE.eq("event"))
+            .and(METADATA.ITEM_ID.eq(EVENT.ID))
+            .and(METADATA.SEEN_FROM.le(timestamp))
+            .and(METADATA.SEEN_UNTIL.gt(timestamp))
+            .leftJoin(lastEditUser())
+            .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+            .leftJoin(nextEditUser())
+            .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+            .where(ENTITY_ID_FIELD.eq(entityId))
+            .fetchOne();
+
+    return Optional.ofNullable(record).map(this::mapRecord);
+  }
+
+  public List<EventVersion> findVersionsBetweenAnyAccess(
+      DSLContext dsl, UUID entityId, OffsetDateTime from, OffsetDateTime until) {
+    return dsl.select(selectFields())
+        .from(EVENT)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("event"))
+        .and(METADATA.ITEM_ID.eq(EVENT.ID))
+        .and(METADATA.SEEN_FROM.lt(until))
+        .and(METADATA.SEEN_UNTIL.gt(from))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(ENTITY_ID_FIELD.eq(entityId))
+        .orderBy(METADATA.SEEN_FROM.asc(), EVENT.ID.asc())
+        .fetch(this::mapRecord);
+  }
+
+  public Optional<UUID> findEntityIdByVersionId(DSLContext dsl, UUID versionId) {
+    return Optional.ofNullable(
+        dsl.select(ENTITY_ID_FIELD).from(EVENT).where(EVENT.ID.eq(versionId)).fetchOne(ENTITY_ID_FIELD));
+  }
+
+  public boolean existsCurrentByEntityId(DSLContext dsl, UUID entityId) {
+    return dsl.fetchExists(EVENT, ENTITY_ID_FIELD.eq(entityId).and(EVENT.CURRENT_IND.eq(true)));
   }
 }

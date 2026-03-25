@@ -35,45 +35,59 @@ public class PersonRecord extends UpdatableRecordImpl<PersonRecord> {
     }
 
     /**
+     * Setter for <code>public.person.entity_id</code>.
+     */
+    public void setEntityId(UUID value) {
+        set(1, value);
+    }
+
+    /**
+     * Getter for <code>public.person.entity_id</code>.
+     */
+    public UUID getEntityId() {
+        return (UUID) get(1);
+    }
+
+    /**
      * Setter for <code>public.person.index_data_security_id</code>.
      */
     public void setIndexDataSecurityId(UUID value) {
-        set(1, value);
+        set(2, value);
     }
 
     /**
      * Getter for <code>public.person.index_data_security_id</code>.
      */
     public UUID getIndexDataSecurityId() {
-        return (UUID) get(1);
+        return (UUID) get(2);
     }
 
     /**
      * Setter for <code>public.person.privacy_ind</code>.
      */
     public void setPrivacyInd(Boolean value) {
-        set(2, value);
+        set(3, value);
     }
 
     /**
      * Getter for <code>public.person.privacy_ind</code>.
      */
     public Boolean getPrivacyInd() {
-        return (Boolean) get(2);
+        return (Boolean) get(3);
     }
 
     /**
      * Setter for <code>public.person.current_ind</code>.
      */
     public void setCurrentInd(Boolean value) {
-        set(3, value);
+        set(4, value);
     }
 
     /**
      * Getter for <code>public.person.current_ind</code>.
      */
     public Boolean getCurrentInd() {
-        return (Boolean) get(3);
+        return (Boolean) get(4);
     }
 
     // -------------------------------------------------------------------------
@@ -99,10 +113,11 @@ public class PersonRecord extends UpdatableRecordImpl<PersonRecord> {
     /**
      * Create a detached, initialised PersonRecord
      */
-    public PersonRecord(UUID id, UUID indexDataSecurityId, Boolean privacyInd, Boolean currentInd) {
+    public PersonRecord(UUID id, UUID entityId, UUID indexDataSecurityId, Boolean privacyInd, Boolean currentInd) {
         super(Person.PERSON);
 
         setId(id);
+        setEntityId(entityId);
         setIndexDataSecurityId(indexDataSecurityId);
         setPrivacyInd(privacyInd);
         setCurrentInd(currentInd);

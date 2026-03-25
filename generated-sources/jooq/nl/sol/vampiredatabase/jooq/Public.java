@@ -8,8 +8,11 @@ import java.util.Arrays;
 import java.util.List;
 
 import nl.sol.vampiredatabase.jooq.tables.Boon;
+import nl.sol.vampiredatabase.jooq.tables.ChangeSet;
 import nl.sol.vampiredatabase.jooq.tables.Event;
 import nl.sol.vampiredatabase.jooq.tables.EventParticipant;
+import nl.sol.vampiredatabase.jooq.tables.FlywaySeedHistory;
+import nl.sol.vampiredatabase.jooq.tables.HistoryGroup;
 import nl.sol.vampiredatabase.jooq.tables.IndexBoon;
 import nl.sol.vampiredatabase.jooq.tables.IndexCategory;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity;
@@ -21,16 +24,22 @@ import nl.sol.vampiredatabase.jooq.tables.IndexUserPermission;
 import nl.sol.vampiredatabase.jooq.tables.Info;
 import nl.sol.vampiredatabase.jooq.tables.Metadata;
 import nl.sol.vampiredatabase.jooq.tables.Note;
-import nl.sol.vampiredatabase.jooq.tables.Permissions;
 import nl.sol.vampiredatabase.jooq.tables.Person;
 import nl.sol.vampiredatabase.jooq.tables.RefreshTokens;
-import nl.sol.vampiredatabase.jooq.tables.RolePermissions;
-import nl.sol.vampiredatabase.jooq.tables.Roles;
+import nl.sol.vampiredatabase.jooq.tables.RollbackGroup;
+import nl.sol.vampiredatabase.jooq.tables.RollbackGroupTarget;
+import nl.sol.vampiredatabase.jooq.tables.SiteElements;
 import nl.sol.vampiredatabase.jooq.tables.Tag;
-import nl.sol.vampiredatabase.jooq.tables.Translation;
+import nl.sol.vampiredatabase.jooq.tables.Translationrecord;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsCategory;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsInfo;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsSiteElements;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsTags;
 import nl.sol.vampiredatabase.jooq.tables.UserDataSecurity;
 import nl.sol.vampiredatabase.jooq.tables.UserPermission;
-import nl.sol.vampiredatabase.jooq.tables.UserRoles;
+import nl.sol.vampiredatabase.jooq.tables.UserPersonSearchLayout;
+import nl.sol.vampiredatabase.jooq.tables.UserPersonSearchLayoutInfo;
+import nl.sol.vampiredatabase.jooq.tables.UserPersonSearchLayoutTagCategory;
 import nl.sol.vampiredatabase.jooq.tables.Users;
 
 import org.jooq.Catalog;
@@ -57,6 +66,11 @@ public class Public extends SchemaImpl {
     public final Boon BOON = Boon.BOON;
 
     /**
+     * The table <code>public.change_set</code>.
+     */
+    public final ChangeSet CHANGE_SET = ChangeSet.CHANGE_SET;
+
+    /**
      * The table <code>public.event</code>.
      */
     public final Event EVENT = Event.EVENT;
@@ -65,6 +79,16 @@ public class Public extends SchemaImpl {
      * The table <code>public.event_participant</code>.
      */
     public final EventParticipant EVENT_PARTICIPANT = EventParticipant.EVENT_PARTICIPANT;
+
+    /**
+     * The table <code>public.flyway_seed_history</code>.
+     */
+    public final FlywaySeedHistory FLYWAY_SEED_HISTORY = FlywaySeedHistory.FLYWAY_SEED_HISTORY;
+
+    /**
+     * The table <code>public.history_group</code>.
+     */
+    public final HistoryGroup HISTORY_GROUP = HistoryGroup.HISTORY_GROUP;
 
     /**
      * The table <code>public.index_boon</code>.
@@ -122,11 +146,6 @@ public class Public extends SchemaImpl {
     public final Note NOTE = Note.NOTE;
 
     /**
-     * The table <code>public.permissions</code>.
-     */
-    public final Permissions PERMISSIONS = Permissions.PERMISSIONS;
-
-    /**
      * The table <code>public.person</code>.
      */
     public final Person PERSON = Person.PERSON;
@@ -137,14 +156,19 @@ public class Public extends SchemaImpl {
     public final RefreshTokens REFRESH_TOKENS = RefreshTokens.REFRESH_TOKENS;
 
     /**
-     * The table <code>public.role_permissions</code>.
+     * The table <code>public.rollback_group</code>.
      */
-    public final RolePermissions ROLE_PERMISSIONS = RolePermissions.ROLE_PERMISSIONS;
+    public final RollbackGroup ROLLBACK_GROUP = RollbackGroup.ROLLBACK_GROUP;
 
     /**
-     * The table <code>public.roles</code>.
+     * The table <code>public.rollback_group_target</code>.
      */
-    public final Roles ROLES = Roles.ROLES;
+    public final RollbackGroupTarget ROLLBACK_GROUP_TARGET = RollbackGroupTarget.ROLLBACK_GROUP_TARGET;
+
+    /**
+     * The table <code>public.site_elements</code>.
+     */
+    public final SiteElements SITE_ELEMENTS = SiteElements.SITE_ELEMENTS;
 
     /**
      * The table <code>public.tag</code>.
@@ -152,9 +176,29 @@ public class Public extends SchemaImpl {
     public final Tag TAG = Tag.TAG;
 
     /**
-     * The table <code>public.translation</code>.
+     * The table <code>public.translationrecord</code>.
      */
-    public final Translation TRANSLATION = Translation.TRANSLATION;
+    public final Translationrecord TRANSLATIONRECORD = Translationrecord.TRANSLATIONRECORD;
+
+    /**
+     * The table <code>public.translations_category</code>.
+     */
+    public final TranslationsCategory TRANSLATIONS_CATEGORY = TranslationsCategory.TRANSLATIONS_CATEGORY;
+
+    /**
+     * The table <code>public.translations_info</code>.
+     */
+    public final TranslationsInfo TRANSLATIONS_INFO = TranslationsInfo.TRANSLATIONS_INFO;
+
+    /**
+     * The table <code>public.translations_site_elements</code>.
+     */
+    public final TranslationsSiteElements TRANSLATIONS_SITE_ELEMENTS = TranslationsSiteElements.TRANSLATIONS_SITE_ELEMENTS;
+
+    /**
+     * The table <code>public.translations_tags</code>.
+     */
+    public final TranslationsTags TRANSLATIONS_TAGS = TranslationsTags.TRANSLATIONS_TAGS;
 
     /**
      * The table <code>public.user_data_security</code>.
@@ -167,9 +211,19 @@ public class Public extends SchemaImpl {
     public final UserPermission USER_PERMISSION = UserPermission.USER_PERMISSION;
 
     /**
-     * The table <code>public.user_roles</code>.
+     * The table <code>public.user_person_search_layout</code>.
      */
-    public final UserRoles USER_ROLES = UserRoles.USER_ROLES;
+    public final UserPersonSearchLayout USER_PERSON_SEARCH_LAYOUT = UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT;
+
+    /**
+     * The table <code>public.user_person_search_layout_info</code>.
+     */
+    public final UserPersonSearchLayoutInfo USER_PERSON_SEARCH_LAYOUT_INFO = UserPersonSearchLayoutInfo.USER_PERSON_SEARCH_LAYOUT_INFO;
+
+    /**
+     * The table <code>public.user_person_search_layout_tag_category</code>.
+     */
+    public final UserPersonSearchLayoutTagCategory USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY = UserPersonSearchLayoutTagCategory.USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY;
 
     /**
      * The table <code>public.users</code>.
@@ -193,8 +247,11 @@ public class Public extends SchemaImpl {
     public final List<Table<?>> getTables() {
         return Arrays.asList(
             Boon.BOON,
+            ChangeSet.CHANGE_SET,
             Event.EVENT,
             EventParticipant.EVENT_PARTICIPANT,
+            FlywaySeedHistory.FLYWAY_SEED_HISTORY,
+            HistoryGroup.HISTORY_GROUP,
             IndexBoon.INDEX_BOON,
             IndexCategory.INDEX_CATEGORY,
             IndexDataSecurity.INDEX_DATA_SECURITY,
@@ -206,16 +263,22 @@ public class Public extends SchemaImpl {
             Info.INFO,
             Metadata.METADATA,
             Note.NOTE,
-            Permissions.PERMISSIONS,
             Person.PERSON,
             RefreshTokens.REFRESH_TOKENS,
-            RolePermissions.ROLE_PERMISSIONS,
-            Roles.ROLES,
+            RollbackGroup.ROLLBACK_GROUP,
+            RollbackGroupTarget.ROLLBACK_GROUP_TARGET,
+            SiteElements.SITE_ELEMENTS,
             Tag.TAG,
-            Translation.TRANSLATION,
+            Translationrecord.TRANSLATIONRECORD,
+            TranslationsCategory.TRANSLATIONS_CATEGORY,
+            TranslationsInfo.TRANSLATIONS_INFO,
+            TranslationsSiteElements.TRANSLATIONS_SITE_ELEMENTS,
+            TranslationsTags.TRANSLATIONS_TAGS,
             UserDataSecurity.USER_DATA_SECURITY,
             UserPermission.USER_PERMISSION,
-            UserRoles.USER_ROLES,
+            UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT,
+            UserPersonSearchLayoutInfo.USER_PERSON_SEARCH_LAYOUT_INFO,
+            UserPersonSearchLayoutTagCategory.USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY,
             Users.USERS
         );
     }

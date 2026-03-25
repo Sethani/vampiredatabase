@@ -12,7 +12,11 @@ import java.util.UUID;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
+import nl.sol.vampiredatabase.jooq.tables.IndexLanguage.IndexLanguagePath;
 import nl.sol.vampiredatabase.jooq.tables.IndexTag.IndexTagPath;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsCategory.TranslationsCategoryPath;
+import nl.sol.vampiredatabase.jooq.tables.UserPersonSearchLayout.UserPersonSearchLayoutPath;
+import nl.sol.vampiredatabase.jooq.tables.UserPersonSearchLayoutTagCategory.UserPersonSearchLayoutTagCategoryPath;
 import nl.sol.vampiredatabase.jooq.tables.records.IndexCategoryRecord;
 
 import org.jooq.Condition;
@@ -179,17 +183,77 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
         return _indexDataSecurity;
     }
 
-    private transient IndexTagPath _indexTag;
+    private transient IndexTagPath _fkIndexTagCategory;
 
     /**
      * Get the implicit to-many join path to the <code>public.index_tag</code>
-     * table
+     * table, via the <code>fk_index_tag_category</code> key
      */
-    public IndexTagPath indexTag() {
-        if (_indexTag == null)
-            _indexTag = new IndexTagPath(this, null, Keys.INDEX_TAG__FK_INDEX_TAG_CATEGORY.getInverseKey());
+    public IndexTagPath fkIndexTagCategory() {
+        if (_fkIndexTagCategory == null)
+            _fkIndexTagCategory = new IndexTagPath(this, null, Keys.INDEX_TAG__FK_INDEX_TAG_CATEGORY.getInverseKey());
 
-        return _indexTag;
+        return _fkIndexTagCategory;
+    }
+
+    private transient IndexTagPath _fkIndexTagRelatedCategory;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.index_tag</code>
+     * table, via the <code>fk_index_tag_related_category</code> key
+     */
+    public IndexTagPath fkIndexTagRelatedCategory() {
+        if (_fkIndexTagRelatedCategory == null)
+            _fkIndexTagRelatedCategory = new IndexTagPath(this, null, Keys.INDEX_TAG__FK_INDEX_TAG_RELATED_CATEGORY.getInverseKey());
+
+        return _fkIndexTagRelatedCategory;
+    }
+
+    private transient TranslationsCategoryPath _translationsCategory;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.translations_category</code> table
+     */
+    public TranslationsCategoryPath translationsCategory() {
+        if (_translationsCategory == null)
+            _translationsCategory = new TranslationsCategoryPath(this, null, Keys.TRANSLATIONS_CATEGORY__TRANSLATIONS_CATEGORY_INDEX_ID_FKEY.getInverseKey());
+
+        return _translationsCategory;
+    }
+
+    private transient UserPersonSearchLayoutPath _userPersonSearchLayout;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.user_person_search_layout</code> table
+     */
+    public UserPersonSearchLayoutPath userPersonSearchLayout() {
+        if (_userPersonSearchLayout == null)
+            _userPersonSearchLayout = new UserPersonSearchLayoutPath(this, null, Keys.USER_PERSON_SEARCH_LAYOUT__USER_PERSON_SEARCH_LAYOUT_SORT_TAG_CATEGORY_ID_FKEY.getInverseKey());
+
+        return _userPersonSearchLayout;
+    }
+
+    private transient UserPersonSearchLayoutTagCategoryPath _userPersonSearchLayoutTagCategory;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.user_person_search_layout_tag_category</code> table
+     */
+    public UserPersonSearchLayoutTagCategoryPath userPersonSearchLayoutTagCategory() {
+        if (_userPersonSearchLayoutTagCategory == null)
+            _userPersonSearchLayoutTagCategory = new UserPersonSearchLayoutTagCategoryPath(this, null, Keys.USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY__USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY_INDEX_CATEGORY_ID_FKEY.getInverseKey());
+
+        return _userPersonSearchLayoutTagCategory;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.index_language</code> table
+     */
+    public IndexLanguagePath indexLanguage() {
+        return translationsCategory().indexLanguage();
     }
 
     @Override

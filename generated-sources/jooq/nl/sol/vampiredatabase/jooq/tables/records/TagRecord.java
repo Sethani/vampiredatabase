@@ -35,87 +35,143 @@ public class TagRecord extends UpdatableRecordImpl<TagRecord> {
     }
 
     /**
+     * Setter for <code>public.tag.entity_id</code>.
+     */
+    public void setEntityId(UUID value) {
+        set(1, value);
+    }
+
+    /**
+     * Getter for <code>public.tag.entity_id</code>.
+     */
+    public UUID getEntityId() {
+        return (UUID) get(1);
+    }
+
+    /**
      * Setter for <code>public.tag.index_id</code>.
      */
     public void setIndexId(UUID value) {
-        set(1, value);
+        set(2, value);
     }
 
     /**
      * Getter for <code>public.tag.index_id</code>.
      */
     public UUID getIndexId() {
-        return (UUID) get(1);
+        return (UUID) get(2);
     }
 
     /**
      * Setter for <code>public.tag.person_id</code>.
      */
     public void setPersonId(UUID value) {
-        set(2, value);
+        set(3, value);
     }
 
     /**
      * Getter for <code>public.tag.person_id</code>.
      */
     public UUID getPersonId() {
-        return (UUID) get(2);
-    }
-
-    /**
-     * Setter for <code>public.tag.related_person_id</code>.
-     */
-    public void setRelatedPersonId(UUID value) {
-        set(3, value);
-    }
-
-    /**
-     * Getter for <code>public.tag.related_person_id</code>.
-     */
-    public UUID getRelatedPersonId() {
         return (UUID) get(3);
+    }
+
+    /**
+     * Setter for <code>public.tag.related_tag_id</code>.
+     */
+    public void setRelatedTagId(UUID value) {
+        set(4, value);
+    }
+
+    /**
+     * Getter for <code>public.tag.related_tag_id</code>.
+     */
+    public UUID getRelatedTagId() {
+        return (UUID) get(4);
+    }
+
+    /**
+     * Setter for <code>public.tag.related_index_tag_id</code>.
+     */
+    public void setRelatedIndexTagId(UUID value) {
+        set(5, value);
+    }
+
+    /**
+     * Getter for <code>public.tag.related_index_tag_id</code>.
+     */
+    public UUID getRelatedIndexTagId() {
+        return (UUID) get(5);
     }
 
     /**
      * Setter for <code>public.tag.index_data_security_id</code>.
      */
     public void setIndexDataSecurityId(UUID value) {
-        set(4, value);
+        set(6, value);
     }
 
     /**
      * Getter for <code>public.tag.index_data_security_id</code>.
      */
     public UUID getIndexDataSecurityId() {
-        return (UUID) get(4);
+        return (UUID) get(6);
     }
 
     /**
      * Setter for <code>public.tag.privacy_ind</code>.
      */
     public void setPrivacyInd(Boolean value) {
-        set(5, value);
+        set(7, value);
     }
 
     /**
      * Getter for <code>public.tag.privacy_ind</code>.
      */
     public Boolean getPrivacyInd() {
-        return (Boolean) get(5);
+        return (Boolean) get(7);
     }
 
     /**
      * Setter for <code>public.tag.current_ind</code>.
      */
     public void setCurrentInd(Boolean value) {
-        set(6, value);
+        set(8, value);
     }
 
     /**
      * Getter for <code>public.tag.current_ind</code>.
      */
     public Boolean getCurrentInd() {
-        return (Boolean) get(6);
+        return (Boolean) get(8);
+    }
+
+    /**
+     * Setter for <code>public.tag.person_entity_id</code>.
+     */
+    public void setPersonEntityId(UUID value) {
+        set(9, value);
+    }
+
+    /**
+     * Getter for <code>public.tag.person_entity_id</code>.
+     */
+    public UUID getPersonEntityId() {
+        return (UUID) get(9);
+    }
+
+    /**
+     * Setter for <code>public.tag.related_tag_entity_id</code>.
+     */
+    public void setRelatedTagEntityId(UUID value) {
+        set(10, value);
+    }
+
+    /**
+     * Getter for <code>public.tag.related_tag_entity_id</code>.
+     */
+    public UUID getRelatedTagEntityId() {
+        return (UUID) get(10);
     }
 
     // -------------------------------------------------------------------------
@@ -141,16 +197,20 @@ public class TagRecord extends UpdatableRecordImpl<TagRecord> {
     /**
      * Create a detached, initialised TagRecord
      */
-    public TagRecord(UUID id, UUID indexId, UUID personId, UUID relatedPersonId, UUID indexDataSecurityId, Boolean privacyInd, Boolean currentInd) {
+    public TagRecord(UUID id, UUID entityId, UUID indexId, UUID personId, UUID relatedTagId, UUID relatedIndexTagId, UUID indexDataSecurityId, Boolean privacyInd, Boolean currentInd, UUID personEntityId, UUID relatedTagEntityId) {
         super(Tag.TAG);
 
         setId(id);
+        setEntityId(entityId);
         setIndexId(indexId);
         setPersonId(personId);
-        setRelatedPersonId(relatedPersonId);
+        setRelatedTagId(relatedTagId);
+        setRelatedIndexTagId(relatedIndexTagId);
         setIndexDataSecurityId(indexDataSecurityId);
         setPrivacyInd(privacyInd);
         setCurrentInd(currentInd);
+        setPersonEntityId(personEntityId);
+        setRelatedTagEntityId(relatedTagEntityId);
         resetChangedOnNotNull();
     }
 }

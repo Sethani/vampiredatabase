@@ -3,6 +3,7 @@ package nl.sol.vampiredatabase.api;
 import io.quarkus.security.Authenticated;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -13,9 +14,11 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import nl.sol.vampiredatabase.api.mapper.ApiModelMapper;
+import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.indexboon.service.IndexBoonService;
 import nl.sol.vampiredatabase.indexcategory.service.IndexCategoryService;
+import nl.sol.vampiredatabase.indexevent.service.IndexEventService;
 import nl.sol.vampiredatabase.indexinfo.service.IndexInfoService;
 import nl.sol.vampiredatabase.indexlanguage.service.IndexLanguageService;
 import nl.sol.vampiredatabase.indextag.model.EditableTagDefinitionReference;
@@ -25,6 +28,9 @@ import nl.sol.vampiredatabase.indextag.service.IndexTagService;
 import nl.sol.vampiredatabase.note.service.NoteService;
 import nl.sol.vampiredatabase.person.service.PersonReferenceService;
 import nl.sol.vampiredatabase.generated.model.ReferenceOption;
+import nl.sol.vampiredatabase.siteelements.service.SiteTranslationService;
+import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
@@ -37,32 +43,41 @@ public class ReferencesResource {
   private final IndexCategoryService indexCategoryService;
   private final IndexInfoService indexInfoService;
   private final IndexBoonService indexBoonService;
+  private final IndexEventService indexEventService;
   private final IndexLanguageService indexLanguageService;
   private final IndexTagService indexTagService;
   private final NoteService noteService;
   private final PersonReferenceService personReferenceService;
+  private final SiteTranslationService siteTranslationService;
   private final ApiModelMapper apiModelMapper;
+  private final DSLContext dsl;
   private final JsonWebToken jsonWebToken;
 
   public ReferencesResource(
-      AuthService authService,
-      IndexCategoryService indexCategoryService,
-      IndexInfoService indexInfoService,
-      IndexBoonService indexBoonService,
-      IndexLanguageService indexLanguageService,
-      IndexTagService indexTagService,
-      NoteService noteService,
-      PersonReferenceService personReferenceService,
-      ApiModelMapper apiModelMapper,
-      JsonWebToken jsonWebToken) {
+          DSLContext dsl,
+          AuthService authService,
+          IndexCategoryService indexCategoryService,
+          IndexInfoService indexInfoService,
+          IndexBoonService indexBoonService,
+          IndexEventService indexEventService,
+          IndexLanguageService indexLanguageService,
+          IndexTagService indexTagService,
+          NoteService noteService,
+          PersonReferenceService personReferenceService,
+          SiteTranslationService siteTranslationService,
+          ApiModelMapper apiModelMapper,
+          JsonWebToken jsonWebToken) {
+    this.dsl = dsl;
     this.authService = authService;
     this.indexCategoryService = indexCategoryService;
     this.indexInfoService = indexInfoService;
     this.indexBoonService = indexBoonService;
+    this.indexEventService = indexEventService;
     this.indexLanguageService = indexLanguageService;
     this.indexTagService = indexTagService;
     this.noteService = noteService;
     this.personReferenceService = personReferenceService;
+    this.siteTranslationService = siteTranslationService;
     this.apiModelMapper = apiModelMapper;
     this.jsonWebToken = jsonWebToken;
   }
@@ -191,5 +206,99 @@ public class ReferencesResource {
             .toList();
 
     return Response.ok(options).build();
+  }
+
+  @GET
+  @Path("/event-templates")
+  @Authenticated
+  @Tag(name = "References")
+  public Response getEventTemplates() {
+    authService.activeAuthenticatedUser(jsonWebToken);
+    List<ReferenceOption> options =
+        indexEventService.listReferences().stream()
+            .map(indexEvent -> apiModelMapper.toReferenceOption(indexEvent.id(), indexEvent.displayName()))
+            .toList();
+
+    return Response.ok(options).build();
+  }
+
+  @GET
+  @Path("/data-security")
+  @Authenticated
+  @Tag(name = "References")
+  public Response getDataSecurityOptions() {
+    AuthenticatedUser actor = authService.activeAuthenticatedUser(jsonWebToken);
+    boolean privileged = actor.permissions().contains("Admin") || actor.permissions().contains("Owner");
+    var indexDataSecurity = DSL.table(DSL.name("index_data_security"));
+    var userDataSecurity = DSL.table(DSL.name("user_data_security"));
+    var id = DSL.field(DSL.name("index_data_security", "id"), UUID.class);
+    var name = DSL.field(DSL.name("index_data_security", "name"), String.class);
+    var userId = DSL.field(DSL.name("user_data_security", "user_id"), UUID.class);
+    var securityId = DSL.field(DSL.name("user_data_security", "index_data_security_id"), UUID.class);
+
+    List<ReferenceOption> options =
+        (privileged
+                ? dsl.select(id, name).from(indexDataSecurity).orderBy(name.asc())
+                : dsl.select(id, name)
+                    .from(indexDataSecurity)
+                    .join(userDataSecurity)
+                    .on(securityId.eq(id))
+                    .and(userId.eq(actor.id()))
+                    .orderBy(name.asc()))
+            .fetch(record -> apiModelMapper.toReferenceOption(record.get(id), record.get(name)));
+    return Response.ok(options).build();
+  }
+
+  @GET
+  @Path("/permissions")
+  @Authenticated
+  @Tag(name = "References")
+  public Response getPermissionOptions() {
+    AuthenticatedUser actor = authService.activeAuthenticatedUser(jsonWebToken);
+    if (!actor.permissions().contains("Admin")) {
+      throw new ForbiddenException("Admin permission required");
+    }
+
+    var indexUserPermission = DSL.table(DSL.name("index_user_permission"));
+    var id = DSL.field(DSL.name("index_user_permission", "id"), UUID.class);
+    var name = DSL.field(DSL.name("index_user_permission", "name"), String.class);
+
+    List<ReferenceOption> options =
+        dsl.select(id, name)
+            .from(indexUserPermission)
+            .orderBy(name.asc())
+            .fetch(record -> apiModelMapper.toReferenceOption(record.get(id), record.get(name)));
+    return Response.ok(options).build();
+  }
+
+  @GET
+  @Path("/site-elements/translation")
+  @Tag(name = "References")
+  public Response getTranslation(
+          @jakarta.ws.rs.QueryParam("page") String page,
+          @jakarta.ws.rs.QueryParam("translationKey") String translationKey,
+          @jakarta.ws.rs.QueryParam("language") String language) {
+    var actor = authService.optionalActiveAuthenticatedUser(jsonWebToken).orElse(null);
+    return Response.ok(siteTranslationService.getTranslation(page, translationKey, getChosenLanguage(actor, language))).build();
+  }
+
+  @GET
+  @Path("/site-elements/translations/{page}")
+  @Tag(name = "References")
+  public Response getPageTranslation(
+          @PathParam("page") String page,
+          @jakarta.ws.rs.QueryParam("language") String language) {
+    var actor = authService.optionalActiveAuthenticatedUser(jsonWebToken).orElse(null);
+    return Response.ok(siteTranslationService.getTranslationsForPage(page, getChosenLanguage(actor, language))).build();
+  }
+
+  private String getChosenLanguage(AuthenticatedUser actor, String language) {
+    if (language != null && !language.isBlank()) {
+      return language;
+    }
+    if (actor != null && actor.languageId() != null && !actor.languageId().isBlank()) {
+      return actor.languageId();
+    }
+    return "EN";
   }
 }

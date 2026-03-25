@@ -4,7 +4,21 @@
 package nl.sol.vampiredatabase.jooq;
 
 
+import nl.sol.vampiredatabase.jooq.tables.Boon;
+import nl.sol.vampiredatabase.jooq.tables.ChangeSet;
+import nl.sol.vampiredatabase.jooq.tables.Event;
+import nl.sol.vampiredatabase.jooq.tables.EventParticipant;
+import nl.sol.vampiredatabase.jooq.tables.FlywaySeedHistory;
+import nl.sol.vampiredatabase.jooq.tables.HistoryGroup;
+import nl.sol.vampiredatabase.jooq.tables.Info;
+import nl.sol.vampiredatabase.jooq.tables.Metadata;
+import nl.sol.vampiredatabase.jooq.tables.Note;
+import nl.sol.vampiredatabase.jooq.tables.Person;
 import nl.sol.vampiredatabase.jooq.tables.RefreshTokens;
+import nl.sol.vampiredatabase.jooq.tables.RollbackGroup;
+import nl.sol.vampiredatabase.jooq.tables.RollbackGroupTarget;
+import nl.sol.vampiredatabase.jooq.tables.Tag;
+import nl.sol.vampiredatabase.jooq.tables.UserPersonSearchLayout;
 
 import org.jooq.Index;
 import org.jooq.OrderField;
@@ -22,6 +36,36 @@ public class Indexes {
     // INDEX definitions
     // -------------------------------------------------------------------------
 
+    public static final Index FLYWAY_SEED_HISTORY_S_IDX = Internal.createIndex(DSL.name("flyway_seed_history_s_idx"), FlywaySeedHistory.FLYWAY_SEED_HISTORY, new OrderField[] { FlywaySeedHistory.FLYWAY_SEED_HISTORY.SUCCESS }, false);
+    public static final Index IDX_BOON_ENTITY_ID = Internal.createIndex(DSL.name("idx_boon_entity_id"), Boon.BOON, new OrderField[] { Boon.BOON.ENTITY_ID }, false);
+    public static final Index IDX_CHANGE_SET_OWNER_LOOKUP = Internal.createIndex(DSL.name("idx_change_set_owner_lookup"), ChangeSet.CHANGE_SET, new OrderField[] { ChangeSet.CHANGE_SET.OWNER_TYPE, ChangeSet.CHANGE_SET.OWNER_ENTITY_ID }, false);
+    public static final Index IDX_CHANGE_SET_ROLLBACK_GROUP_ID = Internal.createIndex(DSL.name("idx_change_set_rollback_group_id"), ChangeSet.CHANGE_SET, new OrderField[] { ChangeSet.CHANGE_SET.ROLLBACK_GROUP_ID }, false);
+    public static final Index IDX_EVENT_ENTITY_ID = Internal.createIndex(DSL.name("idx_event_entity_id"), Event.EVENT, new OrderField[] { Event.EVENT.ENTITY_ID }, false);
+    public static final Index IDX_EVENT_PARTICIPANT_ENTITY_ID = Internal.createIndex(DSL.name("idx_event_participant_entity_id"), EventParticipant.EVENT_PARTICIPANT, new OrderField[] { EventParticipant.EVENT_PARTICIPANT.ENTITY_ID }, false);
+    public static final Index IDX_EVENT_PARTICIPANT_EVENT_ENTITY_ID = Internal.createIndex(DSL.name("idx_event_participant_event_entity_id"), EventParticipant.EVENT_PARTICIPANT, new OrderField[] { EventParticipant.EVENT_PARTICIPANT.EVENT_ENTITY_ID }, false);
+    public static final Index IDX_EVENT_PARTICIPANT_PARTICIPANT_ENTITY_ID = Internal.createIndex(DSL.name("idx_event_participant_participant_entity_id"), EventParticipant.EVENT_PARTICIPANT, new OrderField[] { EventParticipant.EVENT_PARTICIPANT.PARTICIPANT_ENTITY_ID }, false);
+    public static final Index IDX_HISTORY_GROUP_OCCURRED_AT = Internal.createIndex(DSL.name("idx_history_group_occurred_at"), HistoryGroup.HISTORY_GROUP, new OrderField[] { HistoryGroup.HISTORY_GROUP.OCCURRED_AT.desc() }, false);
+    public static final Index IDX_INFO_ENTITY_ID = Internal.createIndex(DSL.name("idx_info_entity_id"), Info.INFO, new OrderField[] { Info.INFO.ENTITY_ID }, false);
+    public static final Index IDX_INFO_PERSON_ENTITY_ID = Internal.createIndex(DSL.name("idx_info_person_entity_id"), Info.INFO, new OrderField[] { Info.INFO.PERSON_ENTITY_ID }, false);
+    public static final Index IDX_METADATA_CREATED_CHANGE_SET_ID = Internal.createIndex(DSL.name("idx_metadata_created_change_set_id"), Metadata.METADATA, new OrderField[] { Metadata.METADATA.CREATED_CHANGE_SET_ID }, false);
+    public static final Index IDX_METADATA_DELETED_CHANGE_SET_ID = Internal.createIndex(DSL.name("idx_metadata_deleted_change_set_id"), Metadata.METADATA, new OrderField[] { Metadata.METADATA.DELETED_CHANGE_SET_ID }, false);
+    public static final Index IDX_METADATA_ITEM_LOOKUP = Internal.createIndex(DSL.name("idx_metadata_item_lookup"), Metadata.METADATA, new OrderField[] { Metadata.METADATA.ITEM_TYPE, Metadata.METADATA.ITEM_ID, Metadata.METADATA.SEEN_UNTIL.desc() }, false);
+    public static final Index IDX_NOTE_ENTITY_ID = Internal.createIndex(DSL.name("idx_note_entity_id"), Note.NOTE, new OrderField[] { Note.NOTE.ENTITY_ID }, false);
+    public static final Index IDX_NOTE_TARGET = Internal.createIndex(DSL.name("idx_note_target"), Note.NOTE, new OrderField[] { Note.NOTE.ITEM_TYPE, Note.NOTE.ITEM_ID }, false);
+    public static final Index IDX_PERSON_ENTITY_ID = Internal.createIndex(DSL.name("idx_person_entity_id"), Person.PERSON, new OrderField[] { Person.PERSON.ENTITY_ID }, false);
     public static final Index IDX_REFRESH_TOKENS_EXPIRES_AT = Internal.createIndex(DSL.name("idx_refresh_tokens_expires_at"), RefreshTokens.REFRESH_TOKENS, new OrderField[] { RefreshTokens.REFRESH_TOKENS.EXPIRES_AT }, false);
     public static final Index IDX_REFRESH_TOKENS_USER_ID = Internal.createIndex(DSL.name("idx_refresh_tokens_user_id"), RefreshTokens.REFRESH_TOKENS, new OrderField[] { RefreshTokens.REFRESH_TOKENS.USER_ID }, false);
+    public static final Index IDX_ROLLBACK_GROUP_HISTORY_GROUP_ID = Internal.createIndex(DSL.name("idx_rollback_group_history_group_id"), RollbackGroup.ROLLBACK_GROUP, new OrderField[] { RollbackGroup.ROLLBACK_GROUP.HISTORY_GROUP_ID }, false);
+    public static final Index IDX_ROLLBACK_GROUP_TARGET_TARGET_LOOKUP = Internal.createIndex(DSL.name("idx_rollback_group_target_target_lookup"), RollbackGroupTarget.ROLLBACK_GROUP_TARGET, new OrderField[] { RollbackGroupTarget.ROLLBACK_GROUP_TARGET.TARGET_TYPE, RollbackGroupTarget.ROLLBACK_GROUP_TARGET.TARGET_ENTITY_ID }, false);
+    public static final Index IDX_TAG_ENTITY_ID = Internal.createIndex(DSL.name("idx_tag_entity_id"), Tag.TAG, new OrderField[] { Tag.TAG.ENTITY_ID }, false);
+    public static final Index IDX_TAG_PERSON_ENTITY_ID = Internal.createIndex(DSL.name("idx_tag_person_entity_id"), Tag.TAG, new OrderField[] { Tag.TAG.PERSON_ENTITY_ID }, false);
+    public static final Index IDX_TAG_RELATED_TAG_ENTITY_ID = Internal.createIndex(DSL.name("idx_tag_related_tag_entity_id"), Tag.TAG, new OrderField[] { Tag.TAG.RELATED_TAG_ENTITY_ID }, false);
+    public static final Index UQ_BOON_ENTITY_CURRENT = Internal.createIndex(DSL.name("uq_boon_entity_current"), Boon.BOON, new OrderField[] { Boon.BOON.ENTITY_ID }, true);
+    public static final Index UQ_EVENT_ENTITY_CURRENT = Internal.createIndex(DSL.name("uq_event_entity_current"), Event.EVENT, new OrderField[] { Event.EVENT.ENTITY_ID }, true);
+    public static final Index UQ_EVENT_PARTICIPANT_ENTITY_CURRENT = Internal.createIndex(DSL.name("uq_event_participant_entity_current"), EventParticipant.EVENT_PARTICIPANT, new OrderField[] { EventParticipant.EVENT_PARTICIPANT.ENTITY_ID }, true);
+    public static final Index UQ_INFO_ENTITY_CURRENT = Internal.createIndex(DSL.name("uq_info_entity_current"), Info.INFO, new OrderField[] { Info.INFO.ENTITY_ID }, true);
+    public static final Index UQ_NOTE_ENTITY_CURRENT = Internal.createIndex(DSL.name("uq_note_entity_current"), Note.NOTE, new OrderField[] { Note.NOTE.ENTITY_ID }, true);
+    public static final Index UQ_PERSON_ENTITY_CURRENT = Internal.createIndex(DSL.name("uq_person_entity_current"), Person.PERSON, new OrderField[] { Person.PERSON.ENTITY_ID }, true);
+    public static final Index UQ_TAG_ENTITY_CURRENT = Internal.createIndex(DSL.name("uq_tag_entity_current"), Tag.TAG, new OrderField[] { Tag.TAG.ENTITY_ID }, true);
+    public static final Index UQ_USER_PERSON_SEARCH_LAYOUT_DEFAULT = Internal.createIndex(DSL.name("uq_user_person_search_layout_default"), UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT, new OrderField[] { UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT.USER_ID }, true);
 }

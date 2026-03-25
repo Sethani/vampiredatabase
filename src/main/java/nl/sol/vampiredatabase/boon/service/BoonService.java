@@ -1,12 +1,16 @@
 package nl.sol.vampiredatabase.boon.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.boon.model.Boon;
 import nl.sol.vampiredatabase.boon.model.BoonWriteRequest;
@@ -20,8 +24,14 @@ import nl.sol.vampiredatabase.common.security.SecurityTagAccessService;
 import nl.sol.vampiredatabase.common.versioning.AbstractVersionedService;
 import nl.sol.vampiredatabase.indexboon.model.IndexBoon;
 import nl.sol.vampiredatabase.indexboon.service.IndexBoonService;
-import nl.sol.vampiredatabase.person.model.EnrichedPerson;
+import nl.sol.vampiredatabase.indexinfo.model.IndexInfo;
+import nl.sol.vampiredatabase.indexinfo.repository.IndexInfoRepository;
+import nl.sol.vampiredatabase.info.repository.InfoRepository;
 import nl.sol.vampiredatabase.person.service.EnrichedPersonService;
+import nl.sol.vampiredatabase.person.model.PersonView;
+import nl.sol.vampiredatabase.person.model.ReferencedPerson;
+import nl.sol.vampiredatabase.person.repository.PersonRepository;
+import nl.sol.vampiredatabase.person.service.PersonDisplayNameService;
 import nl.sol.vampiredatabase.person.service.PersonService;
 import org.jooq.DSLContext;
 
@@ -32,7 +42,11 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
   private final BoonRepository repository;
   private final IndexBoonService indexBoonService;
   private final PersonService personService;
+  private final PersonRepository personRepository;
   private final EnrichedPersonService enrichedPersonService;
+  private final InfoRepository infoRepository;
+  private final IndexInfoRepository indexInfoRepository;
+  private final PersonDisplayNameService personDisplayNameService;
   private final SecurityTagAccessService securityTagAccessService;
 
   public BoonService(
@@ -43,13 +57,21 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
       SecurityTagAccessService securityTagAccessService,
       IndexBoonService indexBoonService,
       PersonService personService,
-      EnrichedPersonService enrichedPersonService) {
+      PersonRepository personRepository,
+      EnrichedPersonService enrichedPersonService,
+      InfoRepository infoRepository,
+      IndexInfoRepository indexInfoRepository,
+      PersonDisplayNameService personDisplayNameService) {
     super(dsl, repository, changeSetRepository, metadataRepository, securityTagAccessService);
     this.dsl = dsl;
     this.repository = repository;
     this.indexBoonService = indexBoonService;
     this.personService = personService;
+    this.personRepository = personRepository;
     this.enrichedPersonService = enrichedPersonService;
+    this.infoRepository = infoRepository;
+    this.indexInfoRepository = indexInfoRepository;
+    this.personDisplayNameService = personDisplayNameService;
     this.securityTagAccessService = securityTagAccessService;
   }
 
@@ -59,12 +81,15 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
     Boon boon =
         repository.findCurrentByEntityIdAnyAccess(dsl, entityId)
             .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
-    securityTagAccessService.requireAccess(
-        actor,
-        boon.lastEdit().userId(),
-        boon.indexDataSecurityId(),
-        boon.privacyInd(),
-        grantedTags);
+    if (!canAccess(actor, boon, grantedTags)) {
+      throw new SecurityException("User cannot access entity");
+    }
+    return enrich(actor, boon);
+  }
+
+  public EnrichedBoon getByIdAt(AuthenticatedUser actor, UUID id, OffsetDateTime at) {
+    UUID entityId = resolveEntityId(id);
+    Boon boon = getVersionAt(actor, entityId, at);
     return enrich(actor, boon);
   }
 
@@ -76,8 +101,25 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
         .toList();
   }
 
+  public List<EnrichedBoon> listVisible(AuthenticatedUser actor) {
+    Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
+    return repository.findAllCurrentAnyAccess(dsl).stream()
+        .filter(boon -> canAccess(actor, boon, grantedTags))
+        .map(boon -> enrich(actor, boon))
+        .toList();
+  }
+
+  public List<EnrichedBoon> listVersionsBetweenEnriched(
+      AuthenticatedUser actor, UUID id, OffsetDateTime from, OffsetDateTime until) {
+    UUID entityId = resolveEntityId(id);
+    return listVersionsBetween(actor, entityId, from, until).stream()
+        .map(boon -> enrich(actor, boon))
+        .toList();
+  }
+
   @Override
   public Boon create(AuthenticatedUser actor, BoonWriteRequest request) {
+    requireEditPermission(actor);
     validateRequest(request);
     personService.getCurrent(actor, request.debtorId());
     personService.getCurrent(actor, request.creditorId());
@@ -90,6 +132,7 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
 
   @Override
   public Boon update(AuthenticatedUser actor, UUID id, BoonWriteRequest request) {
+    requireEditPermission(actor);
     validateRequest(request);
     personService.getCurrent(actor, request.debtorId());
     personService.getCurrent(actor, request.creditorId());
@@ -130,6 +173,7 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
 
   @Override
   public void delete(AuthenticatedUser actor, UUID entityId) {
+    requireEditPermission(actor);
     dsl.transaction(
         configuration -> {
           DSLContext tx = configuration.dsl();
@@ -211,21 +255,33 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
         resolvePerson(actor, boon.creditorId()));
   }
 
-  private Optional<EnrichedPerson> resolvePerson(AuthenticatedUser actor, UUID personEntityId) {
+  private Optional<PersonView> resolvePerson(AuthenticatedUser actor, UUID personEntityId) {
     try {
       return Optional.of(enrichedPersonService.getCurrent(actor, personEntityId));
     } catch (NoSuchElementException | SecurityException exception) {
-      return Optional.empty();
+      return personRepository
+          .findCurrentByEntityIdAnyAccess(dsl, personEntityId)
+          .map(
+              person ->
+                  new ReferencedPerson(
+                      person,
+                      personDisplayNameService.displayName(
+                          infoRepository.findCurrentByPersonIdAnyAccess(dsl, personEntityId),
+                          indexInfoRepository.findAll(dsl).stream()
+                              .collect(Collectors.toMap(IndexInfo::id, Function.identity())))));
     }
   }
 
   private boolean canAccess(AuthenticatedUser actor, Boon boon, Set<UUID> grantedTags) {
-    return securityTagAccessService.canAccess(
-        actor,
-        boon.lastEdit().userId(),
-        boon.indexDataSecurityId(),
-        boon.privacyInd(),
-        grantedTags);
+    return actor.personEntityId() != null
+            && (actor.personEntityId().equals(boon.debtorId())
+                || actor.personEntityId().equals(boon.creditorId()))
+        || securityTagAccessService.canAccess(
+            actor,
+            boon.lastEdit().userId(),
+            boon.indexDataSecurityId(),
+            boon.privacyInd(),
+            grantedTags);
   }
 
   private UUID resolveEntityId(UUID reference) {
@@ -247,6 +303,12 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
     if (!securityTagAccessService.canAccess(
         actor, actor.id(), request.indexDataSecurityId(), request.privacyInd(), grantedTags)) {
       throw new SecurityException(writeDeniedMessage());
+    }
+  }
+
+  private void requireEditPermission(AuthenticatedUser actor) {
+    if (!securityTagAccessService.hasAnyPermission(actor, "Keeper", "Admin")) {
+      throw new SecurityException("User cannot edit boons");
     }
   }
 

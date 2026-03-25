@@ -49,6 +49,22 @@ public class UserRepository {
         .fetchOptional(this::mapProfile);
   }
 
+  public java.util.List<UserProfile> findAll() {
+    return dsl.select(
+            USERS.ID,
+            USERS.USERNAME,
+            USERS.DISPLAY_NAME,
+            USERS.EMAIL,
+            USERS.LANGUAGE_ID,
+            USERS_PERSON_ENTITY_ID,
+            USERS.ESCAPE_WEBSITE,
+            USERS_STYLESHEET,
+            USERS.ACTIVE)
+        .from(USERS)
+        .orderBy(USERS.USERNAME.asc())
+        .fetch(this::mapProfile);
+  }
+
   public UserProfile insert(UserUpsertCommand command) {
     UUID id = UUID.randomUUID();
     dsl.insertInto(USERS)
@@ -156,6 +172,13 @@ public class UserRepository {
         .onConflict(INDEX_USER_PERMISSION.NAME)
         .doNothing()
         .execute();
+  }
+
+  public java.util.List<String> findAllPermissionNames() {
+    return dsl.select(INDEX_USER_PERMISSION.NAME)
+        .from(INDEX_USER_PERMISSION)
+        .orderBy(INDEX_USER_PERMISSION.NAME.asc())
+        .fetch(INDEX_USER_PERMISSION.NAME);
   }
 
   public void replacePermissions(UUID userId, Set<String> permissionNames) {

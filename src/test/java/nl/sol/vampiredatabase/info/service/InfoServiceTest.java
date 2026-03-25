@@ -42,18 +42,14 @@ class InfoServiceTest {
     dsl.deleteFrom(table(name("metadata"))).execute();
     dsl.deleteFrom(table(name("event_participant"))).execute();
     dsl.deleteFrom(table(name("tag"))).execute();
+    dsl.deleteFrom(table(name("info"))).execute();
     dsl.deleteFrom(table(name("event"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
-    dsl.deleteFrom(table(name("info"))).execute();
     dsl.deleteFrom(table(name("person"))).execute();
-    dsl.deleteFrom(table(name("index_info"))).execute();
-    dsl.deleteFrom(table(name("index_data_security"))).execute();
-    dsl.deleteFrom(table(name("index_language"))).execute();
-    dsl.insertInto(table(name("index_language")))
-        .columns(field(name("id")), field(name("name")))
-        .values("EN", "English")
-        .execute();
+    dsl.deleteFrom(table(name("index_info"))).where(field(name("name")).like("appearance_%")).execute();
+    dsl.deleteFrom(table(name("index_data_security"))).where(field(name("name")).like("Private_%")).execute();
+    ensureLanguage("EN", "English");
   }
 
   @Test
@@ -179,6 +175,16 @@ class InfoServiceTest {
         .values(id, infoName + "_" + id, securityTagId)
         .execute();
     return id;
+  }
+
+  private void ensureLanguage(String id, String name) {
+    dsl.insertInto(table(name("index_language")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, name)
+        .onConflict(field(name("id")))
+        .doUpdate()
+        .set(field(name("name")), name)
+        .execute();
   }
 
   private boolean isCurrentInfoVersion(UUID versionId) {

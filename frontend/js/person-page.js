@@ -1,7 +1,8 @@
-import { initializeShell } from "/js/app-shell.js";
+import { initializeShell, setDocumentTitle } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
-import { formatDisplayLabel } from "/js/labels.js";
-import { personApi, referenceApi } from "/js/resources.js";
+import { derivePersonDisplayLabel, formatDisplayLabel } from "/js/labels.js";
+import { boonApi, eventApi, personApi, referenceApi } from "/js/resources.js";
+import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 
 await guardPage();
 const user = await initializeShell();
@@ -9,6 +10,7 @@ if (!user) {
     window.location.replace("/login.html");
 }
 
+const t = await loadTranslationsMap("person", true);
 const routeParams = new URLSearchParams(window.location.search);
 const personId = routeParams.get("id");
 
@@ -17,6 +19,8 @@ const subtitle = document.getElementById("person-subtitle");
 const status = document.getElementById("person-status");
 const infoList = document.getElementById("person-info-list");
 const tagList = document.getElementById("person-tag-list");
+const boonList = document.getElementById("person-boon-list");
+const eventList = document.getElementById("person-event-list");
 const actionBar = document.getElementById("person-action-bar");
 
 const infoTypes = await referenceApi.infoTypes().catch(() => []);
@@ -26,35 +30,48 @@ const infoLabelById = new Map(infoTypes.map((item) => [item.id, formatDisplayLab
 renderActionButtons();
 
 if (!personId) {
-    setStatus("No person selected.", true);
-    subtitle.textContent = "A person id is required.";
+    setStatus(translateLabel(t, "no-person-selected", "No person selected."), true);
+    subtitle.textContent = translateLabel(t, "person-id-required", "A person id is required.");
+    renderEmptyState();
 } else {
     await loadPerson(personId);
 }
 
 async function loadPerson(id) {
-    setStatus("Loading person details...", false);
-    subtitle.textContent = user.personEntityId === id ? "Your person record." : "Current visible information and relationships.";
+    setStatus(translateLabel(t, "loading-person-details-status", "Loading person details..."), false);
+    subtitle.textContent = user.personEntityId === id
+        ? translateLabel(t, "your-person-record", "Your person record.")
+        : translateLabel(t, "current-visible-information-relationships", "Current visible information and relationships.");
 
     try {
-        const person = await personApi.get(id, { query: { recursionDepth: 1 } });
+        const [person, boons, events] = await Promise.all([
+            personApi.get(id, { query: { recursionDepth: 1 } }),
+            boonApi.listByPerson(id).catch(() => []),
+            eventApi.listByHost(id).catch(() => [])
+        ]);
         renderPerson(person);
+        renderBoons(boons || [], id);
+        renderEvents(events || [], id);
         setStatus("", false);
     } catch (error) {
-        infoList.replaceChildren(createHintParagraph("Person details could not be loaded."));
-        tagList.replaceChildren(createHintParagraph("Person details could not be loaded."));
-        subtitle.textContent = "Person details unavailable.";
-        setStatus(error.message || "Person details could not be loaded.", true);
+        renderEmptyState();
+        subtitle.textContent = translateLabel(t, "person-details-unavailable", "Person details unavailable.");
+        setStatus(
+            error.message || translateLabel(t, "person-details-could-not-be-loaded", "Person details could not be loaded."),
+            true
+        );
     }
 }
 
 function renderPerson(person) {
-    const pageTitle = person.displayName || (user.personEntityId === person.id ? "My Person" : "Person");
+    const pageTitle = person.displayName || (user.personEntityId === person.id
+        ? translateLabel(t, "my-person", "My Person")
+        : translateLabel(t, "person", "Person"));
     title.textContent = pageTitle;
-    document.title = pageTitle;
+    setDocumentTitle(pageTitle);
     subtitle.textContent = user.personEntityId === person.id
-        ? "Your person record."
-        : "Current visible information and relationships.";
+        ? translateLabel(t, "your-person-record", "Your person record.")
+        : translateLabel(t, "current-visible-information-relationships", "Current visible information and relationships.");
 
     renderInfos(person.infos || []);
     renderTags(person.tags || []);
@@ -64,7 +81,7 @@ function renderInfos(infos) {
     infoList.replaceChildren();
 
     if (!Array.isArray(infos) || infos.length === 0) {
-        infoList.appendChild(createHintParagraph("No information is currently visible on this person."));
+        infoList.appendChild(createHintParagraph(translateLabel(t, "no-information-visible", "No information is currently visible on this person.")));
         return;
     }
 
@@ -80,7 +97,7 @@ function renderInfos(infos) {
 
         const label = document.createElement("div");
         label.className = "detail-label";
-        label.textContent = infoLabelById.get(info.indexId) || "Info";
+        label.textContent = infoLabelById.get(info.indexId) || translateLabel(t, "info", "Info");
         row.appendChild(label);
 
         const value = document.createElement("div");
@@ -96,7 +113,7 @@ function renderTags(tags) {
     tagList.replaceChildren();
 
     if (!Array.isArray(tags) || tags.length === 0) {
-        tagList.appendChild(createHintParagraph("No tags are currently visible on this person."));
+        tagList.appendChild(createHintParagraph(translateLabel(t, "no-tags-visible", "No tags are currently visible on this person.")));
         return;
     }
 
@@ -104,6 +121,28 @@ function renderTags(tags) {
     list.className = "tag-tree";
     tags.forEach((tag) => list.appendChild(renderTagNode(tag)));
     tagList.appendChild(list);
+}
+
+function renderBoons(boons, currentPersonId) {
+    boonList.replaceChildren();
+
+    if (!Array.isArray(boons) || boons.length === 0) {
+        boonList.appendChild(createHintParagraph(translateLabel(t, "no-boons-visible", "No boons are currently visible for this person.")));
+        return;
+    }
+
+    boons.forEach((item) => boonList.appendChild(renderBoonCard(item, currentPersonId)));
+}
+
+function renderEvents(events, currentPersonId) {
+    eventList.replaceChildren();
+
+    if (!Array.isArray(events) || events.length === 0) {
+        eventList.appendChild(createHintParagraph(translateLabel(t, "no-events-visible", "No events are currently visible for this person.")));
+        return;
+    }
+
+    events.forEach((item) => eventList.appendChild(renderEventCard(item, currentPersonId)));
 }
 
 function renderTagNode(tag) {
@@ -122,7 +161,7 @@ function renderTagNode(tag) {
         line.appendChild(createTagLink(target.id, target.name));
     } else if (target?.type === "person" && target.id) {
         line.appendChild(document.createTextNode(": "));
-        line.appendChild(createPersonLink(target.id, target.person?.displayName || "Person"));
+        line.appendChild(createPersonLink(target.id, derivePersonDisplayLabel(target.person || target, translateLabel(t, "person", "Person"))));
     } else if (hasChildren) {
         line.appendChild(document.createTextNode(` ${localizedOwnershipWord()}:`));
     }
@@ -139,33 +178,153 @@ function renderTagNode(tag) {
     return item;
 }
 
+function renderBoonCard(item, currentPersonId) {
+    const article = document.createElement("article");
+    article.className = "relation-card";
+
+    const heading = document.createElement("div");
+    heading.className = "relation-card-head";
+
+    const titleText = document.createElement("h3");
+    titleText.appendChild(createActionLink(
+        formatDisplayLabel(item.indexBoon?.name || translateLabel(t, "boon", "Boon")),
+        `/boon.html?id=${encodeURIComponent(item.boon.entityId)}`
+    ));
+    heading.appendChild(titleText);
+
+    if (canEditBoonsAndEvents()) {
+        heading.appendChild(createActionLink(
+            translateLabel(t, "edit-boon", "Edit boon"),
+            `/boon-editor.html?id=${encodeURIComponent(item.boon.entityId)}&personId=${encodeURIComponent(currentPersonId)}`
+        ));
+    }
+
+    article.appendChild(heading);
+
+    article.appendChild(createMetaLine(
+        `${personLabel(item.debtor)} ${String.fromCharCode(8594)} ${personLabel(item.creditor)}`
+    ));
+    article.appendChild(createMetaLine(
+        `${translateLabel(t, "granted-at", "Granted at")}: ${formatBoonDate(item.boon.grantedAt)}`
+    ));
+
+    if (item.boon.fulfilledAt) {
+        article.appendChild(createMetaLine(
+            `${translateLabel(t, "fulfilled-at", "Fulfilled at")}: ${formatBoonDate(item.boon.fulfilledAt)}`
+        ));
+    }
+
+    return article;
+}
+
+function renderEventCard(item, currentPersonId) {
+    const article = document.createElement("article");
+    article.className = "relation-card";
+
+    const heading = document.createElement("div");
+    heading.className = "relation-card-head";
+
+    const titleText = document.createElement("h3");
+    titleText.appendChild(createActionLink(
+        item.event?.name || translateLabel(t, "event", "Event"),
+        `/event.html?id=${encodeURIComponent(item.event.entityId)}`
+    ));
+    heading.appendChild(titleText);
+
+    if (canEditBoonsAndEvents()) {
+        heading.appendChild(createActionLink(
+            translateLabel(t, "edit-event", "Edit event"),
+            `/event-editor.html?id=${encodeURIComponent(item.event.entityId)}&personId=${encodeURIComponent(currentPersonId)}`
+        ));
+    }
+
+    article.appendChild(heading);
+    article.appendChild(createMetaLine(
+        `${translateLabel(t, "event-date", "Event date")}: ${formatDate(item.event?.eventDate)}`
+    ));
+
+    if (item.domain?.displayName) {
+        article.appendChild(createMetaLine(
+            `${translateLabel(t, "event-domain", "Domain")}: ${formatDisplayLabel(item.domain.displayName)}`
+        ));
+    }
+    if (item.event?.address) {
+        article.appendChild(createMetaLine(
+            `${translateLabel(t, "event-address", "Address")}: ${item.event.address}`
+        ));
+    }
+    if (item.participants?.length) {
+        const participantNames = item.participants
+            .map((participant) => derivePersonDisplayLabel(participant?.person || participant, ""))
+            .filter(Boolean);
+        article.appendChild(createMetaLine(
+            participantNames.length
+                ? `${translateLabel(t, "participants", "Participants")}: ${participantNames.join(", ")}`
+                : `${translateLabel(t, "participants", "Participants")}: ${item.participants.length}`
+        ));
+    }
+    if (item.event?.description) {
+        const description = document.createElement("p");
+        description.className = "hint";
+        description.textContent = item.event.description;
+        article.appendChild(description);
+    }
+
+    return article;
+}
+
 function renderActionButtons() {
     actionBar.replaceChildren();
 
-    if (user.permissions?.includes("Admin")) {
-        actionBar.appendChild(createDisabledAction("Versioned Person"));
-    }
-
     if (user.permissions?.includes("Write") || user.permissions?.includes("Admin")) {
         if (personId) {
-            actionBar.appendChild(createActionLink("Edit Person", `/person-editor.html?id=${encodeURIComponent(personId)}`));
+            actionBar.appendChild(createActionLink(
+                translateLabel(t, "edit-person", "Edit person"),
+                `/person-editor.html?id=${encodeURIComponent(personId)}`
+            ));
         }
-        actionBar.appendChild(createActionLink("Create Person", "/person-editor.html"));
+        actionBar.appendChild(createActionLink(
+            translateLabel(t, "create-person", "Create person"),
+            "/person-editor.html"
+        ));
+    }
+
+    if (canEditBoonsAndEvents() && personId) {
+        actionBar.appendChild(createActionLink(
+            translateLabel(t, "create-boon", "Create boon"),
+            `/boon-editor.html?personId=${encodeURIComponent(personId)}`
+        ));
+        actionBar.appendChild(createActionLink(
+            translateLabel(t, "create-event", "Create event"),
+            `/event-editor.html?personId=${encodeURIComponent(personId)}`
+        ));
+    }
+
+    if (user.permissions?.includes("Admin") && personId) {
+        actionBar.appendChild(createActionLink(
+            translateLabel(t, "person-history", "Person history"),
+            `/admin-person-history.html?id=${encodeURIComponent(personId)}`
+        ));
     }
 
     if (actionBar.children.length === 0) {
-        actionBar.appendChild(createHintParagraph("No actions are available on this account."));
+        actionBar.appendChild(createHintParagraph(translateLabel(t, "no-actions-available", "No actions are available on this account.")));
     }
 }
 
-function createDisabledAction(label) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "disabled-action";
-    button.disabled = true;
-    button.textContent = label;
-    button.title = "Not implemented yet";
-    return button;
+function renderEmptyState() {
+    infoList.replaceChildren(createHintParagraph(translateLabel(t, "person-details-could-not-be-loaded", "Person details could not be loaded.")));
+    tagList.replaceChildren(createHintParagraph(translateLabel(t, "person-details-could-not-be-loaded", "Person details could not be loaded.")));
+    boonList.replaceChildren(createHintParagraph(translateLabel(t, "no-boons-visible", "No boons are currently visible for this person.")));
+    eventList.replaceChildren(createHintParagraph(translateLabel(t, "no-events-visible", "No events are currently visible for this person.")));
+}
+
+function canEditBoonsAndEvents() {
+    return user.permissions?.includes("Keeper") || user.permissions?.includes("Admin");
+}
+
+function personLabel(person) {
+    return derivePersonDisplayLabel(person, translateLabel(t, "person", "Person"));
 }
 
 function createActionLink(label, href) {
@@ -196,9 +355,41 @@ function createHintParagraph(message) {
     return paragraph;
 }
 
+function createMetaLine(message) {
+    const paragraph = document.createElement("p");
+    paragraph.className = "relation-meta";
+    paragraph.textContent = message;
+    return paragraph;
+}
+
+function formatDate(value) {
+    if (!value) {
+        return translateLabel(t, "unknown", "Unknown");
+    }
+    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(`${value}T00:00:00`));
+}
+
+function formatDateTime(value) {
+    if (!value) {
+        return translateLabel(t, "unknown", "Unknown");
+    }
+    return new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short"
+    }).format(new Date(value));
+}
+
+function formatBoonDate(value) {
+    if (!value) {
+        return translateLabel(t, "unknown", "Unknown");
+    }
+    const dateValue = String(value).slice(0, 10);
+    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(`${dateValue}T12:00:00`));
+}
+
 function localizedOwnershipWord() {
     const languageId = String(user?.languageId || "EN").toUpperCase();
-    return languageId === "NL" ? "van" : "of";
+    return languageId === "NL" ? "van" : translateLabel(t, "of", "of");
 }
 
 function setStatus(message, isError) {

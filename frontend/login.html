@@ -4,31 +4,91 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
     <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/layout-responsive.css">
     <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
 </head>
-<body class="auth-page" data-page="login">
+<body class="auth-page" data-page="login" data-translation-title-key="login">
+
 <main class="auth-layout">
     <section class="auth-panel" aria-labelledby="login-title">
-        <form id="login-form" class="auth-form" novalidate>
+        <div class="language-switcher">
+            <button data-lang="EN">🇬🇧</button>
+            <button data-lang="NL">🇳🇱</button>
+            <button data-lang="DE">🇩🇪</button>
+        </div>
+        <div class="auth-card-tabs" role="tablist" aria-label="Authentication mode">
+            <button
+                id="show-login"
+                type="button"
+                class="quiet-button auth-tab active"
+                data-auth-mode-trigger="login"
+                data-translation-key="sign-in"
+                aria-pressed="true"
+            >Sign in</button>
+            <button
+                id="show-register"
+                type="button"
+                class="quiet-button auth-tab"
+                data-auth-mode-trigger="register"
+                data-translation-key="sign-up"
+                aria-pressed="false"
+            >Sign up</button>
+        </div>
+
+        <form id="login-form" class="auth-form" novalidate data-auth-mode="login">
             <div class="auth-mark" aria-hidden="true"></div>
-            <h1 id="login-title" class="auth-title">Login</h1>
+            <h1 id="login-title" class="auth-title" data-translation-key="login">Login</h1>
 
             <label class="auth-field">
-                <span>Username</span>
+                <span data-translation-key="username">Username</span>
                 <input type="text" name="username" autocomplete="username" required autofocus>
             </label>
 
             <label class="auth-field">
-                <span>Password</span>
+                <span data-translation-key="password">Password</span>
                 <input type="password" name="password" autocomplete="current-password" required>
             </label>
 
-            <button id="login-submit" type="submit" class="auth-submit">Sign in</button>
+            <button id="login-submit" type="submit" class="auth-submit" data-translation-key="sign-in">Sign in</button>
             <p id="login-status" class="auth-status" role="status" aria-live="polite"></p>
         </form>
+
+        <form id="register-form" class="auth-form hidden" novalidate data-auth-mode="register">
+            <div class="auth-mark" aria-hidden="true"></div>
+            <h1 class="auth-title" data-translation-key="sign-up">Sign up</h1>
+
+            <label class="auth-field">
+                <span data-translation-key="username">Username</span>
+                <input type="text" name="username" autocomplete="username" required>
+            </label>
+
+            <label class="auth-field">
+                <span data-translation-key="password">Password</span>
+                <input type="password" name="password" autocomplete="new-password" required>
+            </label>
+
+            <label class="auth-field">
+                <span data-translation-key="display-name">Display name</span>
+                <input type="text" name="displayName" autocomplete="name">
+            </label>
+
+            <label class="auth-field">
+                <span data-translation-key="email">Email</span>
+                <input type="email" name="email" autocomplete="email">
+            </label>
+
+            <button id="register-submit" type="submit" class="auth-submit" data-translation-key="sign-up">Sign up</button>
+            <p id="register-status" class="auth-status" role="status" aria-live="polite"></p>
+        </form>
     </section>
+
 </main>
 
 <script type="module" src="/js/login-page.js"></script>

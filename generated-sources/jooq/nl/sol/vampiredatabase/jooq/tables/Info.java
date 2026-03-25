@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import nl.sol.vampiredatabase.jooq.Indexes;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
@@ -19,6 +20,7 @@ import nl.sol.vampiredatabase.jooq.tables.records.InfoRecord;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
+import org.jooq.Index;
 import org.jooq.InverseForeignKey;
 import org.jooq.Name;
 import org.jooq.Path;
@@ -65,6 +67,11 @@ public class Info extends TableImpl<InfoRecord> {
     public final TableField<InfoRecord, UUID> ID = createField(DSL.name("id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
+     * The column <code>public.info.entity_id</code>.
+     */
+    public final TableField<InfoRecord, UUID> ENTITY_ID = createField(DSL.name("entity_id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
+
+    /**
      * The column <code>public.info.index_id</code>.
      */
     public final TableField<InfoRecord, UUID> INDEX_ID = createField(DSL.name("index_id"), SQLDataType.UUID.nullable(false), this, "");
@@ -77,7 +84,7 @@ public class Info extends TableImpl<InfoRecord> {
     /**
      * The column <code>public.info.person_id</code>.
      */
-    public final TableField<InfoRecord, UUID> PERSON_ID = createField(DSL.name("person_id"), SQLDataType.UUID.nullable(false), this, "");
+    public final TableField<InfoRecord, UUID> PERSON_ID = createField(DSL.name("person_id"), SQLDataType.UUID, this, "");
 
     /**
      * The column <code>public.info.index_data_security_id</code>.
@@ -93,6 +100,11 @@ public class Info extends TableImpl<InfoRecord> {
      * The column <code>public.info.current_ind</code>.
      */
     public final TableField<InfoRecord, Boolean> CURRENT_IND = createField(DSL.name("current_ind"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
+
+    /**
+     * The column <code>public.info.person_entity_id</code>.
+     */
+    public final TableField<InfoRecord, UUID> PERSON_ENTITY_ID = createField(DSL.name("person_entity_id"), SQLDataType.UUID.nullable(false), this, "");
 
     private Info(Name alias, Table<InfoRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -159,6 +171,11 @@ public class Info extends TableImpl<InfoRecord> {
     @Override
     public Schema getSchema() {
         return aliased() ? null : Public.PUBLIC;
+    }
+
+    @Override
+    public List<Index> getIndexes() {
+        return Arrays.asList(Indexes.IDX_INFO_ENTITY_ID, Indexes.IDX_INFO_PERSON_ENTITY_ID, Indexes.UQ_INFO_ENTITY_CURRENT);
     }
 
     @Override

@@ -40,4 +40,8 @@ public record EnrichedPerson(
   public boolean privacyInd() {
     return person.privacyInd();
   }
+
+  public String displayName() {
+    return PersonView.super.displayName();
+  }
 }

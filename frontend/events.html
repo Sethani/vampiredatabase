@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Events</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="events" data-authenticated-only="true" data-active-only="true" data-translation-title-key="events">
+<header class="hero app-hero">
+    <div>
+        <p class="eyebrow" data-translation-key="events">Events</p>
+        <h1 data-translation-key="events">Events</h1>
+        <p id="events-subtitle" class="lede" data-translation-key="visible-events-subtitle">Visible events across the site.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content">
+    <section class="card stack">
+        <div class="search-results-head">
+            <div>
+                <h2 data-translation-key="events">Events</h2>
+                <p id="events-status" class="status" role="status" aria-live="polite"></p>
+            </div>
+            <div id="events-actions" class="toolbar"></div>
+        </div>
+        <div id="events-list" class="stack"></div>
+    </section>
+</main>
+
+<script type="module" src="/js/events-page.js"></script>
+</body>
+</html>

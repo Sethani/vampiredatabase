@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Users</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="admin-users" data-authenticated-only="true" data-active-only="true" data-required-permission="Admin" data-translation-title-key="admin-users">
+<header class="hero app-hero">
+    <div>
+        <p class="eyebrow" data-translation-key="admin">Admin</p>
+        <h1 data-translation-key="admin-users">User Access</h1>
+        <p class="lede" data-translation-key="admin-users-subtitle">Link accounts to people and assign permissions or data-security grants.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content admin-content">
+    <section class="card stack admin-sidebar">
+        <div>
+            <h2 data-translation-key="users">Users</h2>
+            <p class="hint" data-translation-key="admin-users-list-hint">Choose a user account to edit its access settings.</p>
+        </div>
+        <div id="admin-user-list" class="admin-index-nav"></div>
+    </section>
+
+    <section class="card stack admin-main">
+        <div>
+            <h2 id="admin-users-title" data-translation-key="admin-user-editor">Access editor</h2>
+            <p id="admin-users-subtitle" class="hint" data-translation-key="admin-user-editor-hint">Permissions, data security, active state, and linked person are all managed here.</p>
+        </div>
+
+        <form id="admin-user-form" class="stack">
+            <label>
+                <span data-translation-key="linked-person-search">Linked person search</span>
+                <input id="admin-user-person-search" type="search" placeholder="Search people">
+            </label>
+            <label>
+                <span data-translation-key="linked-person">Linked person</span>
+                <select id="admin-user-person"></select>
+            </label>
+            <label class="editor-checkbox">
+                <input id="admin-user-active" type="checkbox">
+                <span data-translation-key="active-user">User is active</span>
+            </label>
+
+            <section class="stack">
+                <h3 data-translation-key="permissions">Permissions</h3>
+                <div id="admin-user-permissions" class="checklist-grid"></div>
+            </section>
+
+            <section class="stack">
+                <h3 data-translation-key="data-security">Data security</h3>
+                <div id="admin-user-security" class="checklist-grid"></div>
+            </section>
+
+            <div class="toolbar">
+                <button type="submit" data-translation-key="save-user-access">Save access</button>
+            </div>
+            <p id="admin-user-status" class="status" role="status" aria-live="polite"></p>
+        </form>
+    </section>
+</main>
+
+<script type="module" src="/js/admin-users-page.js"></script>
+</body>
+</html>

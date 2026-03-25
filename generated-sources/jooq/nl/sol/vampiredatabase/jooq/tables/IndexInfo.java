@@ -12,7 +12,11 @@ import java.util.UUID;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
+import nl.sol.vampiredatabase.jooq.tables.IndexLanguage.IndexLanguagePath;
 import nl.sol.vampiredatabase.jooq.tables.Info.InfoPath;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsInfo.TranslationsInfoPath;
+import nl.sol.vampiredatabase.jooq.tables.UserPersonSearchLayout.UserPersonSearchLayoutPath;
+import nl.sol.vampiredatabase.jooq.tables.UserPersonSearchLayoutInfo.UserPersonSearchLayoutInfoPath;
 import nl.sol.vampiredatabase.jooq.tables.records.IndexInfoRecord;
 
 import org.jooq.Condition;
@@ -78,6 +82,11 @@ public class IndexInfo extends TableImpl<IndexInfoRecord> {
      * The column <code>public.index_info.view_order</code>.
      */
     public final TableField<IndexInfoRecord, Integer> VIEW_ORDER = createField(DSL.name("view_order"), SQLDataType.INTEGER.nullable(false).identity(true), this, "");
+
+    /**
+     * The column <code>public.index_info.base_info</code>.
+     */
+    public final TableField<IndexInfoRecord, Boolean> BASE_INFO = createField(DSL.name("base_info"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("false"), SQLDataType.BOOLEAN)), this, "");
 
     private IndexInfo(Name alias, Table<IndexInfoRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -189,6 +198,53 @@ public class IndexInfo extends TableImpl<IndexInfoRecord> {
             _info = new InfoPath(this, null, Keys.INFO__FK_INFO_INDEX.getInverseKey());
 
         return _info;
+    }
+
+    private transient TranslationsInfoPath _translationsInfo;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.translations_info</code> table
+     */
+    public TranslationsInfoPath translationsInfo() {
+        if (_translationsInfo == null)
+            _translationsInfo = new TranslationsInfoPath(this, null, Keys.TRANSLATIONS_INFO__TRANSLATIONS_INFO_INDEX_ID_FKEY.getInverseKey());
+
+        return _translationsInfo;
+    }
+
+    private transient UserPersonSearchLayoutInfoPath _userPersonSearchLayoutInfo;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.user_person_search_layout_info</code> table
+     */
+    public UserPersonSearchLayoutInfoPath userPersonSearchLayoutInfo() {
+        if (_userPersonSearchLayoutInfo == null)
+            _userPersonSearchLayoutInfo = new UserPersonSearchLayoutInfoPath(this, null, Keys.USER_PERSON_SEARCH_LAYOUT_INFO__USER_PERSON_SEARCH_LAYOUT_INFO_INDEX_INFO_ID_FKEY.getInverseKey());
+
+        return _userPersonSearchLayoutInfo;
+    }
+
+    private transient UserPersonSearchLayoutPath _userPersonSearchLayout;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.user_person_search_layout</code> table
+     */
+    public UserPersonSearchLayoutPath userPersonSearchLayout() {
+        if (_userPersonSearchLayout == null)
+            _userPersonSearchLayout = new UserPersonSearchLayoutPath(this, null, Keys.USER_PERSON_SEARCH_LAYOUT__USER_PERSON_SEARCH_LAYOUT_SORT_INFO_INDEX_ID_FKEY.getInverseKey());
+
+        return _userPersonSearchLayout;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.index_language</code> table
+     */
+    public IndexLanguagePath indexLanguage() {
+        return translationsInfo().indexLanguage();
     }
 
     @Override

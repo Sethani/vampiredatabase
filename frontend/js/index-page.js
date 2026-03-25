@@ -1,8 +1,9 @@
-import { initializeShell } from "/js/app-shell.js";
+import { initializeShell, setDocumentTitle } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
 import { formatDisplayLabel } from "/js/labels.js";
-import { personSearchApi, personSearchLayoutApi, referenceApi } from "/js/resources.js";
+import { noteApi, personSearchApi, personSearchLayoutApi, referenceApi } from "/js/resources.js";
 import { renderTable } from "/js/ui/table.js";
+import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 
 const STORAGE_KEY = "vd.personSearch.state.v2";
 const CUSTOM_LAYOUT_ID = "__custom__";
@@ -10,11 +11,15 @@ const PANEL_FIELDS = "fields";
 const PANEL_FILTERS = "filters";
 const PANEL_SORTING = "sorting";
 
+const PAGE = document.body.dataset.page || "home";
+
 await guardPage();
 const user = await initializeShell();
 if (!user) {
     window.location.replace("/login.html");
 }
+
+const t = await loadTranslationsMap(PAGE, true);
 
 const routeParams = new URLSearchParams(window.location.search);
 const lockedPersonId = routeParams.get("personId");
@@ -24,9 +29,14 @@ const lockedTagIndexId = routeParams.get("tagIndexId");
 const searchForm = document.getElementById("search-form");
 const searchText = document.getElementById("search-text");
 const layoutSelect = document.getElementById("layout-select");
+const layoutSaveButton = document.getElementById("layout-save");
+const layoutUpdateButton = document.getElementById("layout-update");
+const layoutDeleteButton = document.getElementById("layout-delete");
+const layoutStatus = document.getElementById("layout-status");
 const resetButton = document.getElementById("search-reset");
 const searchStatus = document.getElementById("search-status");
 const resultCount = document.getElementById("result-count");
+const resultActions = document.getElementById("result-actions");
 const searchScope = document.getElementById("search-scope");
 const searchPageTitle = document.getElementById("search-page-title");
 const resultsRoot = document.getElementById("search-results");
@@ -65,6 +75,8 @@ const filterCategorySelect = document.getElementById("filter-category-select");
 const filterTagSelect = document.getElementById("filter-tag-select");
 const filterInfoSelect = document.getElementById("filter-info-select");
 const filterInfoValue = document.getElementById("filter-info-value");
+const filterTagNegated = document.getElementById("filter-tag-negated");
+const filterInfoNegated = document.getElementById("filter-info-negated");
 const addTagFilterButton = document.getElementById("add-tag-filter-button");
 const addInfoFilterButton = document.getElementById("add-info-filter-button");
 
@@ -72,11 +84,9 @@ const sortList = document.getElementById("sort-list");
 const sortFieldSelect = document.getElementById("sort-field-select");
 const addSortFieldButton = document.getElementById("add-sort-field-button");
 
-const [infoTypes, categories, rawLayouts, rawDefaultLayout] = await Promise.all([
+const [infoTypes, categories] = await Promise.all([
     referenceApi.infoTypes().catch(() => []),
-    referenceApi.categories().catch(() => []),
-    personSearchLayoutApi.list().catch(() => []),
-    personSearchLayoutApi.default().catch(() => null)
+    referenceApi.categories().catch(() => [])
 ]);
 
 const categoryTagsById = new Map(
@@ -103,18 +113,20 @@ const filterCategories = categories.filter((category) => {
     const visibleTags = categoryTagsById.get(category.id) || [];
     return visibleTags.length > 0 || category.id === effectiveLockedCategoryId;
 });
-const layouts = rawLayouts.map(sanitizeLayout).filter(Boolean);
-const defaultLayout = rawDefaultLayout ? sanitizeLayout(rawDefaultLayout) : null;
-const layoutById = new Map(layouts.map((layout) => [layout.id, layout]));
+let layouts = [];
+let defaultLayout = null;
+let layoutById = new Map();
 
 let openPanel = null;
 let activeDragSource = null;
 let lastSearchResponse = null;
 let selectedTagDetails = await loadSelectedTagContext();
+await reloadLayouts();
 let selectedLayoutId = resolveInitialLayoutId();
 let currentState = resolveInitialState();
 
 renderAll();
+renderResultActions();
 updateScopeText(selectedTagDetails);
 await runSearch();
 
@@ -136,6 +148,18 @@ layoutSelect.addEventListener("change", async () => {
     currentState = profileStateFor(selectedLayoutId);
     renderAll();
     await runSearch();
+});
+
+layoutSaveButton?.addEventListener("click", async () => {
+    await saveCurrentLayout();
+});
+
+layoutUpdateButton?.addEventListener("click", async () => {
+    await updateSelectedLayout();
+});
+
+layoutDeleteButton?.addEventListener("click", async () => {
+    await deleteSelectedLayout();
 });
 
 resetButton.addEventListener("click", async () => {
@@ -201,8 +225,12 @@ addTagFilterButton.addEventListener("click", async () => {
     currentState.filters.tags = currentState.filters.tags.filter((item) => item.categoryId !== categoryId);
     currentState.filters.tags.push({
         categoryId,
-        indexId: tagIndexId
+        indexId: tagIndexId,
+        negated: Boolean(filterTagNegated?.checked)
     });
+    if (filterTagNegated) {
+        filterTagNegated.checked = false;
+    }
     normalizeCurrentState();
     currentState.page = 0;
     renderAll();
@@ -220,9 +248,13 @@ addInfoFilterButton.addEventListener("click", async () => {
     currentState.filters.infos = currentState.filters.infos.filter((item) => item.indexId !== infoIndexId);
     currentState.filters.infos.push({
         indexId: infoIndexId,
-        value
+        value,
+        negated: Boolean(filterInfoNegated?.checked)
     });
     filterInfoValue.value = "";
+    if (filterInfoNegated) {
+        filterInfoNegated.checked = false;
+    }
     normalizeCurrentState();
     currentState.page = 0;
     renderAll();
@@ -398,10 +430,11 @@ function sanitizeFilters(filters) {
                 .filter((item) => visibleInfoIds.has(item?.indexId))
                 .map((item) => ({
                     indexId: item.indexId,
-                    value: String(item.value || "").trim()
+                    value: String(item.value || "").trim(),
+                    negated: Boolean(item.negated)
                 }))
                 .filter((item) => item.value.length > 0),
-            (item) => item.indexId
+            (item) => `${item.indexId}:${item.negated}`
         ),
         tags: uniqueBy(
             (filters?.tags || [])
@@ -409,10 +442,11 @@ function sanitizeFilters(filters) {
                 .filter((item) => !item.indexId || visibleTagIdsByCategory.get(item.categoryId)?.has(item.indexId))
                 .map((item) => ({
                     categoryId: item.categoryId,
-                    indexId: item.indexId || ""
+                    indexId: item.indexId || "",
+                    negated: Boolean(item.negated)
                 }))
                 .filter((item) => item.indexId),
-            (item) => item.categoryId
+            (item) => `${item.categoryId}:${item.indexId}:${item.negated}`
         )
     };
 }
@@ -485,6 +519,7 @@ function togglePanel(panel) {
 function renderAll() {
     normalizeCurrentState();
     renderLayoutSelect();
+    renderLayoutActions();
     syncSearchBar();
     renderPanelToggles();
     renderFieldsPanel();
@@ -500,21 +535,33 @@ function renderLayoutSelect() {
     layoutSelect.replaceChildren();
 
     if (isCustom) {
-        layoutSelect.appendChild(createOption(CUSTOM_LAYOUT_ID, "Custom"));
+        layoutSelect.appendChild(createOption(CUSTOM_LAYOUT_ID, translateLabel(t, "custom", "Custom")));
     }
 
-    layoutSelect.appendChild(createOption("", "No saved profile"));
+    layoutSelect.appendChild(createOption("", translateLabel(t, "no-saved-profile", "No saved profile")));
 
     for (const layout of layouts) {
         layoutSelect.appendChild(
             createOption(
                 layout.id,
-                layout.defaultLayout ? `${layout.name} (Default)` : layout.name
+                layout.defaultLayout
+                    ? `${layout.name} (${translateLabel(t, "default", "Default")})`
+                    : layout.name
             )
         );
     }
 
     layoutSelect.value = currentValue || "";
+}
+
+function renderLayoutActions() {
+    const selectedLayout = layoutById.get(selectedLayoutId);
+    if (layoutUpdateButton) {
+        layoutUpdateButton.disabled = !selectedLayout;
+    }
+    if (layoutDeleteButton) {
+        layoutDeleteButton.disabled = !selectedLayout;
+    }
 }
 
 function syncSearchBar() {
@@ -526,9 +573,9 @@ function renderPanelToggles() {
     setToggleState(filtersToggle, openPanel === PANEL_FILTERS);
     setToggleState(sortingToggle, openPanel === PANEL_SORTING);
 
-    fieldsCount.textContent = `(${activeFieldCount()} active)`;
-    filtersCount.textContent = `(${activeFilterCount()} active)`;
-    sortingCount.textContent = `(${currentState.sort.length} active)`;
+    fieldsCount.textContent = formatActiveCount(activeFieldCount());
+    filtersCount.textContent = formatActiveCount(activeFilterCount());
+    sortingCount.textContent = formatActiveCount(currentState.sort.length);
 
     fieldsPanel.classList.toggle("hidden", openPanel !== PANEL_FIELDS);
     filtersPanel.classList.toggle("hidden", openPanel !== PANEL_FILTERS);
@@ -546,27 +593,29 @@ function renderFieldsPanel() {
     populateSelect(
         addInfoFieldSelect,
         availableInfoFieldOptions(),
-        "Add an info field"
+        translateLabel(t, "add-info-field", "Add an info field")
     );
     populateSelect(
         addTagFieldSelect,
         availableTagFieldOptions(),
-        "Add a tag field"
+        translateLabel(t, "add-tag-field", "Add a tag field")
     );
 }
 
 function renderDisplayColumns() {
     fieldsList.replaceChildren();
     if (currentState.displayColumns.length === 0) {
-        fieldsList.appendChild(createEmptyEditorMessage("No fields selected."));
+        fieldsList.appendChild(createEmptyEditorMessage(translateLabel(t, "no-fields-selected", "No fields selected.")));
         return;
     }
 
     currentState.displayColumns.forEach((column, index) => {
         const label = column.type === "info"
-            ? infoNameById.get(column.id) || "Info"
-            : categoryNameById.get(column.id) || "Category";
-        const meta = column.type === "info" ? "Info field" : "Tag field";
+            ? infoNameById.get(column.id) || translateLabel(t, "info", "Info")
+            : categoryNameById.get(column.id) || translateLabel(t, "category", "Category");
+        const meta = column.type === "info"
+            ? translateLabel(t, "info-field", "Info field")
+            : translateLabel(t, "tag-field", "Tag field");
         fieldsList.appendChild(
             createDraggableEditorRow({
                 label,
@@ -595,20 +644,32 @@ function renderFiltersPanel() {
     const chips = [...editableFilterChips(), ...lockedFilterChips()];
 
     if (chips.length === 0) {
-        activeFiltersRoot.appendChild(createEmptyEditorMessage("No extra filters active."));
+        activeFiltersRoot.appendChild(
+            createEmptyEditorMessage(translateLabel(t, "no-extra-filters-active", "No extra filters active."))
+        );
     } else {
         chips.forEach((chip) => activeFiltersRoot.appendChild(chip));
     }
 
-    populateSelect(filterCategorySelect, filterCategories.map((category) => ({
-        value: category.id,
-        label: categoryNameById.get(category.id) || "Category"
-    })), "Choose a category");
+    populateSelect(
+        filterCategorySelect,
+        filterCategories.map((category) => ({
+            value: category.id,
+            label: categoryNameById.get(category.id) || translateLabel(t, "category", "Category")
+        })),
+        translateLabel(t, "choose-category", "Choose a category")
+    );
+
     renderTagFilterOptions();
-    populateSelect(filterInfoSelect, infoTypes.map((infoType) => ({
-        value: infoType.id,
-        label: infoNameById.get(infoType.id) || "Info"
-    })), "Choose an info field");
+
+    populateSelect(
+        filterInfoSelect,
+        infoTypes.map((infoType) => ({
+            value: infoType.id,
+            label: infoNameById.get(infoType.id) || translateLabel(t, "info", "Info")
+        })),
+        translateLabel(t, "choose-info-field", "Choose an info field")
+    );
 }
 
 function editableFilterChips() {
@@ -617,9 +678,11 @@ function editableFilterChips() {
     currentState.filters.infos.forEach((filter) => {
         chips.push(
             createFilterChip(
-                `${infoNameById.get(filter.indexId) || "Info"}: ${filter.value}`,
+                `${formatNegatedLabel(filter.negated)}${infoNameById.get(filter.indexId) || "Info"}: ${filter.value}`,
                 async () => {
-                    currentState.filters.infos = currentState.filters.infos.filter((item) => item.indexId !== filter.indexId);
+                    currentState.filters.infos = currentState.filters.infos.filter(
+                        (item) => !(item.indexId === filter.indexId && Boolean(item.negated) === Boolean(filter.negated))
+                    );
                     normalizeCurrentState();
                     currentState.page = 0;
                     renderAll();
@@ -632,9 +695,15 @@ function editableFilterChips() {
     currentState.filters.tags.forEach((filter) => {
         chips.push(
             createFilterChip(
-                `${categoryNameById.get(filter.categoryId) || "Category"}: ${tagNameById.get(filter.indexId) || ""}`,
+                `${formatNegatedLabel(filter.negated)}${categoryNameById.get(filter.categoryId) || "Category"}: ${tagNameById.get(filter.indexId) || ""}`,
                 async () => {
-                    currentState.filters.tags = currentState.filters.tags.filter((item) => item.categoryId !== filter.categoryId);
+                    currentState.filters.tags = currentState.filters.tags.filter(
+                        (item) => !(
+                            item.categoryId === filter.categoryId
+                            && item.indexId === filter.indexId
+                            && Boolean(item.negated) === Boolean(filter.negated)
+                        )
+                    );
                     normalizeCurrentState();
                     currentState.page = 0;
                     renderAll();
@@ -651,18 +720,24 @@ function lockedFilterChips() {
     const chips = [];
 
     if (lockedPersonId) {
-        const label = user?.personEntityId === lockedPersonId ? "Person: My person" : `Person: ${lockedPersonId}`;
+        const label = user?.personEntityId === lockedPersonId
+            ? `${translateLabel(t, "person", "Person")}: ${translateLabel(t, "my-person", "My person")}`
+            : `${translateLabel(t, "person", "Person")}: ${lockedPersonId}`;
         chips.push(createLockedFilterChip(label));
     }
 
     if (lockedTagIndexId && effectiveLockedCategoryId) {
-        const categoryLabel = categoryNameById.get(effectiveLockedCategoryId) || "Category";
+        const categoryLabel = categoryNameById.get(effectiveLockedCategoryId) || translateLabel(t, "category", "Category");
         const tagLabel =
             formatDisplayLabel(selectedTagDetails?.displayName || tagNameById.get(lockedTagIndexId) || lockedTagIndexId);
         chips.push(createLockedFilterChip(`${categoryLabel}: ${tagLabel}`));
     }
 
     return chips;
+}
+
+function formatNegatedLabel(negated) {
+    return negated ? `${translateLabel(t, "not", "NOT")} ` : "";
 }
 
 function renderTagFilterOptions() {
@@ -680,19 +755,29 @@ function renderTagFilterOptions() {
         value: tag.id,
         label: formatDisplayLabel(tag.displayName)
     }));
-    populateSelect(filterTagSelect, options, "Choose a tag");
+    populateSelect(filterTagSelect, options, translateLabel(t, "choose-tag", "Choose a tag"));
 }
 
 function renderSortingPanel() {
     sortList.replaceChildren();
     if (currentState.sort.length === 0) {
-        sortList.appendChild(createEmptyEditorMessage("No explicit sorting. Click a column header or add one below."));
+        sortList.appendChild(
+            createEmptyEditorMessage(
+                translateLabel(
+                    t,
+                    "no-explicit-sorting",
+                    "No explicit sorting. Click a column header or add one below."
+                )
+            )
+        );
     } else {
         currentState.sort.forEach((sortRule, index) => {
             sortList.appendChild(
                 createDraggableEditorRow({
                     label: sortRuleLabel(sortRule),
-                    meta: index === 0 ? "Primary sort" : `Priority ${index + 1}`,
+                    meta: index === 0
+                        ? translateLabel(t, "primary-sort", "Primary sort")
+                        : `${translateLabel(t, "priority", "Priority")} ${index + 1}`,
                     leadingControl: createSortLeadingControls(sortRule, async () => {
                         sortRule.direction = sortRule.direction === "desc" ? "asc" : "desc";
                         normalizeCurrentState();
@@ -719,26 +804,53 @@ function renderSortingPanel() {
         });
     }
 
-    populateSelect(sortFieldSelect, availableSortFieldOptions(), "Choose a sort field");
+    populateSelect(
+        sortFieldSelect,
+        availableSortFieldOptions(),
+        translateLabel(t, "choose-sort-field", "Choose a sort field")
+    );
 }
 
 function renderResults(response) {
     renderPagination(response);
     const rows = response?.content || [];
-    resultCount.textContent = `${response?.totalElements || 0} people`;
+    resultCount.textContent = `${response?.totalElements || 0} ${translateLabel(t, "people", "people")}`;
     const columns = buildColumns();
 
     if (columns.length === 0) {
         const message = document.createElement("p");
         message.className = "hint";
-        message.textContent = "Use Show fields to choose which columns appear in the result table.";
+        message.textContent = translateLabel(
+            t,
+            "use-show-fields",
+            "Use Show fields to choose which columns appear in the result table."
+        );
         resultsRoot.replaceChildren(message);
         return;
     }
 
+    if (rows.length === 0) {
+        const emptyState = document.createElement("div");
+        emptyState.className = "stack";
+
+        const message = document.createElement("p");
+        message.className = "hint";
+        message.textContent = translateLabel(t, "no-people-match-search", "No people match the current search.");
+        emptyState.appendChild(message);
+
+        if (canCreatePerson()) {
+            const link = document.createElement("a");
+            link.href = "/person-editor.html";
+            link.textContent = translateLabel(t, "create-person", "Create Person");
+            emptyState.appendChild(link);
+        }
+
+        resultsRoot.replaceChildren(emptyState);
+        return;
+    }
+
     renderTable(resultsRoot, {
-        caption: "Current search result",
-        emptyMessage: "No people match the current search.",
+        caption: translateLabel(t, "current-search-result", "Current search result"),
         columns,
         rows,
         onRowClick: (row) => {
@@ -757,7 +869,7 @@ function renderPagination(response) {
     pageNumberInput.min = "1";
     pageNumberInput.max = String(totalPages);
     pageNumberInput.disabled = !hasResults;
-    pageTotal.textContent = `of ${totalPages}`;
+    pageTotal.textContent = `${translateLabel(t, "of", "of")} ${totalPages}`;
 
     pageFirstButton.disabled = disablePaging || currentPage <= 0;
     pagePreviousButton.disabled = disablePaging || currentPage <= 0;
@@ -864,11 +976,12 @@ function buildRequestFilters() {
     if (lockedTagIndexId && effectiveLockedCategoryId) {
         tagFilters.push({
             categoryId: effectiveLockedCategoryId,
-            indexId: lockedTagIndexId
+            indexId: lockedTagIndexId,
+            negated: false
         });
     }
     if (tagFilters.length > 0) {
-        filters.tags = uniqueBy(tagFilters, (item) => `${item.categoryId}:${item.indexId}`);
+        filters.tags = uniqueBy(tagFilters, (item) => `${item.categoryId}:${item.indexId}:${Boolean(item.negated)}`);
     }
 
     if (lockedPersonId) {
@@ -878,8 +991,127 @@ function buildRequestFilters() {
     return filters;
 }
 
+async function reloadLayouts() {
+    const [rawLayouts, rawDefaultLayout] = await Promise.all([
+        personSearchLayoutApi.list().catch(() => []),
+        personSearchLayoutApi.default().catch(() => null)
+    ]);
+    layouts = rawLayouts.map(sanitizeLayout).filter(Boolean);
+    defaultLayout = rawDefaultLayout ? sanitizeLayout(rawDefaultLayout) : null;
+    layoutById = new Map(layouts.map((layout) => [layout.id, layout]));
+}
+
+function setLayoutStatus(message, error = false) {
+    if (!layoutStatus) {
+        return;
+    }
+    layoutStatus.textContent = message;
+    layoutStatus.classList.toggle("error", Boolean(error));
+}
+
+function promptLayoutName(initialValue = "") {
+    const message = translateLabel(t, "layout-name-prompt", "Enter a name for this layout.");
+    const value = window.prompt(message, initialValue);
+    return value ? value.trim() : "";
+}
+
+function confirmDefaultLayout(initialValue = false) {
+    const prompt = translateLabel(t, "make-default-layout", "Make this your default layout?");
+    if (initialValue) {
+        return true;
+    }
+    return window.confirm(prompt);
+}
+
+function buildLayoutPayload(name, defaultLayoutInd) {
+    const projection = projectionFromDisplayColumns(currentState.displayColumns);
+    return {
+        name,
+        defaultLayout: defaultLayoutInd,
+        infoIndexIds: projection.infoIndexIds,
+        tagCategoryIds: projection.tagCategoryIds,
+        sort: currentState.sort[0] ? { ...currentState.sort[0] } : null
+    };
+}
+
+async function saveCurrentLayout() {
+    commitAnyData();
+    const name = promptLayoutName(layoutById.get(selectedLayoutId)?.name || "");
+    if (!name) {
+        return;
+    }
+
+    setLayoutStatus(translateLabel(t, "saving-layout", "Saving layout..."));
+    try {
+        const created = await personSearchLayoutApi.create(
+            buildLayoutPayload(name, confirmDefaultLayout(false))
+        );
+        await reloadLayouts();
+        selectedLayoutId = created.id;
+        renderAll();
+        setLayoutStatus(translateLabel(t, "layout-saved", "Layout saved."));
+        await runSearch();
+    } catch (error) {
+        setLayoutStatus(error.message || translateLabel(t, "layout-save-failed", "Layout could not be saved."), true);
+    }
+}
+
+async function updateSelectedLayout() {
+    const selectedLayout = layoutById.get(selectedLayoutId);
+    if (!selectedLayout) {
+        setLayoutStatus(translateLabel(t, "select-layout-to-update", "Select a saved layout to update."), true);
+        return;
+    }
+
+    commitAnyData();
+    const name = promptLayoutName(selectedLayout.name);
+    if (!name) {
+        return;
+    }
+
+    setLayoutStatus(translateLabel(t, "updating-layout", "Updating layout..."));
+    try {
+        await personSearchLayoutApi.replace(
+            selectedLayout.id,
+            buildLayoutPayload(name, confirmDefaultLayout(selectedLayout.defaultLayout))
+        );
+        await reloadLayouts();
+        selectedLayoutId = selectedLayout.id;
+        renderAll();
+        setLayoutStatus(translateLabel(t, "layout-updated", "Layout updated."));
+        await runSearch();
+    } catch (error) {
+        setLayoutStatus(error.message || translateLabel(t, "layout-update-failed", "Layout could not be updated."), true);
+    }
+}
+
+async function deleteSelectedLayout() {
+    const selectedLayout = layoutById.get(selectedLayoutId);
+    if (!selectedLayout) {
+        setLayoutStatus(translateLabel(t, "select-layout-to-delete", "Select a saved layout to delete."), true);
+        return;
+    }
+
+    if (!window.confirm(`${translateLabel(t, "delete-layout", "Delete layout")} "${selectedLayout.name}"?`)) {
+        return;
+    }
+
+    setLayoutStatus(translateLabel(t, "deleting-layout", "Deleting layout..."));
+    try {
+        await personSearchLayoutApi.delete(selectedLayout.id);
+        await reloadLayouts();
+        selectedLayoutId = resolveInitialLayoutId();
+        currentState = profileStateFor(selectedLayoutId);
+        renderAll();
+        setLayoutStatus(translateLabel(t, "layout-deleted", "Layout deleted."));
+        await runSearch();
+    } catch (error) {
+        setLayoutStatus(error.message || translateLabel(t, "layout-delete-failed", "Layout could not be deleted."), true);
+    }
+}
+
 async function runSearch() {
-    setStatus("Loading...", false);
+    setStatus(translateLabel(t, "loading", "Loading..."), false);
 
     try {
         const requestedPage = currentState.page;
@@ -895,13 +1127,13 @@ async function runSearch() {
         setStatus("", false);
     } catch (error) {
         lastSearchResponse = null;
-        resultCount.textContent = "Search failed";
+        resultCount.textContent = translateLabel(t, "search-failed", "Search failed");
         renderPagination(null);
         renderTable(resultsRoot, {
-            columns: [{ header: "Status", key: "message" }],
-            rows: [{ message: error.message || "Search failed." }]
+            columns: [{ header: translateLabel(t, "status", "Status"), key: "message" }],
+            rows: [{ message: error.message || translateLabel(t, "search-failed", "Search failed.") }]
         });
-        setStatus(error.message || "Search failed.", true);
+        setStatus(error.message || translateLabel(t, "search-failed", "Search failed."), true);
     }
 }
 
@@ -933,57 +1165,169 @@ function renderTagContext(details) {
 
     const notes = Array.isArray(details.notes) ? details.notes : [];
     if (notes.length === 0) {
-        tagContextNotes.appendChild(createHintParagraph("No notes on this tag."));
+        tagContextNotes.appendChild(
+            createHintParagraph(translateLabel(t, "no-notes-on-tag", "No notes on this tag."))
+        );
     } else {
         notes.forEach((note) => {
-            const block = document.createElement("article");
-            block.className = "note-card";
-
-            const body = document.createElement("p");
-            body.textContent = note.value || "";
-            block.appendChild(body);
-
-            tagContextNotes.appendChild(block);
+            tagContextNotes.appendChild(createTagNoteCard(details, note));
         });
     }
+
+    tagContextNotes.appendChild(createTagNoteEditor(details));
 
     tagContextCard.classList.remove("hidden");
 }
 
+function createTagNoteCard(details, note) {
+    const block = document.createElement("article");
+    block.className = "note-card stack";
+
+    const body = document.createElement("p");
+    body.textContent = note.value || "";
+    block.appendChild(body);
+
+    const actions = document.createElement("div");
+    actions.className = "toolbar";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "quiet-button";
+    editButton.textContent = translateLabel(t, "edit-note", "Edit note");
+    editButton.addEventListener("click", () => {
+        const editor = createTagNoteEditor(details, note);
+        block.replaceWith(editor);
+    });
+    actions.appendChild(editButton);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "quiet-button";
+    deleteButton.textContent = translateLabel(t, "delete-note", "Delete note");
+    deleteButton.addEventListener("click", async () => {
+        try {
+            await noteApi.remove(note.id);
+            selectedTagDetails = await loadSelectedTagContext();
+        } catch (error) {
+            window.alert(error.message || translateLabel(t, "note-save-failed", "Note could not be saved."));
+        }
+    });
+    actions.appendChild(deleteButton);
+
+    block.appendChild(actions);
+    return block;
+}
+
+function createTagNoteEditor(details, existingNote = null) {
+    const wrapper = document.createElement("form");
+    wrapper.className = "note-card stack";
+
+    const heading = document.createElement("strong");
+    heading.textContent = existingNote
+        ? translateLabel(t, "edit-note", "Edit note")
+        : translateLabel(t, "add-note", "Add note");
+    wrapper.appendChild(heading);
+
+    const textarea = document.createElement("textarea");
+    textarea.rows = 4;
+    textarea.placeholder = translateLabel(t, "tag-note-placeholder", "Write a note for this tag index.");
+    textarea.value = existingNote?.value || "";
+    wrapper.appendChild(textarea);
+
+    const actions = document.createElement("div");
+    actions.className = "toolbar";
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "submit";
+    saveButton.textContent = translateLabel(t, "save-note", "Save note");
+    actions.appendChild(saveButton);
+
+    if (existingNote) {
+        const cancelButton = document.createElement("button");
+        cancelButton.type = "button";
+        cancelButton.className = "quiet-button";
+        cancelButton.textContent = translateLabel(t, "cancel", "Cancel");
+        cancelButton.addEventListener("click", () => {
+            renderTagContext(selectedTagDetails);
+        });
+        actions.appendChild(cancelButton);
+    }
+
+    const status = document.createElement("p");
+    status.className = "status";
+
+    wrapper.appendChild(actions);
+    wrapper.appendChild(status);
+
+    wrapper.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const value = textarea.value.trim();
+        if (!value) {
+            status.textContent = translateLabel(t, "note-value-required", "A note value is required.");
+            status.classList.add("error");
+            return;
+        }
+
+        status.textContent = translateLabel(t, "saving-note", "Saving note...");
+        status.classList.remove("error");
+
+        try {
+            const payload = {
+                itemType: "index_tag",
+                itemId: details.id,
+                value,
+                indexDataSecurityId: null,
+                privacyInd: false
+            };
+            if (existingNote?.id) {
+                await noteApi.replace(existingNote.id, payload);
+            } else {
+                await noteApi.create(payload);
+            }
+            selectedTagDetails = await loadSelectedTagContext();
+        } catch (error) {
+            status.textContent = error.message || translateLabel(t, "note-save-failed", "Note could not be saved.");
+            status.classList.add("error");
+        }
+    });
+
+    return wrapper;
+}
+
 function updateScopeText(tagDetails) {
     if (lockedPersonId && user?.personEntityId === lockedPersonId) {
-        searchPageTitle.textContent = "My Person";
-        document.title = "My Person";
-        searchScope.textContent = "Your person.";
+        searchPageTitle.textContent = translateLabel(t, "my-person", "My Person");
+        setDocumentTitle(translateLabel(t, "my-person", "My Person"));
+        searchScope.textContent = translateLabel(t, "your-person", "Your person.");
         return;
     }
 
     if (lockedPersonId) {
-        searchPageTitle.textContent = "Person";
-        document.title = "Person";
-        searchScope.textContent = "Current person view.";
+        searchPageTitle.textContent = translateLabel(t, "person", "Person");
+        setDocumentTitle(translateLabel(t, "person", "Person"));
+        searchScope.textContent = translateLabel(t, "current-person-view", "Current person view.");
         return;
     }
 
     if (lockedTagIndexId && tagDetails?.displayName) {
         const title = formatDisplayLabel(tagDetails.displayName);
         searchPageTitle.textContent = title;
-        document.title = title;
+        setDocumentTitle(title);
         searchScope.textContent = `${title}.`;
         return;
     }
 
     if (lockedTagIndexId) {
-        const title = categoryNameById.get(effectiveLockedCategoryId) || "Category";
+        const title = categoryNameById.get(effectiveLockedCategoryId) || translateLabel(t, "category", "Category");
         searchPageTitle.textContent = title;
-        document.title = title;
-        searchScope.textContent = `${title} view.`;
+        setDocumentTitle(title);
+        searchScope.textContent = `${title} ${translateLabel(t, "view", "view")}.`;
         return;
     }
 
-    searchPageTitle.textContent = "People";
-    document.title = "People";
-    searchScope.textContent = "All visible people.";
+    searchPageTitle.textContent = translateLabel(t, "people", "People");
+    setDocumentTitle(translateLabel(t, "people", "People"));
+    searchScope.textContent = translateLabel(t, "all-visible-people", "All visible people.");
 }
 
 function activeFieldCount() {
@@ -1042,7 +1386,7 @@ function availableInfoFieldOptions() {
         .filter((item) => !currentState.displayColumns.some((column) => column.type === "info" && column.id === item.id))
         .map((item) => ({
             value: item.id,
-            label: infoNameById.get(item.id) || "Info"
+            label: infoNameById.get(item.id) || translateLabel(t, "info", "Info")
         }));
 }
 
@@ -1051,7 +1395,7 @@ function availableTagFieldOptions() {
         .filter((category) => !currentState.displayColumns.some((column) => column.type === "tag" && column.id === category.id))
         .map((category) => ({
             value: category.id,
-            label: categoryNameById.get(category.id) || "Category"
+            label: categoryNameById.get(category.id) || translateLabel(t, "category", "Category")
         }));
 }
 
@@ -1064,7 +1408,7 @@ function availableSortFieldOptions() {
         if (!taken.has(key)) {
             options.push({
                 value: key,
-                label: `${infoNameById.get(item.id) || "Info"} (Info)`
+                label: `${infoNameById.get(item.id) || translateLabel(t, "info", "Info")} (${translateLabel(t, "info", "Info")})`
             });
         }
     });
@@ -1074,7 +1418,7 @@ function availableSortFieldOptions() {
         if (!taken.has(key)) {
             options.push({
                 value: key,
-                label: `${categoryNameById.get(category.id) || "Category"} (Tag)`
+                label: `${categoryNameById.get(category.id) || translateLabel(t, "category", "Category")} (${translateLabel(t, "tag", "Tag")})`
             });
         }
     });
@@ -1131,7 +1475,7 @@ function createFilterChip(label, onRemove) {
     button.type = "button";
     button.className = "editor-icon-button";
     button.textContent = "×";
-    button.setAttribute("aria-label", `Remove ${label}`);
+    button.setAttribute("aria-label", `${translateLabel(t, "remove", "Remove")} ${label}`);
     button.addEventListener("click", () => {
         void onRemove();
     });
@@ -1159,7 +1503,7 @@ function createDraggableEditorRow({ label, meta, leadingControl = null, onMove, 
     dragHandle.draggable = true;
     dragHandle.className = "drag-handle";
     dragHandle.textContent = "⋮⋮";
-    dragHandle.setAttribute("aria-label", `Reorder ${label}`);
+    dragHandle.setAttribute("aria-label", `${translateLabel(t, "reorder", "Reorder")} ${label}`);
     dragHandle.addEventListener("dragstart", (event) => {
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("text/plain", label);
@@ -1200,7 +1544,7 @@ function createDraggableEditorRow({ label, meta, leadingControl = null, onMove, 
     removeButton.type = "button";
     removeButton.className = "editor-icon-button";
     removeButton.textContent = "×";
-    removeButton.setAttribute("aria-label", `Remove ${label}`);
+    removeButton.setAttribute("aria-label", `${translateLabel(t, "remove", "Remove")} ${label}`);
     removeButton.addEventListener("click", () => {
         void onRemove();
     });
@@ -1236,7 +1580,9 @@ function createSortDirectionButton(sortRule, onToggle) {
     button.textContent = sortRule.direction === "desc" ? "↓" : "↑";
     button.setAttribute(
         "aria-label",
-        sortRule.direction === "desc" ? "Sort descending" : "Sort ascending"
+        sortRule.direction === "desc"
+            ? translateLabel(t, "sort-descending", "Sort descending")
+            : translateLabel(t, "sort-ascending", "Sort ascending")
     );
     button.addEventListener("click", () => {
         void onToggle();
@@ -1340,12 +1686,12 @@ function sortRuleKey(rule) {
 
 function sortRuleLabel(rule) {
     if (rule.infoIndexId) {
-        return infoNameById.get(rule.infoIndexId) || "Info";
+        return infoNameById.get(rule.infoIndexId) || translateLabel(t, "info", "Info");
     }
     if (rule.tagCategoryId) {
-        return categoryNameById.get(rule.tagCategoryId) || "Category";
+        return categoryNameById.get(rule.tagCategoryId) || translateLabel(t, "category", "Category");
     }
-    return "Person";
+    return translateLabel(t, "person", "Person");
 }
 
 function moveItem(list, fromIndex, toIndex) {
@@ -1404,10 +1750,15 @@ function formatTags(tags) {
             pill.appendChild(createTagLink(tag.indexId, tag.name, findPrimaryCategoryId(tag.categoryIds)));
 
             const separator = document.createElement("span");
-            separator.textContent = localizedOwnershipWord();
+            separator.textContent = ` ${localizedOwnershipWord()} `;
             pill.appendChild(separator);
 
-            pill.appendChild(createPersonLink(target.id, target.person?.displayName || "Person"));
+            pill.appendChild(
+                createPersonLink(
+                    target.id,
+                    target.person?.displayName || translateLabel(t, "person", "Person")
+                )
+            );
         } else {
             pill.appendChild(createTagLink(tag.indexId, tag.name, findPrimaryCategoryId(tag.categoryIds)));
         }
@@ -1449,11 +1800,46 @@ function findCategoryIdForTagIndex(tagIndexId) {
 }
 
 function localizedOwnershipWord() {
-    const languageId = String(user?.languageId || "EN").toUpperCase();
-    return languageId === "NL" ? "van" : "of";
+    return translateLabel(t, "of", "of");
 }
 
 function setStatus(message, error) {
     searchStatus.textContent = message;
     searchStatus.classList.toggle("error", Boolean(error));
+}
+
+function canCreatePerson() {
+    return Boolean(user?.permissions?.includes("Write") || user?.permissions?.includes("Admin"));
+}
+
+function canCreateEvent() {
+    return Boolean(user?.permissions?.includes("Keeper") || user?.permissions?.includes("Admin"));
+}
+
+function renderResultActions() {
+    if (!resultActions) {
+        return;
+    }
+
+    resultActions.replaceChildren();
+
+    if (canCreatePerson()) {
+        const createPersonLink = document.createElement("a");
+        createPersonLink.href = "/person-editor.html";
+        createPersonLink.textContent = translateLabel(t, "create-person", "Create Person");
+        resultActions.appendChild(createPersonLink);
+    }
+
+    if (canCreateEvent()) {
+        const createEventLink = document.createElement("a");
+        createEventLink.href = user?.personEntityId
+            ? `/event-editor.html?personId=${encodeURIComponent(user.personEntityId)}`
+            : "/event-editor.html";
+        createEventLink.textContent = translateLabel(t, "create-event", "Create Event");
+        resultActions.appendChild(createEventLink);
+    }
+}
+
+function formatActiveCount(count) {
+    return `(${count} ${translateLabel(t, "active", "active")})`;
 }

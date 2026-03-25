@@ -37,199 +37,227 @@ public class EventRecord extends UpdatableRecordImpl<EventRecord> {
     }
 
     /**
+     * Setter for <code>public.event.entity_id</code>.
+     */
+    public void setEntityId(UUID value) {
+        set(1, value);
+    }
+
+    /**
+     * Getter for <code>public.event.entity_id</code>.
+     */
+    public UUID getEntityId() {
+        return (UUID) get(1);
+    }
+
+    /**
      * Setter for <code>public.event.name</code>.
      */
     public void setName(String value) {
-        set(1, value);
+        set(2, value);
     }
 
     /**
      * Getter for <code>public.event.name</code>.
      */
     public String getName() {
-        return (String) get(1);
+        return (String) get(2);
     }
 
     /**
      * Setter for <code>public.event.address</code>.
      */
     public void setAddress(String value) {
-        set(2, value);
+        set(3, value);
     }
 
     /**
      * Getter for <code>public.event.address</code>.
      */
     public String getAddress() {
-        return (String) get(2);
+        return (String) get(3);
     }
 
     /**
      * Setter for <code>public.event.event_date</code>.
      */
     public void setEventDate(LocalDate value) {
-        set(3, value);
+        set(4, value);
     }
 
     /**
      * Getter for <code>public.event.event_date</code>.
      */
     public LocalDate getEventDate() {
-        return (LocalDate) get(3);
+        return (LocalDate) get(4);
     }
 
     /**
      * Setter for <code>public.event.start_time</code>.
      */
     public void setStartTime(OffsetDateTime value) {
-        set(4, value);
+        set(5, value);
     }
 
     /**
      * Getter for <code>public.event.start_time</code>.
      */
     public OffsetDateTime getStartTime() {
-        return (OffsetDateTime) get(4);
+        return (OffsetDateTime) get(5);
     }
 
     /**
      * Setter for <code>public.event.end_time</code>.
      */
     public void setEndTime(OffsetDateTime value) {
-        set(5, value);
+        set(6, value);
     }
 
     /**
      * Getter for <code>public.event.end_time</code>.
      */
     public OffsetDateTime getEndTime() {
-        return (OffsetDateTime) get(5);
+        return (OffsetDateTime) get(6);
     }
 
     /**
      * Setter for <code>public.event.domain_id</code>.
      */
     public void setDomainId(UUID value) {
-        set(6, value);
+        set(7, value);
     }
 
     /**
      * Getter for <code>public.event.domain_id</code>.
      */
     public UUID getDomainId() {
-        return (UUID) get(6);
+        return (UUID) get(7);
     }
 
     /**
      * Setter for <code>public.event.host_id</code>.
      */
     public void setHostId(UUID value) {
-        set(7, value);
+        set(8, value);
     }
 
     /**
      * Getter for <code>public.event.host_id</code>.
      */
     public UUID getHostId() {
-        return (UUID) get(7);
+        return (UUID) get(8);
     }
 
     /**
      * Setter for <code>public.event.description</code>.
      */
     public void setDescription(String value) {
-        set(8, value);
+        set(9, value);
     }
 
     /**
      * Getter for <code>public.event.description</code>.
      */
     public String getDescription() {
-        return (String) get(8);
+        return (String) get(9);
     }
 
     /**
      * Setter for <code>public.event.url_en</code>.
      */
     public void setUrlEn(String value) {
-        set(9, value);
+        set(10, value);
     }
 
     /**
      * Getter for <code>public.event.url_en</code>.
      */
     public String getUrlEn() {
-        return (String) get(9);
+        return (String) get(10);
     }
 
     /**
      * Setter for <code>public.event.url_de</code>.
      */
     public void setUrlDe(String value) {
-        set(10, value);
+        set(11, value);
     }
 
     /**
      * Getter for <code>public.event.url_de</code>.
      */
     public String getUrlDe() {
-        return (String) get(10);
+        return (String) get(11);
     }
 
     /**
      * Setter for <code>public.event.url_nl</code>.
      */
     public void setUrlNl(String value) {
-        set(11, value);
+        set(12, value);
     }
 
     /**
      * Getter for <code>public.event.url_nl</code>.
      */
     public String getUrlNl() {
-        return (String) get(11);
+        return (String) get(12);
     }
 
     /**
      * Setter for <code>public.event.index_data_security_id</code>.
      */
     public void setIndexDataSecurityId(UUID value) {
-        set(12, value);
+        set(13, value);
     }
 
     /**
      * Getter for <code>public.event.index_data_security_id</code>.
      */
     public UUID getIndexDataSecurityId() {
-        return (UUID) get(12);
+        return (UUID) get(13);
     }
 
     /**
      * Setter for <code>public.event.privacy_ind</code>.
      */
     public void setPrivacyInd(Boolean value) {
-        set(13, value);
+        set(14, value);
     }
 
     /**
      * Getter for <code>public.event.privacy_ind</code>.
      */
     public Boolean getPrivacyInd() {
-        return (Boolean) get(13);
+        return (Boolean) get(14);
     }
 
     /**
      * Setter for <code>public.event.current_ind</code>.
      */
     public void setCurrentInd(Boolean value) {
-        set(14, value);
+        set(15, value);
     }
 
     /**
      * Getter for <code>public.event.current_ind</code>.
      */
     public Boolean getCurrentInd() {
-        return (Boolean) get(14);
+        return (Boolean) get(15);
+    }
+
+    /**
+     * Setter for <code>public.event.host_entity_id</code>.
+     */
+    public void setHostEntityId(UUID value) {
+        set(16, value);
+    }
+
+    /**
+     * Getter for <code>public.event.host_entity_id</code>.
+     */
+    public UUID getHostEntityId() {
+        return (UUID) get(16);
     }
 
     // -------------------------------------------------------------------------
@@ -255,10 +283,11 @@ public class EventRecord extends UpdatableRecordImpl<EventRecord> {
     /**
      * Create a detached, initialised EventRecord
      */
-    public EventRecord(UUID id, String name, String address, LocalDate eventDate, OffsetDateTime startTime, OffsetDateTime endTime, UUID domainId, UUID hostId, String description, String urlEn, String urlDe, String urlNl, UUID indexDataSecurityId, Boolean privacyInd, Boolean currentInd) {
+    public EventRecord(UUID id, UUID entityId, String name, String address, LocalDate eventDate, OffsetDateTime startTime, OffsetDateTime endTime, UUID domainId, UUID hostId, String description, String urlEn, String urlDe, String urlNl, UUID indexDataSecurityId, Boolean privacyInd, Boolean currentInd, UUID hostEntityId) {
         super(Event.EVENT);
 
         setId(id);
+        setEntityId(entityId);
         setName(name);
         setAddress(address);
         setEventDate(eventDate);
@@ -273,6 +302,7 @@ public class EventRecord extends UpdatableRecordImpl<EventRecord> {
         setIndexDataSecurityId(indexDataSecurityId);
         setPrivacyInd(privacyInd);
         setCurrentInd(currentInd);
+        setHostEntityId(hostEntityId);
         resetChangedOnNotNull();
     }
 }

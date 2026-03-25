@@ -35,45 +35,101 @@ public class EventParticipantRecord extends UpdatableRecordImpl<EventParticipant
     }
 
     /**
+     * Setter for <code>public.event_participant.entity_id</code>.
+     */
+    public void setEntityId(UUID value) {
+        set(1, value);
+    }
+
+    /**
+     * Getter for <code>public.event_participant.entity_id</code>.
+     */
+    public UUID getEntityId() {
+        return (UUID) get(1);
+    }
+
+    /**
      * Setter for <code>public.event_participant.event_id</code>.
      */
     public void setEventId(UUID value) {
-        set(1, value);
+        set(2, value);
     }
 
     /**
      * Getter for <code>public.event_participant.event_id</code>.
      */
     public UUID getEventId() {
-        return (UUID) get(1);
+        return (UUID) get(2);
     }
 
     /**
      * Setter for <code>public.event_participant.participant_id</code>.
      */
     public void setParticipantId(UUID value) {
-        set(2, value);
+        set(3, value);
     }
 
     /**
      * Getter for <code>public.event_participant.participant_id</code>.
      */
     public UUID getParticipantId() {
-        return (UUID) get(2);
+        return (UUID) get(3);
+    }
+
+    /**
+     * Setter for <code>public.event_participant.event_entity_id</code>.
+     */
+    public void setEventEntityId(UUID value) {
+        set(4, value);
+    }
+
+    /**
+     * Getter for <code>public.event_participant.event_entity_id</code>.
+     */
+    public UUID getEventEntityId() {
+        return (UUID) get(4);
+    }
+
+    /**
+     * Setter for <code>public.event_participant.participant_entity_id</code>.
+     */
+    public void setParticipantEntityId(UUID value) {
+        set(5, value);
+    }
+
+    /**
+     * Getter for <code>public.event_participant.participant_entity_id</code>.
+     */
+    public UUID getParticipantEntityId() {
+        return (UUID) get(5);
     }
 
     /**
      * Setter for <code>public.event_participant.status</code>.
      */
     public void setStatus(String value) {
-        set(3, value);
+        set(6, value);
     }
 
     /**
      * Getter for <code>public.event_participant.status</code>.
      */
     public String getStatus() {
-        return (String) get(3);
+        return (String) get(6);
+    }
+
+    /**
+     * Setter for <code>public.event_participant.current_ind</code>.
+     */
+    public void setCurrentInd(Boolean value) {
+        set(7, value);
+    }
+
+    /**
+     * Getter for <code>public.event_participant.current_ind</code>.
+     */
+    public Boolean getCurrentInd() {
+        return (Boolean) get(7);
     }
 
     // -------------------------------------------------------------------------
@@ -99,13 +155,17 @@ public class EventParticipantRecord extends UpdatableRecordImpl<EventParticipant
     /**
      * Create a detached, initialised EventParticipantRecord
      */
-    public EventParticipantRecord(UUID id, UUID eventId, UUID participantId, String status) {
+    public EventParticipantRecord(UUID id, UUID entityId, UUID eventId, UUID participantId, UUID eventEntityId, UUID participantEntityId, String status, Boolean currentInd) {
         super(EventParticipant.EVENT_PARTICIPANT);
 
         setId(id);
+        setEntityId(entityId);
         setEventId(eventId);
         setParticipantId(participantId);
+        setEventEntityId(eventEntityId);
+        setParticipantEntityId(participantEntityId);
         setStatus(status);
+        setCurrentInd(currentInd);
         resetChangedOnNotNull();
     }
 }

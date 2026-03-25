@@ -19,7 +19,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Write model for a single tag row. Existing rows may include an id; new rows omit it. `relatedPersonId` is only a helper input for resolving or creating a required parent tag. `relatedPersonIds` is the parent-side helper input for creating counterpart tags on one or more selected people, such as assigning multiple Childer from a Sire tag. ")
 @JsonTypeName("TagWriteRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T22:39:07.460313500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class TagWriteRequest   {
   private UUID id;
   private UUID indexId;
@@ -27,6 +27,8 @@ public class TagWriteRequest   {
   private UUID relatedIndexTagId;
   private UUID relatedPersonId;
   private @Valid List<UUID> relatedPersonIds = new ArrayList<>();
+  private UUID indexDataSecurityId;
+  private Boolean privacyInd = false;
 
   public TagWriteRequest() {
   }
@@ -168,6 +170,44 @@ public class TagWriteRequest   {
 
     return this;
   }
+  /**
+   **/
+  public TagWriteRequest indexDataSecurityId(UUID indexDataSecurityId) {
+    this.indexDataSecurityId = indexDataSecurityId;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("indexDataSecurityId")
+  public UUID getIndexDataSecurityId() {
+    return indexDataSecurityId;
+  }
+
+  @JsonProperty("indexDataSecurityId")
+  public void setIndexDataSecurityId(UUID indexDataSecurityId) {
+    this.indexDataSecurityId = indexDataSecurityId;
+  }
+
+  /**
+   **/
+  public TagWriteRequest privacyInd(Boolean privacyInd) {
+    this.privacyInd = privacyInd;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("privacyInd")
+  public Boolean getPrivacyInd() {
+    return privacyInd;
+  }
+
+  @JsonProperty("privacyInd")
+  public void setPrivacyInd(Boolean privacyInd) {
+    this.privacyInd = privacyInd;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -183,12 +223,14 @@ public class TagWriteRequest   {
         Objects.equals(this.relatedTagId, tagWriteRequest.relatedTagId) &&
         Objects.equals(this.relatedIndexTagId, tagWriteRequest.relatedIndexTagId) &&
         Objects.equals(this.relatedPersonId, tagWriteRequest.relatedPersonId) &&
-        Objects.equals(this.relatedPersonIds, tagWriteRequest.relatedPersonIds);
+        Objects.equals(this.relatedPersonIds, tagWriteRequest.relatedPersonIds) &&
+        Objects.equals(this.indexDataSecurityId, tagWriteRequest.indexDataSecurityId) &&
+        Objects.equals(this.privacyInd, tagWriteRequest.privacyInd);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, indexId, relatedTagId, relatedIndexTagId, relatedPersonId, relatedPersonIds);
+    return Objects.hash(id, indexId, relatedTagId, relatedIndexTagId, relatedPersonId, relatedPersonIds, indexDataSecurityId, privacyInd);
   }
 
   @Override
@@ -202,6 +244,8 @@ public class TagWriteRequest   {
     sb.append("    relatedIndexTagId: ").append(toIndentedString(relatedIndexTagId)).append("\n");
     sb.append("    relatedPersonId: ").append(toIndentedString(relatedPersonId)).append("\n");
     sb.append("    relatedPersonIds: ").append(toIndentedString(relatedPersonIds)).append("\n");
+    sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
+    sb.append("    privacyInd: ").append(toIndentedString(privacyInd)).append("\n");
     sb.append("}");
     return sb.toString();
   }

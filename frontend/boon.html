@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boon</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="boon" data-authenticated-only="true" data-active-only="true" data-translation-title-key="boon">
+<header class="hero app-hero">
+    <div>
+        <p class="eyebrow" data-translation-key="boons">Boons</p>
+        <h1 id="boon-title" data-translation-key="boon">Boon</h1>
+        <p id="boon-subtitle" class="lede" data-translation-key="boon-history-subtitle">Current boon details and visible history.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content">
+    <section class="card stack">
+        <div id="boon-actions" class="toolbar"></div>
+        <p id="boon-status" class="status" role="status" aria-live="polite"></p>
+        <div id="boon-details" class="stack"></div>
+    </section>
+
+    <section class="card stack">
+        <div>
+            <h2 data-translation-key="history">History</h2>
+            <p class="hint" data-translation-key="boon-history-hint">Visible revisions of this boon are shown newest first.</p>
+        </div>
+        <div id="boon-history-list" class="stack"></div>
+    </section>
+</main>
+
+<script type="module" src="/js/boon-page.js"></script>
+</body>
+</html>

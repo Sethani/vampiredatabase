@@ -46,11 +46,14 @@ class IndexCategoryServiceTest {
     dsl.deleteFrom(table(name("index_category")))
         .where(field(name("name")).like("cat_test_%"))
         .execute();
+    dsl.deleteFrom(table(name("index_data_security")))
+        .where(field(name("name")).like("cat_test_security_%"))
+        .execute();
   }
 
   @Test
   void createUpdateAndDeleteWorkForIndexCategory() {
-    UUID securityTagId = lookupSecurityTag("Private");
+    UUID securityTagId = insertSecurityTag("cat_test_security_private");
 
     IndexCategory created = service.create(new IndexCategoryWriteRequest("cat_test_secret", securityTagId));
 
@@ -88,7 +91,7 @@ class IndexCategoryServiceTest {
 
   @Test
   void visibleListAppliesCategorySecurity() {
-    UUID privateTagId = lookupSecurityTag("Private");
+    UUID privateTagId = insertSecurityTag("cat_test_security_private");
     IndexCategory restricted = service.create(new IndexCategoryWriteRequest("cat_test_private", privateTagId));
     IndexCategory open = service.create(new IndexCategoryWriteRequest("cat_test_public", null));
 
@@ -116,11 +119,13 @@ class IndexCategoryServiceTest {
     assertEquals(0, dsl.fetchCount(table(name("index_tag")), field(name("category_id")).eq(category.id())));
   }
 
-  private UUID lookupSecurityTag(String securityName) {
-    return dsl.select(field(name("id"), UUID.class))
-        .from(table(name("index_data_security")))
-        .where(field(name("name")).eq(securityName))
-        .fetchSingle(field(name("id"), UUID.class));
+  private UUID insertSecurityTag(String securityName) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_data_security")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, securityName)
+        .execute();
+    return id;
   }
 
   private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {

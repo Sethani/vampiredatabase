@@ -12,12 +12,14 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.time.OffsetDateTime;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 import nl.sol.vampiredatabase.api.mapper.ApiModelMapper;
 import nl.sol.vampiredatabase.auth.service.AuthConfig;
 import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.auth.service.UserService;
 import nl.sol.vampiredatabase.generated.model.AdminUserAccessRequest;
+import nl.sol.vampiredatabase.person.service.EnrichedPersonService;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
@@ -31,6 +33,7 @@ public class AdminResource {
   private final ApiModelMapper apiModelMapper;
   private final AuthService authService;
   private final UserService userService;
+  private final EnrichedPersonService enrichedPersonService;
   private final JsonWebToken jsonWebToken;
 
   public AdminResource(
@@ -38,11 +41,13 @@ public class AdminResource {
       ApiModelMapper apiModelMapper,
       AuthService authService,
       UserService userService,
+      EnrichedPersonService enrichedPersonService,
       JsonWebToken jsonWebToken) {
     this.authConfig = authConfig;
     this.apiModelMapper = apiModelMapper;
     this.authService = authService;
     this.userService = userService;
+    this.enrichedPersonService = enrichedPersonService;
     this.jsonWebToken = jsonWebToken;
   }
 
@@ -67,8 +72,29 @@ public class AdminResource {
       @PathParam("id") UUID id,
       @QueryParam("recursionDepth") Integer recursionDepth,
       @QueryParam("at") OffsetDateTime at) {
+    try {
+      var actor = authService.activeAuthenticatedUser(jsonWebToken);
+      OffsetDateTime snapshot = at == null ? OffsetDateTime.now() : at;
+      return Response.ok(apiModelMapper.toHistoricalPerson(enrichedPersonService.getVersionAt(actor, id, snapshot)))
+          .build();
+    } catch (NoSuchElementException exception) {
+      return Response.status(Response.Status.NOT_FOUND)
+          .entity(java.util.Map.of("message", exception.getMessage()))
+          .build();
+    } catch (SecurityException exception) {
+      return Response.status(Response.Status.FORBIDDEN)
+          .entity(java.util.Map.of("message", exception.getMessage()))
+          .build();
+    }
+  }
+
+  @RolesAllowed("Admin")
+  @Tag(name = "Admin")
+  @GET
+  @Path("/users")
+  public Response listUsers() {
     authService.requireActive(authService.authenticatedUser(jsonWebToken));
-    return Response.status(Response.Status.NOT_IMPLEMENTED).build();
+    return Response.ok(userService.listAll().stream().map(apiModelMapper::toUserResponse).toList()).build();
   }
 
   @RolesAllowed("Admin")

@@ -9,21 +9,17 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import nl.sol.vampiredatabase.jooq.Indexes;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
-import nl.sol.vampiredatabase.jooq.tables.Event.EventPath;
-import nl.sol.vampiredatabase.jooq.tables.Person.PersonPath;
 import nl.sol.vampiredatabase.jooq.tables.records.EventParticipantRecord;
 
 import org.jooq.Condition;
 import org.jooq.Field;
-import org.jooq.ForeignKey;
-import org.jooq.InverseForeignKey;
+import org.jooq.Index;
 import org.jooq.Name;
-import org.jooq.Path;
 import org.jooq.PlainSQL;
 import org.jooq.QueryPart;
-import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
 import org.jooq.Select;
@@ -64,19 +60,39 @@ public class EventParticipant extends TableImpl<EventParticipantRecord> {
     public final TableField<EventParticipantRecord, UUID> ID = createField(DSL.name("id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
+     * The column <code>public.event_participant.entity_id</code>.
+     */
+    public final TableField<EventParticipantRecord, UUID> ENTITY_ID = createField(DSL.name("entity_id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
+
+    /**
      * The column <code>public.event_participant.event_id</code>.
      */
-    public final TableField<EventParticipantRecord, UUID> EVENT_ID = createField(DSL.name("event_id"), SQLDataType.UUID.nullable(false), this, "");
+    public final TableField<EventParticipantRecord, UUID> EVENT_ID = createField(DSL.name("event_id"), SQLDataType.UUID, this, "");
 
     /**
      * The column <code>public.event_participant.participant_id</code>.
      */
-    public final TableField<EventParticipantRecord, UUID> PARTICIPANT_ID = createField(DSL.name("participant_id"), SQLDataType.UUID.nullable(false), this, "");
+    public final TableField<EventParticipantRecord, UUID> PARTICIPANT_ID = createField(DSL.name("participant_id"), SQLDataType.UUID, this, "");
+
+    /**
+     * The column <code>public.event_participant.event_entity_id</code>.
+     */
+    public final TableField<EventParticipantRecord, UUID> EVENT_ENTITY_ID = createField(DSL.name("event_entity_id"), SQLDataType.UUID.nullable(false), this, "");
+
+    /**
+     * The column <code>public.event_participant.participant_entity_id</code>.
+     */
+    public final TableField<EventParticipantRecord, UUID> PARTICIPANT_ENTITY_ID = createField(DSL.name("participant_entity_id"), SQLDataType.UUID.nullable(false), this, "");
 
     /**
      * The column <code>public.event_participant.status</code>.
      */
     public final TableField<EventParticipantRecord, String> STATUS = createField(DSL.name("status"), SQLDataType.CLOB.nullable(false).defaultValue(DSL.field(DSL.raw("'maybe'::text"), SQLDataType.CLOB)), this, "");
+
+    /**
+     * The column <code>public.event_participant.current_ind</code>.
+     */
+    public final TableField<EventParticipantRecord, Boolean> CURRENT_IND = createField(DSL.name("current_ind"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
 
     private EventParticipant(Name alias, Table<EventParticipantRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -107,76 +123,19 @@ public class EventParticipant extends TableImpl<EventParticipantRecord> {
         this(DSL.name("event_participant"), null);
     }
 
-    public <O extends Record> EventParticipant(Table<O> path, ForeignKey<O, EventParticipantRecord> childPath, InverseForeignKey<O, EventParticipantRecord> parentPath) {
-        super(path, childPath, parentPath, EVENT_PARTICIPANT);
-    }
-
-    /**
-     * A subtype implementing {@link Path} for simplified path-based joins.
-     */
-    public static class EventParticipantPath extends EventParticipant implements Path<EventParticipantRecord> {
-
-        private static final long serialVersionUID = 1L;
-        public <O extends Record> EventParticipantPath(Table<O> path, ForeignKey<O, EventParticipantRecord> childPath, InverseForeignKey<O, EventParticipantRecord> parentPath) {
-            super(path, childPath, parentPath);
-        }
-        private EventParticipantPath(Name alias, Table<EventParticipantRecord> aliased) {
-            super(alias, aliased);
-        }
-
-        @Override
-        public EventParticipantPath as(String alias) {
-            return new EventParticipantPath(DSL.name(alias), this);
-        }
-
-        @Override
-        public EventParticipantPath as(Name alias) {
-            return new EventParticipantPath(alias, this);
-        }
-
-        @Override
-        public EventParticipantPath as(Table<?> alias) {
-            return new EventParticipantPath(alias.getQualifiedName(), this);
-        }
-    }
-
     @Override
     public Schema getSchema() {
         return aliased() ? null : Public.PUBLIC;
     }
 
     @Override
-    public UniqueKey<EventParticipantRecord> getPrimaryKey() {
-        return Keys.EVENT_PARTICIPANT_PKEY;
+    public List<Index> getIndexes() {
+        return Arrays.asList(Indexes.IDX_EVENT_PARTICIPANT_ENTITY_ID, Indexes.IDX_EVENT_PARTICIPANT_EVENT_ENTITY_ID, Indexes.IDX_EVENT_PARTICIPANT_PARTICIPANT_ENTITY_ID, Indexes.UQ_EVENT_PARTICIPANT_ENTITY_CURRENT);
     }
 
     @Override
-    public List<ForeignKey<EventParticipantRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.EVENT_PARTICIPANT__FK_EVENT_PARTICIPANT_EVENT, Keys.EVENT_PARTICIPANT__FK_EVENT_PARTICIPANT_PERSON);
-    }
-
-    private transient EventPath _event;
-
-    /**
-     * Get the implicit join path to the <code>public.event</code> table.
-     */
-    public EventPath event() {
-        if (_event == null)
-            _event = new EventPath(this, Keys.EVENT_PARTICIPANT__FK_EVENT_PARTICIPANT_EVENT, null);
-
-        return _event;
-    }
-
-    private transient PersonPath _person;
-
-    /**
-     * Get the implicit join path to the <code>public.person</code> table.
-     */
-    public PersonPath person() {
-        if (_person == null)
-            _person = new PersonPath(this, Keys.EVENT_PARTICIPANT__FK_EVENT_PARTICIPANT_PERSON, null);
-
-        return _person;
+    public UniqueKey<EventParticipantRecord> getPrimaryKey() {
+        return Keys.EVENT_PARTICIPANT_PKEY;
     }
 
     @Override

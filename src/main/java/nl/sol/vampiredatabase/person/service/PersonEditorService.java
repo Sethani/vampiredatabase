@@ -73,8 +73,10 @@ public class PersonEditorService {
           UUID personEntityId = UUID.randomUUID();
           Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(tx, actor.id());
           HistoryGroupHolder historyGroup = new HistoryGroupHolder();
+          nl.sol.vampiredatabase.person.model.PersonWriteRequest normalizedPerson =
+              normalizePerson(tx, actor, grantedTags, request);
 
-          createPersonVersion(tx, actor, historyGroup, personEntityId);
+          createPersonVersion(tx, actor, historyGroup, personEntityId, normalizedPerson);
           syncInfos(tx, actor, grantedTags, historyGroup, personEntityId, List.of(), safeInfos(request));
           syncTags(tx, actor, grantedTags, historyGroup, personEntityId, List.of(), safeTags(request));
 
@@ -90,8 +92,10 @@ public class PersonEditorService {
           Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(tx, actor.id());
           PersonVersion currentPerson =
               personRepository
-                  .findCurrentByEntityId(tx, personEntityId, actor.id())
+                  .findCurrentByEntityIdAnyAccess(tx, personEntityId)
                   .orElseThrow(() -> new NoSuchElementException("Person not found"));
+          nl.sol.vampiredatabase.person.model.PersonWriteRequest normalizedPerson =
+              normalizePerson(tx, actor, grantedTags, request);
 
           securityTagAccessService.requireAccess(
               actor,
@@ -101,6 +105,9 @@ public class PersonEditorService {
               grantedTags);
 
           HistoryGroupHolder historyGroup = new HistoryGroupHolder();
+          if (!isUnchanged(currentPerson, normalizedPerson)) {
+            updatePersonVersion(tx, actor, historyGroup, currentPerson, normalizedPerson);
+          }
           syncInfos(
               tx,
               actor,
@@ -122,14 +129,88 @@ public class PersonEditorService {
         });
   }
 
+  public UUID updateOwnProfileInfos(AuthenticatedUser actor, PersonWriteRequest request) {
+    if (actor.personEntityId() == null) {
+      throw new SecurityException("User has no linked person");
+    }
+
+    return dsl.transactionResult(
+        configuration -> {
+          DSLContext tx = configuration.dsl();
+          UUID personEntityId = actor.personEntityId();
+          Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(tx, actor.id());
+          PersonVersion currentPerson =
+              personRepository
+                  .findCurrentByEntityIdAnyAccess(tx, personEntityId)
+                  .orElseThrow(() -> new NoSuchElementException("Person not found"));
+
+          securityTagAccessService.requireAccess(
+              actor,
+              currentPerson.lastEdit().userId(),
+              currentPerson.indexDataSecurityId(),
+              currentPerson.privacyInd(),
+              grantedTags);
+
+          Map<UUID, InfoVersion> currentInfosById = new LinkedHashMap<>();
+          infoRepository
+              .findCurrentByPersonId(tx, personEntityId, actor.id())
+              .forEach(info -> currentInfosById.put(info.entityId(), info));
+
+          List<InfoWriteRequest> requestedInfos = safeInfos(request);
+          if (requestedInfos.stream().anyMatch(info -> info.getId() == null)) {
+            throw new IllegalArgumentException("New info fields cannot be created from /me");
+          }
+
+          HistoryGroupHolder historyGroup = new HistoryGroupHolder();
+          for (InfoWriteRequest requestedInfo : requestedInfos) {
+            InfoVersion current =
+                currentInfosById.get(requestedInfo.getId());
+            if (current == null) {
+              throw new NoSuchElementException("Info not found");
+            }
+
+            nl.sol.vampiredatabase.info.model.InfoWriteRequest normalized =
+                new nl.sol.vampiredatabase.info.model.InfoWriteRequest(
+                    current.indexId(),
+                    requestedInfo.getValue(),
+                    personEntityId,
+                    current.indexDataSecurityId(),
+                    current.privacyInd());
+
+            if (!isUnchanged(current, normalized)) {
+              updateInfoVersion(tx, actor, historyGroup, personEntityId, current, normalized);
+            }
+          }
+
+          return personEntityId;
+        });
+  }
+
   private void createPersonVersion(
-      DSLContext tx, AuthenticatedUser actor, HistoryGroupHolder historyGroup, UUID personEntityId) {
+      DSLContext tx,
+      AuthenticatedUser actor,
+      HistoryGroupHolder historyGroup,
+      UUID personEntityId,
+      nl.sol.vampiredatabase.person.model.PersonWriteRequest request) {
     AggregateTarget personTarget = new AggregateTarget("person", personEntityId);
     VersioningContext context =
         changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
-    UUID personVersionId =
-        personRepository.insertVersion(
-            tx, personEntityId, new nl.sol.vampiredatabase.person.model.PersonWriteRequest(null, false));
+    UUID personVersionId = personRepository.insertVersion(tx, personEntityId, request);
+    metadataRepository.create(tx, "person", personVersionId, context);
+  }
+
+  private void updatePersonVersion(
+      DSLContext tx,
+      AuthenticatedUser actor,
+      HistoryGroupHolder historyGroup,
+      PersonVersion current,
+      nl.sol.vampiredatabase.person.model.PersonWriteRequest request) {
+    AggregateTarget personTarget = new AggregateTarget("person", current.entityId());
+    VersioningContext context =
+        changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
+    personRepository.markNotCurrent(tx, current.id());
+    metadataRepository.closeActive(tx, "person", current.id(), context);
+    UUID personVersionId = personRepository.insertVersion(tx, current.entityId(), request);
     metadataRepository.create(tx, "person", personVersionId, context);
   }
 
@@ -246,12 +327,19 @@ public class PersonEditorService {
     securityTagAccessService.requireAccess(
         actor, indexInfo.indexDataSecurityId(), false, grantedTags);
 
+    UUID requestedSecurityId =
+        requestedInfo.getIndexDataSecurityId() != null
+            ? requestedInfo.getIndexDataSecurityId()
+            : indexInfo.indexDataSecurityId();
+    boolean privacyInd = Boolean.TRUE.equals(requestedInfo.getPrivacyInd());
+    requireTargetWriteAccess(actor, grantedTags, requestedSecurityId, privacyInd, "info");
+
     return new nl.sol.vampiredatabase.info.model.InfoWriteRequest(
         indexInfo.id(),
         requestedInfo.getValue(),
         personEntityId,
-        indexInfo.indexDataSecurityId(),
-        false);
+        requestedSecurityId,
+        privacyInd);
   }
 
   private nl.sol.vampiredatabase.tag.model.TagWriteRequest normalizeTag(
@@ -277,6 +365,12 @@ public class PersonEditorService {
 
     UUID relatedTagEntityId = null;
     UUID relatedIndexTagId = null;
+    UUID requestedSecurityId =
+        requestedTag.getIndexDataSecurityId() != null
+            ? requestedTag.getIndexDataSecurityId()
+            : indexTag.indexDataSecurityId();
+    boolean privacyInd = Boolean.TRUE.equals(requestedTag.getPrivacyInd());
+    requireTargetWriteAccess(actor, grantedTags, requestedSecurityId, privacyInd, "tag");
 
     if (indexTag.relatedCategoryId() != null) {
       if (requestedTag.getRelatedPersonId() != null || requestedTag.getRelatedTagId() != null) {
@@ -345,8 +439,8 @@ public class PersonEditorService {
         relatedTagEntityId,
         relatedIndexTagId,
         null,
-        indexTag.indexDataSecurityId(),
-        false);
+        requestedSecurityId,
+        privacyInd);
   }
 
   private UUID createImplicitParentTag(
@@ -500,6 +594,12 @@ public class PersonEditorService {
   }
 
   private boolean isUnchanged(
+      PersonVersion current, nl.sol.vampiredatabase.person.model.PersonWriteRequest request) {
+    return Objects.equals(current.indexDataSecurityId(), request.indexDataSecurityId())
+        && current.privacyInd() == request.privacyInd();
+  }
+
+  private boolean isUnchanged(
       InfoVersion current, nl.sol.vampiredatabase.info.model.InfoWriteRequest request) {
     return Objects.equals(current.indexId(), request.indexId())
         && Objects.equals(current.value(), request.value())
@@ -550,6 +650,25 @@ public class PersonEditorService {
       return java.util.Optional.of(tagReference);
     }
     return tagRepository.findEntityIdByVersionId(tx, tagReference);
+  }
+
+  private nl.sol.vampiredatabase.person.model.PersonWriteRequest normalizePerson(
+      DSLContext tx, AuthenticatedUser actor, Set<UUID> grantedTags, PersonWriteRequest request) {
+    UUID requestedSecurityId = request == null ? null : request.getIndexDataSecurityId();
+    boolean privacyInd = request != null && Boolean.TRUE.equals(request.getPrivacyInd());
+    requireTargetWriteAccess(actor, grantedTags, requestedSecurityId, privacyInd, "person");
+    return new nl.sol.vampiredatabase.person.model.PersonWriteRequest(requestedSecurityId, privacyInd);
+  }
+
+  private void requireTargetWriteAccess(
+      AuthenticatedUser actor,
+      Set<UUID> grantedTags,
+      UUID indexDataSecurityId,
+      boolean privacyInd,
+      String itemType) {
+    if (!securityTagAccessService.canAccess(actor, actor.id(), indexDataSecurityId, privacyInd, grantedTags)) {
+      throw new SecurityException("User cannot write " + itemType + " with requested security");
+    }
   }
 
   private void requireWritePermission(AuthenticatedUser actor) {

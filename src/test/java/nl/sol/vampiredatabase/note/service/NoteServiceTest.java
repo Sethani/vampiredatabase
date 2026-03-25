@@ -41,18 +41,17 @@ class NoteServiceTest {
     dsl.deleteFrom(table(name("person"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
-    dsl.deleteFrom(table(name("index_tag"))).execute();
-    dsl.deleteFrom(table(name("index_category"))).execute();
-    dsl.deleteFrom(table(name("index_data_security"))).execute();
-    dsl.deleteFrom(table(name("index_language"))).execute();
+    dsl.deleteFrom(table(name("index_tag"))).where(field(name("name")).like("note_test_%")).execute();
+    dsl.deleteFrom(table(name("index_category"))).where(field(name("name")).like("note_test_%")).execute();
+    dsl.deleteFrom(table(name("index_data_security"))).where(field(name("name")).like("note_test_%")).execute();
   }
 
   @Test
   void notesOnIndexTagAreVersionedAndPrivateNotesAreCreatorOnly() throws InterruptedException {
-    UUID privateSecurityTagId = insertSecurityTag("Private");
+    UUID privateSecurityTagId = insertSecurityTag("note_test_private");
     insertLanguage("EN", "English");
-    UUID categoryId = insertCategory("domain");
-    UUID tagId = insertIndexTag("utrecht", categoryId);
+    UUID categoryId = insertCategory("note_test_domain");
+    UUID tagId = insertIndexTag("note_test_utrecht", categoryId);
     AuthenticatedUser owner = insertUser("owner", Set.of(), Set.of(), Set.of(privateSecurityTagId));
     AuthenticatedUser other = insertUser("other", Set.of("Admin"), Set.of(), Set.of(privateSecurityTagId));
 
@@ -145,6 +144,9 @@ class NoteServiceTest {
     dsl.insertInto(table(name("index_language")))
         .columns(field(name("id")), field(name("name")))
         .values(languageId, languageName)
+        .onConflict(field(name("id")))
+        .doUpdate()
+        .set(field(name("name")), languageName)
         .execute();
   }
 

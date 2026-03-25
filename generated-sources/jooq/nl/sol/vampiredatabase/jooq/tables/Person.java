@@ -9,20 +9,18 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import nl.sol.vampiredatabase.jooq.Indexes;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
-import nl.sol.vampiredatabase.jooq.tables.Boon.BoonPath;
-import nl.sol.vampiredatabase.jooq.tables.Event.EventPath;
-import nl.sol.vampiredatabase.jooq.tables.EventParticipant.EventParticipantPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
 import nl.sol.vampiredatabase.jooq.tables.Info.InfoPath;
 import nl.sol.vampiredatabase.jooq.tables.Tag.TagPath;
-import nl.sol.vampiredatabase.jooq.tables.Users.UsersPath;
 import nl.sol.vampiredatabase.jooq.tables.records.PersonRecord;
 
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
+import org.jooq.Index;
 import org.jooq.InverseForeignKey;
 import org.jooq.Name;
 import org.jooq.Path;
@@ -67,6 +65,11 @@ public class Person extends TableImpl<PersonRecord> {
      * The column <code>public.person.id</code>.
      */
     public final TableField<PersonRecord, UUID> ID = createField(DSL.name("id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
+
+    /**
+     * The column <code>public.person.entity_id</code>.
+     */
+    public final TableField<PersonRecord, UUID> ENTITY_ID = createField(DSL.name("entity_id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
      * The column <code>public.person.index_data_security_id</code>.
@@ -151,6 +154,11 @@ public class Person extends TableImpl<PersonRecord> {
     }
 
     @Override
+    public List<Index> getIndexes() {
+        return Arrays.asList(Indexes.IDX_PERSON_ENTITY_ID, Indexes.UQ_PERSON_ENTITY_CURRENT);
+    }
+
+    @Override
     public UniqueKey<PersonRecord> getPrimaryKey() {
         return Keys.PERSON_PKEY;
     }
@@ -173,57 +181,6 @@ public class Person extends TableImpl<PersonRecord> {
         return _indexDataSecurity;
     }
 
-    private transient BoonPath _fkBoonCrediter;
-
-    /**
-     * Get the implicit to-many join path to the <code>public.boon</code> table,
-     * via the <code>fk_boon_crediter</code> key
-     */
-    public BoonPath fkBoonCrediter() {
-        if (_fkBoonCrediter == null)
-            _fkBoonCrediter = new BoonPath(this, null, Keys.BOON__FK_BOON_CREDITER.getInverseKey());
-
-        return _fkBoonCrediter;
-    }
-
-    private transient BoonPath _fkBoonDebter;
-
-    /**
-     * Get the implicit to-many join path to the <code>public.boon</code> table,
-     * via the <code>fk_boon_debter</code> key
-     */
-    public BoonPath fkBoonDebter() {
-        if (_fkBoonDebter == null)
-            _fkBoonDebter = new BoonPath(this, null, Keys.BOON__FK_BOON_DEBTER.getInverseKey());
-
-        return _fkBoonDebter;
-    }
-
-    private transient EventPath _event;
-
-    /**
-     * Get the implicit to-many join path to the <code>public.event</code> table
-     */
-    public EventPath event() {
-        if (_event == null)
-            _event = new EventPath(this, null, Keys.EVENT__FK_EVENT_HOST.getInverseKey());
-
-        return _event;
-    }
-
-    private transient EventParticipantPath _eventParticipant;
-
-    /**
-     * Get the implicit to-many join path to the
-     * <code>public.event_participant</code> table
-     */
-    public EventParticipantPath eventParticipant() {
-        if (_eventParticipant == null)
-            _eventParticipant = new EventParticipantPath(this, null, Keys.EVENT_PARTICIPANT__FK_EVENT_PARTICIPANT_PERSON.getInverseKey());
-
-        return _eventParticipant;
-    }
-
     private transient InfoPath _info;
 
     /**
@@ -236,42 +193,16 @@ public class Person extends TableImpl<PersonRecord> {
         return _info;
     }
 
-    private transient TagPath _fkTagPerson;
+    private transient TagPath _tag;
 
     /**
-     * Get the implicit to-many join path to the <code>public.tag</code> table,
-     * via the <code>fk_tag_person</code> key
+     * Get the implicit to-many join path to the <code>public.tag</code> table
      */
-    public TagPath fkTagPerson() {
-        if (_fkTagPerson == null)
-            _fkTagPerson = new TagPath(this, null, Keys.TAG__FK_TAG_PERSON.getInverseKey());
+    public TagPath tag() {
+        if (_tag == null)
+            _tag = new TagPath(this, null, Keys.TAG__FK_TAG_PERSON.getInverseKey());
 
-        return _fkTagPerson;
-    }
-
-    private transient TagPath _fkTagRelatedPerson;
-
-    /**
-     * Get the implicit to-many join path to the <code>public.tag</code> table,
-     * via the <code>fk_tag_related_person</code> key
-     */
-    public TagPath fkTagRelatedPerson() {
-        if (_fkTagRelatedPerson == null)
-            _fkTagRelatedPerson = new TagPath(this, null, Keys.TAG__FK_TAG_RELATED_PERSON.getInverseKey());
-
-        return _fkTagRelatedPerson;
-    }
-
-    private transient UsersPath _users;
-
-    /**
-     * Get the implicit to-many join path to the <code>public.users</code> table
-     */
-    public UsersPath users() {
-        if (_users == null)
-            _users = new UsersPath(this, null, Keys.USERS__FK_USERS_PERSON.getInverseKey());
-
-        return _users;
+        return _tag;
     }
 
     @Override

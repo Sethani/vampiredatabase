@@ -21,11 +21,13 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Recursive read model for a person aggregate. Tags may contain either person references or nested person objects depending on the requested recursion depth. ")
 @JsonTypeName("Person")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-23T15:49:13.038847400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T22:39:07.460313500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class Person   {
   private UUID id;
   private String displayName;
   private Integer level;
+  private UUID indexDataSecurityId;
+  private Boolean privacyInd;
   private @Valid List<@Valid Info> infos = new ArrayList<>();
   private @Valid List<@Valid Tag> tags = new ArrayList<>();
 
@@ -37,12 +39,14 @@ public class Person   {
     @JsonProperty(required = true, value = "id") UUID id,
     @JsonProperty(required = true, value = "displayName") String displayName,
     @JsonProperty(required = true, value = "level") Integer level,
+    @JsonProperty(required = true, value = "privacyInd") Boolean privacyInd,
     @JsonProperty(required = true, value = "infos") List<@Valid Info> infos,
     @JsonProperty(required = true, value = "tags") List<@Valid Tag> tags
   ) {
     this.id = id;
     this.displayName = displayName;
     this.level = level;
+    this.privacyInd = privacyInd;
     this.infos = infos;
     this.tags = tags;
   }
@@ -103,6 +107,44 @@ public class Person   {
   @JsonProperty(required = true, value = "level")
   public void setLevel(Integer level) {
     this.level = level;
+  }
+
+  /**
+   **/
+  public Person indexDataSecurityId(UUID indexDataSecurityId) {
+    this.indexDataSecurityId = indexDataSecurityId;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("indexDataSecurityId")
+  public UUID getIndexDataSecurityId() {
+    return indexDataSecurityId;
+  }
+
+  @JsonProperty("indexDataSecurityId")
+  public void setIndexDataSecurityId(UUID indexDataSecurityId) {
+    this.indexDataSecurityId = indexDataSecurityId;
+  }
+
+  /**
+   **/
+  public Person privacyInd(Boolean privacyInd) {
+    this.privacyInd = privacyInd;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "privacyInd")
+  @NotNull public Boolean getPrivacyInd() {
+    return privacyInd;
+  }
+
+  @JsonProperty(required = true, value = "privacyInd")
+  public void setPrivacyInd(Boolean privacyInd) {
+    this.privacyInd = privacyInd;
   }
 
   /**
@@ -188,13 +230,15 @@ public class Person   {
     return Objects.equals(this.id, person.id) &&
         Objects.equals(this.displayName, person.displayName) &&
         Objects.equals(this.level, person.level) &&
+        Objects.equals(this.indexDataSecurityId, person.indexDataSecurityId) &&
+        Objects.equals(this.privacyInd, person.privacyInd) &&
         Objects.equals(this.infos, person.infos) &&
         Objects.equals(this.tags, person.tags);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, displayName, level, infos, tags);
+    return Objects.hash(id, displayName, level, indexDataSecurityId, privacyInd, infos, tags);
   }
 
   @Override
@@ -205,6 +249,8 @@ public class Person   {
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
     sb.append("    displayName: ").append(toIndentedString(displayName)).append("\n");
     sb.append("    level: ").append(toIndentedString(level)).append("\n");
+    sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
+    sb.append("    privacyInd: ").append(toIndentedString(privacyInd)).append("\n");
     sb.append("    infos: ").append(toIndentedString(infos)).append("\n");
     sb.append("    tags: ").append(toIndentedString(tags)).append("\n");
     sb.append("}");

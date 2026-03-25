@@ -4,15 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Profile</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
     <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/layout-responsive.css">
     <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
 </head>
-<body data-page="me" data-authenticated-only="true">
+<body data-page="me" data-authenticated-only="true"  data-translation-title-key="my-profile">
 <header class="hero app-hero">
     <div>
-        <p class="eyebrow">User</p>
-        <h1>My Profile</h1>
+        <p class="eyebrow" data-translation-key="user">User</p>
+        <h1 data-translation-key="my-profile">My Profile</h1>
+        <p class="lede" data-translation-key="me-subtitle">Manage your account preferences and the personal information linked to your account.</p>
     </div>
     <nav id="top-menu"></nav>
 </header>
@@ -20,30 +27,35 @@
 <main class="content">
     <section class="card stack">
         <div>
-            <h2>Preferences</h2>
-            <p class="hint">Choose the language and visual theme for your account.</p>
+            <h2 data-translation-key="preferences">Preferences</h2>
+            <p class="hint" data-translation-key="choose-hint">Choose the language and visual theme for your account.</p>
         </div>
         <form id="theme-form" class="split">
-            <label>
+            <label data-translation-aria-label-key="language">
                 Language
                 <select id="language-select" name="language"></select>
             </label>
-            <label>
+            <label data-translation-aria-label-key="theme">
                 Theme
                 <select id="theme-select" name="theme">
-                    <option value="business">Business</option>
-                    <option value="warm">Warm</option>
+                    <option value="business" data-translation-key="business">Business</option>
+                    <option value="warm" data-translation-key="warm">Warm</option>
                 </select>
             </label>
             <div class="toolbar">
-                <button type="submit">Save preferences</button>
+                <button type="submit" data-translation-key="save-preference">Save preferences</button>
             </div>
         </form>
         <p id="theme-status" class="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="card">
-        <pre id="me-output">Loading...</pre>
+    <section class="card stack">
+        <div>
+            <h2 data-translation-key="my-information">My information</h2>
+            <p class="hint" data-translation-key="my-information-hint">You can edit your own visible info fields here without changing tags, security, or active state.</p>
+        </div>
+        <form id="me-person-form" class="stack"></form>
+        <p id="me-person-status" class="status" role="status" aria-live="polite"></p>
     </section>
 </main>
 

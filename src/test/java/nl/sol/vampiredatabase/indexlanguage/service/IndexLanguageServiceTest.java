@@ -37,6 +37,9 @@ class IndexLanguageServiceTest {
     dsl.deleteFrom(table(name("index_language")))
         .where(field(name("id")).notIn("NL", "EN", "DE"))
         .execute();
+    ensureLanguage("EN", "English");
+    ensureLanguage("NL", "Nederlands");
+    ensureLanguage("DE", "Deutsch");
   }
 
   @Test
@@ -67,5 +70,15 @@ class IndexLanguageServiceTest {
   void invalidIdsAreRejected() {
     assertThrows(IllegalArgumentException.class, () -> service.create("eng", "English"));
     assertThrows(IllegalArgumentException.class, () -> service.update("x", "Test"));
+  }
+
+  private void ensureLanguage(String id, String name) {
+    dsl.insertInto(table(name("index_language")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, name)
+        .onConflict(field(name("id")))
+        .doUpdate()
+        .set(field(name("name")), name)
+        .execute();
   }
 }

@@ -152,6 +152,8 @@ button:hover {
     top: calc(100% + 0.45rem);
     left: 0;
     min-width: 15rem;
+    max-width: min(24rem, calc(100vw - 2rem));
+    max-height: min(70vh, 28rem);
     display: none;
     flex-direction: column;
     gap: 0.35rem;
@@ -160,6 +162,10 @@ button:hover {
     border: 1px solid var(--border);
     background: var(--menu-panel-bg);
     box-shadow: var(--shadow);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     z-index: 20;
 }
 
@@ -178,6 +184,21 @@ button:hover {
     width: 100%;
     justify-content: flex-start;
     text-align: left;
+}
+
+.menu-panel::-webkit-scrollbar {
+    width: 0.7rem;
+}
+
+.menu-panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.menu-panel::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    border: 0.16rem solid transparent;
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+    background-clip: padding-box;
 }
 
 form {
@@ -222,6 +243,22 @@ select[multiple] {
 
 .toolbar > * {
     margin: 0;
+}
+
+.checklist-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.checklist-option {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid rgba(31, 41, 55, 0.15);
+    border-radius: 0.85rem;
+    background: rgba(255, 255, 255, 0.78);
 }
 
 .stack {
@@ -346,6 +383,63 @@ select[multiple] {
 
 .person-action-bar a:hover {
     transform: translateY(-1px);
+}
+
+.relation-card {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.78);
+}
+
+.relation-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    margin-bottom: 0.45rem;
+}
+
+.relation-card-head h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.relation-meta {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+}
+
+.editor-form-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.editor-form-grid label {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.editor-form-wide {
+    grid-column: 1 / -1;
+}
+
+.editor-checkbox {
+    align-content: center;
+}
+
+.editor-checkbox input {
+    margin-right: 0.55rem;
+}
+
+.inline-combo {
+    display: flex;
+    gap: 0.65rem;
+}
+
+.inline-combo select {
+    flex: 1;
 }
 
 .person-action-bar .disabled-action {
@@ -827,6 +921,23 @@ pre {
 
 .auth-panel {
     width: min(100%, 24rem);
+}
+
+.auth-card-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    margin-bottom: 0.8rem;
+}
+
+.auth-tab {
+    justify-content: center;
+}
+
+.auth-tab.active {
+    background: var(--panel-bg-strong);
+    border-color: var(--accent);
+    color: var(--ink);
 }
 
 .auth-form {

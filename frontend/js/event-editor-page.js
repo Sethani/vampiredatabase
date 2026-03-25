@@ -1,0 +1,223 @@
+import { initializeShell } from "/js/app-shell.js";
+import { guardPage } from "/js/page-guard.js";
+import { eventApi, personApi, referenceApi } from "/js/resources.js";
+import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
+
+await guardPage();
+const user = await initializeShell();
+const t = await loadTranslationsMap("event-editor", true);
+
+const routeParams = new URLSearchParams(window.location.search);
+const eventId = routeParams.get("id");
+const personId = routeParams.get("personId") || user?.personEntityId || "";
+
+const subtitle = document.getElementById("event-editor-subtitle");
+const form = document.getElementById("event-form");
+const status = document.getElementById("event-editor-status");
+const cancelLink = document.getElementById("event-cancel");
+const templateSelect = document.getElementById("event-template-select");
+const domainSelect = document.getElementById("event-domain");
+const hostSelect = document.getElementById("event-host");
+const securitySelect = document.getElementById("event-security");
+const guestSelect = document.getElementById("event-guest-select");
+const guestList = document.getElementById("event-guest-list");
+const selectedGuestIds = new Map();
+
+const [templates, domains, people, securityOptions] = await Promise.all([
+    referenceApi.eventTemplates().catch(() => []),
+    referenceApi.tagDefinitions().catch(() => []).then((items) => items.filter((item) => item.categoryId)),
+    referenceApi.people("", 100).catch(() => []),
+    referenceApi.dataSecurity().catch(() => [])
+]);
+
+populateReferenceSelect(templateSelect, templates, translateLabel(t, "no-template", "No template"));
+populateReferenceSelect(domainSelect, domains, translateLabel(t, "standard-access", "Standard access"), true);
+populateReferenceSelect(hostSelect, people, translateLabel(t, "select-person", "Select a person"));
+populateReferenceSelect(securitySelect, securityOptions, translateLabel(t, "standard-access", "Standard access"), true);
+populateReferenceSelect(guestSelect, people, translateLabel(t, "select-person", "Select a person"), true);
+
+if (personId) {
+    hostSelect.value = personId;
+    cancelLink.href = `/person.html?id=${encodeURIComponent(personId)}#events`;
+}
+
+subtitle.textContent = eventId
+    ? translateLabel(t, "editing-event", "Update an existing event.")
+    : translateLabel(t, "event-editor-subtitle", "Create or update an event.");
+renderGuests();
+
+document.getElementById("apply-template-button").addEventListener("click", () => {
+    const selected = templates.find((item) => item.id === templateSelect.value);
+    if (!selected) {
+        return;
+    }
+    document.getElementById("event-name").value = selected.displayName || "";
+});
+
+document.getElementById("event-add-guest").addEventListener("click", () => {
+    const person = people.find((item) => item.id === guestSelect.value);
+    if (!person) {
+        return;
+    }
+    selectedGuestIds.set(person.id, person.displayName || person.name || person.id);
+    guestSelect.value = "";
+    renderGuests();
+});
+
+if (eventId) {
+    await loadEvent(eventId);
+}
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const payload = {
+        name: document.getElementById("event-name").value.trim(),
+        address: emptyToNull(document.getElementById("event-address").value),
+        eventDate: document.getElementById("event-date").value,
+        domainId: emptyToNull(domainSelect.value),
+        hostId: hostSelect.value,
+        description: emptyToNull(document.getElementById("event-description").value),
+        urlEn: emptyToNull(document.getElementById("event-url-en").value),
+        urlNl: emptyToNull(document.getElementById("event-url-nl").value),
+        urlDe: emptyToNull(document.getElementById("event-url-de").value),
+        indexDataSecurityId: emptyToNull(securitySelect.value),
+        privacyInd: document.getElementById("event-private").checked
+    };
+
+    setStatus(
+        eventId
+            ? translateLabel(t, "saving-event", "Saving event...")
+            : translateLabel(t, "creating-event", "Creating event..."),
+        false
+    );
+
+    try {
+        const saved = eventId
+            ? await eventApi.replace(eventId, payload)
+            : await eventApi.create(payload);
+        const targetId = saved?.event?.entityId || saved?.entityId || eventId;
+        await eventApi.replaceParticipants(targetId, { participantIds: [...selectedGuestIds.keys()] });
+        window.location.href = `/person.html?id=${encodeURIComponent(payload.hostId)}#events`;
+    } catch (error) {
+        setStatus(error.message || translateLabel(t, "event-save-failed", "Event save failed."), true);
+    }
+});
+
+async function loadEvent(id) {
+    setStatus(translateLabel(t, "loading", "Loading..."), false);
+    try {
+        const event = await eventApi.get(id);
+        const value = event.event || event;
+        await hydratePersonOption(hostSelect, value.hostId, event.host?.displayName);
+        document.getElementById("event-name").value = value.name || "";
+        document.getElementById("event-address").value = value.address || "";
+        document.getElementById("event-date").value = value.eventDate || "";
+        domainSelect.value = value.domainId || "";
+        hostSelect.value = value.hostId || personId || "";
+        document.getElementById("event-description").value = value.description || "";
+        document.getElementById("event-url-en").value = value.urlEn || "";
+        document.getElementById("event-url-nl").value = value.urlNl || "";
+        document.getElementById("event-url-de").value = value.urlDe || "";
+        securitySelect.value = value.indexDataSecurityId || "";
+        document.getElementById("event-private").checked = Boolean(value.privacyInd);
+        await Promise.all((event.participants || []).map(async (entry) => {
+            const person = entry.person;
+            if (person?.entityId || person?.id) {
+                const personId = person.entityId || person.id;
+                const personLabel = await resolvePersonLabel(personId, person.displayName);
+                ensureOptionLabel(guestSelect, personId, personLabel);
+                selectedGuestIds.set(personId, personLabel);
+            }
+        }));
+        renderGuests();
+        setStatus("", false);
+    } catch (error) {
+        setStatus(error.message || translateLabel(t, "event-load-failed", "Event could not be loaded."), true);
+    }
+}
+
+function populateReferenceSelect(select, items, emptyLabel, allowEmpty = false) {
+    select.replaceChildren();
+    if (allowEmpty || emptyLabel) {
+        select.appendChild(new Option(emptyLabel, ""));
+    }
+    items.forEach((item) => {
+        select.appendChild(new Option(item.displayName || item.name || item.id, item.id));
+    });
+}
+
+function ensureOptionLabel(select, value, label) {
+    if (!value || !label) {
+        return;
+    }
+
+    const option = [...select.options].find((item) => item.value === value);
+    if (option) {
+        option.textContent = label;
+        return;
+    }
+
+    select.appendChild(new Option(label, value));
+}
+
+async function hydratePersonOption(select, value, fallbackLabel) {
+    const label = await resolvePersonLabel(value, fallbackLabel);
+    ensureOptionLabel(select, value, label);
+}
+
+async function resolvePersonLabel(value, fallbackLabel) {
+    if (!value) {
+        return "";
+    }
+    if (fallbackLabel) {
+        return fallbackLabel;
+    }
+
+    try {
+        const person = await personApi.get(value);
+        return person?.displayName || translateLabel(t, "person", "Person");
+    } catch {
+        return translateLabel(t, "person", "Person");
+    }
+}
+
+function renderGuests() {
+    guestList.replaceChildren();
+    if (!selectedGuestIds.size) {
+        const hint = document.createElement("p");
+        hint.className = "hint";
+        hint.textContent = translateLabel(t, "no-guests", "No guests selected.");
+        guestList.appendChild(hint);
+        return;
+    }
+
+    [...selectedGuestIds.entries()].forEach(([id, label]) => {
+        const row = document.createElement("div");
+        row.className = "toolbar";
+
+        const text = document.createElement("span");
+        text.textContent = label;
+        row.appendChild(text);
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "quiet-button";
+        removeButton.textContent = translateLabel(t, "remove-guest", "Remove");
+        removeButton.addEventListener("click", () => {
+            selectedGuestIds.delete(id);
+            renderGuests();
+        });
+        row.appendChild(removeButton);
+
+        guestList.appendChild(row);
+    });
+}
+
+function emptyToNull(value) {
+    return value == null || value === "" ? null : value;
+}
+
+function setStatus(message, isError) {
+    status.textContent = message;
+    status.classList.toggle("error", Boolean(isError));
+}

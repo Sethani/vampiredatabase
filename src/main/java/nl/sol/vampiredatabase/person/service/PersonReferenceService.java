@@ -1,6 +1,7 @@
 package nl.sol.vampiredatabase.person.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -52,7 +53,13 @@ public class PersonReferenceService {
         indexInfoRepository.findAll(dsl).stream()
             .collect(Collectors.toMap(nl.sol.vampiredatabase.indexinfo.model.IndexInfo::id, Function.identity()));
 
-    return personRepository.findAllCurrent(dsl, actor.id()).stream()
+    List<PersonVersion> visiblePeople = new ArrayList<>(personRepository.findAllCurrent(dsl, actor.id()));
+    if (actor.personEntityId() != null
+        && visiblePeople.stream().noneMatch(person -> actor.personEntityId().equals(person.entityId()))) {
+      personRepository.findCurrentByEntityIdAnyAccess(dsl, actor.personEntityId()).ifPresent(visiblePeople::add);
+    }
+
+    return visiblePeople.stream()
         .map(person -> toReference(person, infosByPersonId.getOrDefault(person.entityId(), Collections.emptyList()), indexInfoById))
         .filter(
             option ->

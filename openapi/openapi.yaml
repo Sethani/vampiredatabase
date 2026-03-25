@@ -548,6 +548,69 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /api/site-elements/translations/{page}:
+    get:
+      tags: [ References ]
+      operationId: getPageTranslations
+      summary: Get translated site elements for a page
+      security:
+        - bearerAuth: [ ]
+        - { }
+      parameters:
+        - name: page
+          in: path
+          required: true
+          description: Page to get translation tokens for
+          schema:
+            type: string
+        - name: language
+          in: query
+          required: false
+          description: Optional language override
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Translated site elements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SiteElementTranslationResponse"
+
+  /api/site-elements/translation:
+    get:
+      tags: [ References ]
+      operationId: getSiteElementTranslation
+      summary: Get a translated site element text
+      security:
+        - bearerAuth: [ ]
+        - { }
+      parameters:
+        - name: page
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: translationKey
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: language
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Translated site element
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteElementTranslationResponse"
+
   /api/person:
     post:
       tags: [Person]
@@ -2052,7 +2115,7 @@ components:
 
     Info:
       type: object
-      required: [id, indexId, value]
+      required: [id, indexId, value, privacyInd]
       properties:
         id:
           type: string
@@ -2063,6 +2126,12 @@ components:
         value:
           type: string
           nullable: true
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        privacyInd:
+          type: boolean
       additionalProperties: false
 
     PersonReference:
@@ -2112,7 +2181,7 @@ components:
         A current title/tag on a person. `id` is the tag aggregate id that can be used for delete
         operations. `target` describes the direct thing this title points at when known.
         `children` contains reverse-linked titles such as an Elder's Ancilla or a Sire's Childer.
-      required: [id, indexId, name]
+      required: [id, indexId, name, privacyInd]
       properties:
         id:
           type: string
@@ -2126,6 +2195,12 @@ components:
           allOf:
             - $ref: "#/components/schemas/TagTarget"
           nullable: true
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        privacyInd:
+          type: boolean
         children:
           type: array
           items:
@@ -2138,7 +2213,7 @@ components:
       description: >
         Recursive read model for a person aggregate. Tags may contain either person references or
         nested person objects depending on the requested recursion depth.
-      required: [id, displayName, infos, tags, level]
+      required: [id, displayName, infos, tags, level, privacyInd]
       properties:
         id:
           type: string
@@ -2148,6 +2223,12 @@ components:
         level:
           type: integer
           minimum: 0
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        privacyInd:
+          type: boolean
         infos:
           type: array
           items:
@@ -2271,6 +2352,13 @@ components:
         value:
           type: string
           nullable: true
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        privacyInd:
+          type: boolean
+          default: false
       additionalProperties: false
 
     TagWriteRequest:
@@ -2306,6 +2394,13 @@ components:
           items:
             type: string
             format: uuid
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        privacyInd:
+          type: boolean
+          default: false
       additionalProperties: false
 
     PersonWriteRequest:
@@ -2314,6 +2409,13 @@ components:
         Write model for a person aggregate. The person identifier is supplied in the URL, not in
         this object.
       properties:
+        indexDataSecurityId:
+          type: string
+          format: uuid
+          nullable: true
+        privacyInd:
+          type: boolean
+          default: false
         infos:
           type: array
           items:
@@ -2335,6 +2437,9 @@ components:
         value:
           type: string
           nullable: true
+        negated:
+          type: boolean
+          default: false
       additionalProperties: false
 
     TagFilter:
@@ -2361,6 +2466,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        negated:
+          type: boolean
+          default: false
       additionalProperties: false
 
     PersonSearchFilters:
@@ -2579,3 +2687,43 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/PersonSearchResult"
+
+    Translation:
+      type: object
+      required: [translationKey, page, language, translation]
+      properties:
+        translationKey:
+          type: string
+        page:
+          type: string
+        language:
+          type: string
+        translation:
+          type: string
+
+    SiteElementTranslationResponse:
+      type: object
+      required: [ translationKey, language, translation ]
+      properties:
+        translationKey:
+          type: string
+        language:
+          type: string
+        translation:
+          type: string
+
+    MissingTranslationResponse:
+      type: object
+      required: [id, translationKey, page, languages]
+      properties:
+        id:
+          type: string
+          format: uuid
+        translationKey:
+          type: string
+        page:
+          type: string
+        languages:
+          type: array
+          items:
+            type: string

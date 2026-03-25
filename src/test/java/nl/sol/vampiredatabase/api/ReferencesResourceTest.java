@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItem;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
@@ -55,6 +56,7 @@ class ReferencesResourceTest {
   void setUp() {
     dsl.deleteFrom(table(name("note"))).execute();
     dsl.deleteFrom(table(name("metadata"))).where(field(name("item_type")).eq("note")).execute();
+    dsl.deleteFrom(table(name("info"))).execute();
     dsl.deleteFrom(table(name("translations_tags"))).execute();
     dsl.deleteFrom(table(name("index_tag"))).where(field(name("name")).like("ref_tag_%")).execute();
     dsl.deleteFrom(table(name("translations_category"))).execute();
@@ -261,8 +263,8 @@ class ReferencesResourceTest {
 
     dsl.insertInto(table(name("index_info")))
         .columns(field(name("id")), field(name("name")), field(name("view_order")), field(name("base_info")))
-        .values(firstNameInfoId, "first_name", 0, true)
-        .values(lastNameInfoId, "last_name", 1, true)
+        .values(firstNameInfoId, "ref_test_first_name", 0, true)
+        .values(lastNameInfoId, "ref_test_last_name", 1, true)
         .execute();
 
     AuthenticatedUser actor =
@@ -347,6 +349,76 @@ class ReferencesResourceTest {
         .statusCode(200)
         .body("find { it.id == '%s' }.displayName".formatted(tagId), equalTo("Sheriff"))
         .body("find { it.id == '%s' }.relatedCategoryId".formatted(tagId), equalTo(relatedCategoryId.toString()));
+  }
+
+  @Test
+  void dataSecurityReferencesOnlyExposeGrantedTagsForRegularUsers() {
+    UUID keeperSecurityId = ensureSecurityTag("Keeper");
+    UUID privateSecurityId = ensureSecurityTag("Private");
+    UUID userId = UUID.randomUUID();
+
+    dsl.insertInto(table(name("users")))
+        .columns(
+            field(name("id")),
+            field(name("username")),
+            field(name("display_name")),
+            field(name("language_id")),
+            field(name("password_hash")),
+            field(name("active")))
+        .values(userId, "security-ref-user", "Security Ref User", "EN", passwordService.hash("secret123"), true)
+        .execute();
+
+    dsl.insertInto(table(name("user_data_security")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+        .values(UUID.randomUUID(), userId, keeperSecurityId)
+        .execute();
+
+    String accessToken = loginAndGetAccessToken("security-ref-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .when()
+        .get("/api/references/data-security")
+        .then()
+        .statusCode(200)
+        .body("displayName", hasItem("Keeper"))
+        .body("findAll { it.id == '%s' }.size()".formatted(privateSecurityId), equalTo(0));
+  }
+
+  @Test
+  void eventTemplatesAreExposedAsReferences() {
+    UUID userId = UUID.randomUUID();
+    UUID eventTemplateId = UUID.randomUUID();
+
+    dsl.insertInto(table(name("users")))
+        .columns(
+            field(name("id")),
+            field(name("username")),
+            field(name("display_name")),
+            field(name("language_id")),
+            field(name("password_hash")),
+            field(name("active")))
+        .values(userId, "event-ref-user", "Event Ref User", "EN", passwordService.hash("secret123"), true)
+        .execute();
+
+    dsl.insertInto(table(name("index_event")))
+        .columns(field(name("id")), field(name("name")), field(name("xp")))
+        .values(eventTemplateId, "Ref Court", 1)
+        .execute();
+
+    String accessToken = loginAndGetAccessToken("event-ref-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .when()
+        .get("/api/references/event-templates")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == '%s' }.displayName".formatted(eventTemplateId), equalTo("Ref Court"));
   }
 
   private UUID ensureSecurityTag(String name) {

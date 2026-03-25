@@ -11,17 +11,17 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import nl.sol.vampiredatabase.jooq.Indexes;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
-import nl.sol.vampiredatabase.jooq.tables.EventParticipant.EventParticipantPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexTag.IndexTagPath;
-import nl.sol.vampiredatabase.jooq.tables.Person.PersonPath;
 import nl.sol.vampiredatabase.jooq.tables.records.EventRecord;
 
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
+import org.jooq.Index;
 import org.jooq.InverseForeignKey;
 import org.jooq.Name;
 import org.jooq.Path;
@@ -66,6 +66,11 @@ public class Event extends TableImpl<EventRecord> {
      * The column <code>public.event.id</code>.
      */
     public final TableField<EventRecord, UUID> ID = createField(DSL.name("id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
+
+    /**
+     * The column <code>public.event.entity_id</code>.
+     */
+    public final TableField<EventRecord, UUID> ENTITY_ID = createField(DSL.name("entity_id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
      * The column <code>public.event.name</code>.
@@ -137,6 +142,11 @@ public class Event extends TableImpl<EventRecord> {
      */
     public final TableField<EventRecord, Boolean> CURRENT_IND = createField(DSL.name("current_ind"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
 
+    /**
+     * The column <code>public.event.host_entity_id</code>.
+     */
+    public final TableField<EventRecord, UUID> HOST_ENTITY_ID = createField(DSL.name("host_entity_id"), SQLDataType.UUID, this, "");
+
     private Event(Name alias, Table<EventRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -205,13 +215,18 @@ public class Event extends TableImpl<EventRecord> {
     }
 
     @Override
+    public List<Index> getIndexes() {
+        return Arrays.asList(Indexes.IDX_EVENT_ENTITY_ID, Indexes.UQ_EVENT_ENTITY_CURRENT);
+    }
+
+    @Override
     public UniqueKey<EventRecord> getPrimaryKey() {
         return Keys.EVENT_PKEY;
     }
 
     @Override
     public List<ForeignKey<EventRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.EVENT__FK_EVENT_DOMAIN, Keys.EVENT__FK_EVENT_HOST, Keys.EVENT__FK_EVENT_SECURITY);
+        return Arrays.asList(Keys.EVENT__FK_EVENT_DOMAIN, Keys.EVENT__FK_EVENT_SECURITY);
     }
 
     private transient IndexTagPath _indexTag;
@@ -226,18 +241,6 @@ public class Event extends TableImpl<EventRecord> {
         return _indexTag;
     }
 
-    private transient PersonPath _person;
-
-    /**
-     * Get the implicit join path to the <code>public.person</code> table.
-     */
-    public PersonPath person() {
-        if (_person == null)
-            _person = new PersonPath(this, Keys.EVENT__FK_EVENT_HOST, null);
-
-        return _person;
-    }
-
     private transient IndexDataSecurityPath _indexDataSecurity;
 
     /**
@@ -249,19 +252,6 @@ public class Event extends TableImpl<EventRecord> {
             _indexDataSecurity = new IndexDataSecurityPath(this, Keys.EVENT__FK_EVENT_SECURITY, null);
 
         return _indexDataSecurity;
-    }
-
-    private transient EventParticipantPath _eventParticipant;
-
-    /**
-     * Get the implicit to-many join path to the
-     * <code>public.event_participant</code> table
-     */
-    public EventParticipantPath eventParticipant() {
-        if (_eventParticipant == null)
-            _eventParticipant = new EventParticipantPath(this, null, Keys.EVENT_PARTICIPANT__FK_EVENT_PARTICIPANT_EVENT.getInverseKey());
-
-        return _eventParticipant;
     }
 
     @Override

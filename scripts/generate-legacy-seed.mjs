@@ -13,7 +13,7 @@ const outputPath = path.join(
   "db",
   "migration",
   "seed",
-  "V2__import_legacy_dump.sql"
+  "V1__import_legacy_dump.sql"
 );
 
 const OLD_OPEN_END = "9999-12-31 00:00:00+00";
@@ -147,6 +147,12 @@ const baselineIndexTagKeys = new Set([
   "domitor|blood_bond",
   "childe|lineage",
   "sire|lineage",
+]);
+
+const legacyTitleDropKeys = new Set([
+  "keeper|gangrel",
+  "master|gangrel",
+  "student|gangrel",
 ]);
 
 const factionCanonicalNameMap = new Map([
@@ -817,6 +823,9 @@ function mapFactionCategory(factionType) {
 function mapTitleType(row, securityTypes, categorySpecs) {
   const dropdownKey = normalizeKey(row.dropdown_type);
   const labelKey = normalizeKey(row.name);
+  if (legacyTitleDropKeys.has(`${labelKey}|${dropdownKey}`)) {
+    return null;
+  }
 
   if (labelKey === "autarchis") {
     return {

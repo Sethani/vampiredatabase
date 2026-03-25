@@ -95,11 +95,17 @@ public class PersonSearchService {
 
     Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(dsl, actor.id());
     List<PersonVersion> persons =
-        filterAccessible(personRepository.findAllCurrent(dsl, actor.id()), actor, grantedTags);
+        includeOwnPerson(
+            filterAccessible(personRepository.findAllCurrent(dsl, actor.id()), actor, grantedTags),
+            actor);
     List<InfoVersion> infos =
-        filterAccessible(infoRepository.findAllCurrent(dsl, actor.id()), actor, grantedTags);
+        includeOwnInfos(
+            filterAccessible(infoRepository.findAllCurrent(dsl, actor.id()), actor, grantedTags),
+            actor);
     List<TagVersion> tags =
-        filterAccessible(tagRepository.findAllCurrent(dsl, actor.id()), actor, grantedTags);
+        includeOwnTags(
+            filterAccessible(tagRepository.findAllCurrent(dsl, actor.id()), actor, grantedTags),
+            actor);
 
     Map<UUID, PersonVersion> personById =
         persons.stream().collect(Collectors.toMap(PersonVersion::entityId, Function.identity()));
@@ -247,7 +253,8 @@ public class PersonSearchService {
                   info ->
                       Objects.equals(filter.getIndexId(), info.indexId())
                           && containsIgnoreCase(info.value(), filter.getValue()));
-      if (!matched) {
+      boolean negated = Boolean.TRUE.equals(filter.getNegated());
+      if ((!negated && !matched) || (negated && matched)) {
         return false;
       }
     }
@@ -291,7 +298,8 @@ public class PersonSearchService {
               .map(tag -> resolvedTagById.get(tag.entityId()))
               .filter(Objects::nonNull)
               .anyMatch(resolved -> matchesTagFilter(resolved, filter));
-      if (!matched) {
+      boolean negated = Boolean.TRUE.equals(filter.getNegated());
+      if ((!negated && !matched) || (negated && matched)) {
         return false;
       }
     }
@@ -621,6 +629,42 @@ public class PersonSearchService {
                     version.privacyInd(),
                     grantedTags))
         .toList();
+  }
+
+  private List<PersonVersion> includeOwnPerson(List<PersonVersion> persons, AuthenticatedUser actor) {
+    if (actor.personEntityId() == null
+        || persons.stream().anyMatch(person -> actor.personEntityId().equals(person.entityId()))) {
+      return persons;
+    }
+    return personRepository.findCurrentByEntityIdAnyAccess(dsl, actor.personEntityId())
+        .map(person -> {
+          List<PersonVersion> merged = new ArrayList<>(persons);
+          merged.add(person);
+          return List.copyOf(merged);
+        })
+        .orElse(persons);
+  }
+
+  private List<InfoVersion> includeOwnInfos(List<InfoVersion> infos, AuthenticatedUser actor) {
+    if (actor.personEntityId() == null) {
+      return infos;
+    }
+    java.util.LinkedHashMap<UUID, InfoVersion> merged = new java.util.LinkedHashMap<>();
+    infos.forEach(info -> merged.put(info.entityId(), info));
+    infoRepository.findCurrentByPersonId(dsl, actor.personEntityId(), actor.id())
+        .forEach(info -> merged.putIfAbsent(info.entityId(), info));
+    return List.copyOf(merged.values());
+  }
+
+  private List<TagVersion> includeOwnTags(List<TagVersion> tags, AuthenticatedUser actor) {
+    if (actor.personEntityId() == null) {
+      return tags;
+    }
+    java.util.LinkedHashMap<UUID, TagVersion> merged = new java.util.LinkedHashMap<>();
+    tags.forEach(tag -> merged.put(tag.entityId(), tag));
+    tagRepository.findCurrentByPersonId(dsl, actor.personEntityId(), actor.id())
+        .forEach(tag -> merged.putIfAbsent(tag.entityId(), tag));
+    return List.copyOf(merged.values());
   }
 
   private record SearchCandidate(

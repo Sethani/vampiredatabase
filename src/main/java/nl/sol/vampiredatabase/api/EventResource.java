@@ -1,0 +1,238 @@
+package nl.sol.vampiredatabase.api;
+
+import io.quarkus.security.Authenticated;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.validation.Valid;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.ForbiddenException;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import java.util.NoSuchElementException;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.UUID;
+import nl.sol.vampiredatabase.auth.service.AuthService;
+import nl.sol.vampiredatabase.event.model.EventParticipantsWriteRequest;
+import nl.sol.vampiredatabase.event.model.EventWriteRequest;
+import nl.sol.vampiredatabase.event.service.EnrichedEventService;
+import nl.sol.vampiredatabase.event.service.EventService;
+import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantWriteRequest;
+import nl.sol.vampiredatabase.eventparticipant.service.EventParticipantService;
+import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
+import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+
+@ApplicationScoped
+@Path("/api/event")
+@Produces(MediaType.APPLICATION_JSON)
+public class EventResource {
+
+  private final AuthService authService;
+  private final EventService eventService;
+  private final EnrichedEventService enrichedEventService;
+  private final EventParticipantService eventParticipantService;
+  private final DSLContext dsl;
+  private final JsonWebToken jsonWebToken;
+
+  public EventResource(
+      AuthService authService,
+      EventService eventService,
+      EnrichedEventService enrichedEventService,
+      EventParticipantService eventParticipantService,
+      DSLContext dsl,
+      JsonWebToken jsonWebToken) {
+    this.authService = authService;
+    this.eventService = eventService;
+    this.enrichedEventService = enrichedEventService;
+    this.eventParticipantService = eventParticipantService;
+    this.dsl = dsl;
+    this.jsonWebToken = jsonWebToken;
+  }
+
+  @GET
+  @Authenticated
+  @Tag(name = "Event")
+  public Response listEvents() {
+    try {
+      var actor = authService.activeAuthenticatedUser(jsonWebToken);
+      return Response.ok(
+              eventService.listVisible(actor).stream()
+                  .map(event -> enrichedEventService.getCurrent(actor, event.entityId()))
+                  .toList())
+          .build();
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+
+  @GET
+  @Path("/{id}")
+  @Authenticated
+  @Tag(name = "Event")
+  public Response getEvent(@PathParam("id") UUID id) {
+    try {
+      return Response.ok(enrichedEventService.getCurrent(authService.activeAuthenticatedUser(jsonWebToken), id))
+          .build();
+    } catch (NoSuchElementException exception) {
+      throw new NotFoundException(exception.getMessage());
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+
+  @GET
+  @Path("/host/{personId}")
+  @Authenticated
+  @Tag(name = "Event")
+  public Response listEventsForHost(@PathParam("personId") UUID personId) {
+    try {
+      var actor = authService.activeAuthenticatedUser(jsonWebToken);
+      return Response.ok(
+              eventService.listByHost(actor, personId).stream()
+                  .map(event -> enrichedEventService.getCurrent(actor, event.entityId()))
+                  .toList())
+          .build();
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+
+  @GET
+  @Path("/{id}/participants")
+  @Authenticated
+  @Tag(name = "Event")
+  public Response listEventParticipants(@PathParam("id") UUID id) {
+    try {
+      return Response.ok(
+              enrichedEventService.getCurrent(authService.activeAuthenticatedUser(jsonWebToken), id).participants())
+          .build();
+    } catch (NoSuchElementException exception) {
+      throw new NotFoundException(exception.getMessage());
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+
+  @PUT
+  @Path("/{id}/participants")
+  @Authenticated
+  @Tag(name = "Event")
+  public Response replaceEventParticipants(
+      @PathParam("id") UUID id, EventParticipantsWriteRequest request) {
+    try {
+      var actor = authService.activeAuthenticatedUser(jsonWebToken);
+      UUID eventEntityId = eventService.getById(actor, id).entityId();
+      LinkedHashSet<UUID> desiredIds =
+          new LinkedHashSet<>(
+              request == null || request.participantIds() == null
+                  ? List.<UUID>of()
+                  : request.participantIds());
+
+      desiredIds.forEach(this::requireCurrentPersonExists);
+
+      var currentParticipants = enrichedEventService.getCurrent(actor, eventEntityId).participants();
+      var currentByParticipantId =
+          currentParticipants.stream()
+              .collect(
+                  java.util.stream.Collectors.toMap(
+                      entry -> entry.participant().participantEntityId(),
+                      entry -> entry,
+                      (left, right) -> left,
+                      java.util.LinkedHashMap::new));
+
+      currentParticipants.stream()
+          .filter(entry -> !desiredIds.contains(entry.participant().participantEntityId()))
+          .forEach(entry -> eventParticipantService.delete(actor, entry.participant().entityId()));
+
+      desiredIds.stream()
+          .filter(participantId -> !currentByParticipantId.containsKey(participantId))
+          .forEach(
+              participantId ->
+                  eventParticipantService.create(
+                      actor, new EventParticipantWriteRequest(eventEntityId, participantId, "guest")));
+
+      return Response.ok(enrichedEventService.getCurrent(actor, eventEntityId).participants()).build();
+    } catch (NoSuchElementException exception) {
+      throw new NotFoundException(exception.getMessage());
+    } catch (IllegalArgumentException exception) {
+      throw new BadRequestException(exception.getMessage());
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+
+  private void requireCurrentPersonExists(UUID personEntityId) {
+    boolean exists =
+        dsl.fetchExists(
+            DSL.table(DSL.name("person")),
+            DSL.field(DSL.name("person", "entity_id"), UUID.class)
+                .eq(personEntityId)
+                .and(DSL.field(DSL.name("person", "current_ind"), Boolean.class).eq(true)));
+    if (!exists) {
+      throw new NoSuchElementException("Person not found");
+    }
+  }
+
+  @POST
+  @Authenticated
+  @Tag(name = "Event")
+  public Response createEvent(@Valid EventWriteRequest request) {
+    try {
+      return Response.ok(
+              enrichedEventService.getCurrent(
+                  authService.activeAuthenticatedUser(jsonWebToken),
+                  eventService.create(authService.activeAuthenticatedUser(jsonWebToken), request).entityId()))
+          .build();
+    } catch (NoSuchElementException exception) {
+      throw new NotFoundException(exception.getMessage());
+    } catch (IllegalArgumentException exception) {
+      throw new BadRequestException(exception.getMessage());
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+
+  @PUT
+  @Path("/{id}")
+  @Authenticated
+  @Tag(name = "Event")
+  public Response updateEvent(@PathParam("id") UUID id, @Valid EventWriteRequest request) {
+    try {
+      return Response.ok(
+              enrichedEventService.getCurrent(
+                  authService.activeAuthenticatedUser(jsonWebToken),
+                  eventService.update(authService.activeAuthenticatedUser(jsonWebToken), id, request).entityId()))
+          .build();
+    } catch (NoSuchElementException exception) {
+      throw new NotFoundException(exception.getMessage());
+    } catch (IllegalArgumentException exception) {
+      throw new BadRequestException(exception.getMessage());
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+
+  @DELETE
+  @Path("/{id}")
+  @Authenticated
+  @Tag(name = "Event")
+  public Response deleteEvent(@PathParam("id") UUID id) {
+    try {
+      eventService.delete(authService.activeAuthenticatedUser(jsonWebToken), id);
+      return Response.noContent().build();
+    } catch (NoSuchElementException exception) {
+      throw new NotFoundException(exception.getMessage());
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+}

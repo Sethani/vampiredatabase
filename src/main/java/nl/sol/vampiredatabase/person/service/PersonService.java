@@ -3,6 +3,7 @@ package nl.sol.vampiredatabase.person.service;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Set;
 import java.util.UUID;
+import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.common.metadata.AggregateTarget;
 import nl.sol.vampiredatabase.common.metadata.ChangeSetRepository;
 import nl.sol.vampiredatabase.common.metadata.MetadataRepository;
@@ -17,6 +18,8 @@ import org.jooq.DSLContext;
 public class PersonService
     extends AbstractVersionedService<PersonVersion, PersonWriteRequest> {
 
+  private final DSLContext dsl;
+  private final PersonRepository personRepository;
   public PersonService(
       DSLContext dsl,
       PersonRepository personRepository,
@@ -24,6 +27,37 @@ public class PersonService
       MetadataRepository metadataRepository,
       SecurityTagAccessService securityTagAccessService) {
     super(dsl, personRepository, changeSetRepository, metadataRepository, securityTagAccessService);
+    this.dsl = dsl;
+    this.personRepository = personRepository;
+  }
+
+  @Override
+  public PersonVersion getCurrent(AuthenticatedUser actor, UUID entityId) {
+    if (isOwnPerson(actor, entityId)) {
+      return personRepository
+          .findCurrentByEntityIdAnyAccess(dsl, entityId)
+          .orElseThrow(() -> new java.util.NoSuchElementException(notFoundMessage()));
+    }
+    return super.getCurrent(actor, entityId);
+  }
+
+  @Override
+  public PersonVersion getVersionAt(AuthenticatedUser actor, UUID entityId, java.time.OffsetDateTime timestamp) {
+    if (isOwnPerson(actor, entityId)) {
+      return personRepository
+          .findByEntityIdAtAnyAccess(dsl, entityId, timestamp)
+          .orElseThrow(() -> new java.util.NoSuchElementException(notFoundMessage()));
+    }
+    return super.getVersionAt(actor, entityId, timestamp);
+  }
+
+  @Override
+  public java.util.List<PersonVersion> listVersionsBetween(
+      AuthenticatedUser actor, UUID entityId, java.time.OffsetDateTime from, java.time.OffsetDateTime until) {
+    if (isOwnPerson(actor, entityId)) {
+      return personRepository.findVersionsBetweenAnyAccess(dsl, entityId, from, until);
+    }
+    return super.listVersionsBetween(actor, entityId, from, until);
   }
 
   @Override
@@ -57,5 +91,9 @@ public class PersonService
   protected AggregateTarget changeSetOwner(
       org.jooq.DSLContext dsl, UUID entityId, PersonVersion current, PersonWriteRequest request) {
     return new AggregateTarget("person", entityId);
+  }
+
+  private boolean isOwnPerson(AuthenticatedUser actor, UUID entityId) {
+    return actor.personEntityId() != null && actor.personEntityId().equals(entityId);
   }
 }

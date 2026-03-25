@@ -1,6 +1,7 @@
 import { initializeShell } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
-import { adminIndexApi } from "/js/resources.js";
+import { adminIndexApi, referenceApi } from "/js/resources.js";
+import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 import { renderFields, populateFields, readFields } from "/js/ui/form.js";
 import { renderTable } from "/js/ui/table.js";
 
@@ -17,107 +18,109 @@ const tableStatus = document.getElementById("index-table-status");
 await guardPage();
 await initializeShell();
 
+const t = await loadTranslationsMap("admin-indexes", true);
 const datasets = {};
 let currentType = "infoTypes";
 let editingId = null;
 
 const configs = {
     infoTypes: {
-        label: "Info Types",
-        hint: "Defines the info fields users can fill on person records.",
+        label: () => tr("info-types", "Info Types"),
+        hint: () => tr("info-types-hint", "Defines the info fields users can fill on person records."),
         resource: adminIndexApi.infoTypes,
         columns: [
-            { header: "Name", key: "name" },
-            { header: "Base Info", render: (row) => row.baseInfo ? "Yes" : "" },
-            { header: "Security", render: (row) => row.indexDataSecurityId || "" },
-            { header: "Order", render: (row) => row.viewOrder ?? "" }
+            { header: () => tr("name", "Name"), key: "name" },
+            { header: () => tr("base-info", "Base Info"), render: (row) => row.baseInfo ? tr("yes", "Yes") : "" },
+            { header: () => tr("security", "Security"), render: (row) => labelFor("dataSecurity", row.indexDataSecurityId) },
+            { header: () => tr("order", "Order"), render: (row) => row.viewOrder ?? "" }
         ],
         fields: [
-            { name: "name", label: "Name", type: "text", required: true, placeholder: "Apparent age" },
-            { name: "baseInfo", label: "Base Info", type: "checkbox" },
-            { name: "indexDataSecurityId", label: "Security Tag Id", type: "text", placeholder: "Optional UUID" }
+            { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("apparent-age", "Apparent age") },
+            { name: "baseInfo", label: tr("base-info", "Base Info"), type: "checkbox" },
+            { name: "indexDataSecurityId", label: tr("security", "Security"), type: "select", options: (ctx) => asOptions(ctx.dataSecurity) }
         ]
     },
     categories: {
-        label: "Tag Categories",
-        hint: "Defines the groups shown in menus and person search projections.",
+        label: () => tr("tag-categories", "Tag Categories"),
+        hint: () => tr("tag-categories-hint", "Defines the groups shown in menus and person search projections."),
         resource: adminIndexApi.categories,
         columns: [
-            { header: "Name", key: "name" },
-            { header: "Security", render: (row) => row.indexDataSecurityId || "" },
-            { header: "Order", render: (row) => row.viewOrder ?? "" }
+            { header: () => tr("name", "Name"), key: "name" },
+            { header: () => tr("security", "Security"), render: (row) => labelFor("dataSecurity", row.indexDataSecurityId) },
+            { header: () => tr("order", "Order"), render: (row) => row.viewOrder ?? "" }
         ],
         fields: [
-            { name: "name", label: "Name", type: "text", required: true, placeholder: "Domain" },
-            { name: "indexDataSecurityId", label: "Security Tag Id", type: "text", placeholder: "Optional UUID" }
+            { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("domain", "Domain") },
+            { name: "indexDataSecurityId", label: tr("security", "Security"), type: "select", options: (ctx) => asOptions(ctx.dataSecurity) }
         ]
     },
     tags: {
-        label: "Index Tags",
-        hint: "Defines the tag values available inside categories, including relation helpers.",
+        label: () => tr("index-tags", "Index Tags"),
+        hint: () => tr("index-tags-hint", "Defines the tag values available inside categories, including relation helpers."),
         resource: adminIndexApi.tags,
         columns: [
-            { header: "Name", key: "name" },
-            { header: "Category", render: (row) => labelFor("categories", row.categoryId) },
-            { header: "Parent", render: (row) => labelFor("tags", row.parentTagId) },
-            { header: "Related Tag", render: (row) => labelFor("tags", row.relatedIndexTagId) },
-            { header: "Related Category", render: (row) => labelFor("categories", row.relatedCategoryId) },
-            { header: "Rank", key: "rankPoints" }
+            { header: () => tr("name", "Name"), key: "name" },
+            { header: () => tr("category", "Category"), render: (row) => labelFor("categories", row.categoryId) },
+            { header: () => tr("parent", "Parent"), render: (row) => labelFor("tags", row.parentTagId) },
+            { header: () => tr("related-tag", "Related Tag"), render: (row) => labelFor("tags", row.relatedIndexTagId) },
+            { header: () => tr("related-category", "Related Category"), render: (row) => labelFor("categories", row.relatedCategoryId) },
+            { header: () => tr("security", "Security"), render: (row) => labelFor("dataSecurity", row.indexDataSecurityId) },
+            { header: () => tr("rank", "Rank"), key: "rankPoints" }
         ],
         fields: [
-            { name: "name", label: "Name", type: "text", required: true, placeholder: "Citizen to domain" },
-            { name: "categoryId", label: "Category", type: "select", required: true, options: (ctx) => asOptions(ctx.categories) },
-            { name: "parentTagId", label: "Parent Tag", type: "select", options: (ctx) => asOptions(ctx.tags) },
-            { name: "relatedIndexTagId", label: "Related Tag", type: "select", options: (ctx) => asOptions(ctx.tags) },
-            { name: "relatedCategoryId", label: "Related Category", type: "select", options: (ctx) => asOptions(ctx.categories) },
-            { name: "indexDataSecurityId", label: "Security Tag Id", type: "text", placeholder: "Optional UUID" },
-            { name: "rankPoints", label: "Rank Points", type: "number", min: 0, step: 1, required: true }
+            { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("citizen-to-domain", "Citizen to domain") },
+            { name: "categoryId", label: tr("category", "Category"), type: "select", required: true, options: (ctx) => asOptions(ctx.categories) },
+            { name: "parentTagId", label: tr("parent", "Parent"), type: "select", options: (ctx) => asOptions(ctx.tags) },
+            { name: "relatedIndexTagId", label: tr("related-tag", "Related Tag"), type: "select", options: (ctx) => asOptions(ctx.tags) },
+            { name: "relatedCategoryId", label: tr("related-category", "Related Category"), type: "select", options: (ctx) => asOptions(ctx.categories) },
+            { name: "indexDataSecurityId", label: tr("security", "Security"), type: "select", options: (ctx) => asOptions(ctx.dataSecurity) },
+            { name: "rankPoints", label: tr("rank-points", "Rank Points"), type: "number", min: 0, step: 1, required: true }
         ]
     },
     eventTemplates: {
-        label: "Event Templates",
-        hint: "Defines standard event presets that can prefill event creation.",
+        label: () => tr("event-templates", "Event Templates"),
+        hint: () => tr("event-templates-hint", "Defines standard event presets that can prefill event creation."),
         resource: adminIndexApi.eventTemplates,
         columns: [
-            { header: "Name", key: "name" },
-            { header: "Address", render: (row) => row.defaultAddress || "" },
-            { header: "Default Domain", render: (row) => labelFor("tags", row.defaultDomainId) },
-            { header: "Default Host Title", render: (row) => labelFor("tags", row.defaultHostTitleId) },
-            { header: "XP", key: "xp" }
+            { header: () => tr("name", "Name"), key: "name" },
+            { header: () => tr("address", "Address"), render: (row) => row.defaultAddress || "" },
+            { header: () => tr("default-domain", "Default Domain"), render: (row) => labelFor("tags", row.defaultDomainId) },
+            { header: () => tr("default-host-title", "Default Host Title"), render: (row) => labelFor("tags", row.defaultHostTitleId) },
+            { header: () => tr("xp", "XP"), key: "xp" }
         ],
         fields: [
-            { name: "name", label: "Name", type: "text", required: true, placeholder: "Court" },
-            { name: "defaultAddress", label: "Default Address", type: "text", placeholder: "Elysium" },
-            { name: "defaultDomainId", label: "Default Domain Tag", type: "select", options: (ctx) => asOptions(ctx.tags) },
-            { name: "defaultHostTitleId", label: "Default Host Title", type: "select", options: (ctx) => asOptions(ctx.tags) },
-            { name: "xp", label: "XP", type: "number", min: 0, step: 1, required: true }
+            { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("court", "Court") },
+            { name: "defaultAddress", label: tr("default-address", "Default Address"), type: "text", placeholder: tr("elysium", "Elysium") },
+            { name: "defaultDomainId", label: tr("default-domain", "Default Domain"), type: "select", options: (ctx) => asOptions(ctx.tags) },
+            { name: "defaultHostTitleId", label: tr("default-host-title", "Default Host Title"), type: "select", options: (ctx) => asOptions(ctx.tags) },
+            { name: "xp", label: tr("xp", "XP"), type: "number", min: 0, step: 1, required: true }
         ]
     },
     boonTypes: {
-        label: "Boon Types",
-        hint: "Defines the boon sizes that can be recorded between people.",
+        label: () => tr("boon-types", "Boon Types"),
+        hint: () => tr("boon-types-hint", "Defines the boon sizes that can be recorded between people."),
         resource: adminIndexApi.boonTypes,
         columns: [
-            { header: "Name", key: "name" },
-            { header: "Size", key: "size" }
+            { header: () => tr("name", "Name"), key: "name" },
+            { header: () => tr("size", "Size"), key: "size" }
         ],
         fields: [
-            { name: "name", label: "Name", type: "text", required: true, placeholder: "Major" },
-            { name: "size", label: "Size", type: "number", min: 0, step: 1, required: true }
+            { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("major", "Major") },
+            { name: "size", label: tr("size", "Size"), type: "number", min: 0, step: 1, required: true }
         ]
     },
     languages: {
-        label: "Languages",
-        hint: "Defines the language ids available for translations and user profiles.",
+        label: () => tr("languages", "Languages"),
+        hint: () => tr("languages-hint", "Defines the language ids available for translations and user profiles."),
         resource: adminIndexApi.languages,
         idField: "id",
         columns: [
-            { header: "Id", key: "id" },
-            { header: "Name", key: "name" }
+            { header: () => tr("id", "Id"), key: "id" },
+            { header: () => tr("name", "Name"), key: "name" }
         ],
         fields: [
-            { name: "id", label: "Language Id", type: "text", required: true, placeholder: "NL" },
-            { name: "name", label: "Name", type: "text", required: true, placeholder: "Nederlands" }
+            { name: "id", label: tr("language-id", "Language Id"), type: "text", required: true, placeholder: "NL" },
+            { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("dutch", "Nederlands") }
         ]
     }
 };
@@ -132,7 +135,7 @@ editorForm.addEventListener("submit", async (event) => {
     const payload = normalizePayload(readFields(editorFields, config.fields));
 
     try {
-        setEditorStatus(editingId ? "Saving changes..." : "Creating entry...");
+        setEditorStatus(editingId ? tr("saving-changes", "Saving changes...") : tr("creating-entry", "Creating entry..."));
         if (editingId) {
             await config.resource.replace(editingId, payload);
         } else {
@@ -140,25 +143,24 @@ editorForm.addEventListener("submit", async (event) => {
         }
         await loadAllDatasets();
         await switchType(currentType);
-        setEditorStatus(editingId ? "Changes saved." : "Entry created.");
+        setEditorStatus(editingId ? tr("changes-saved", "Changes saved.") : tr("entry-created", "Entry created."));
     } catch (error) {
-        setEditorStatus(error.message || "Save failed.", true);
+        setEditorStatus(error.message || tr("save-failed", "Save failed."), true);
     }
 });
 
 resetButton.addEventListener("click", () => {
     editingId = null;
     renderEditor();
-    setEditorStatus("Editor reset.");
+    setEditorStatus(tr("editor-reset", "Editor reset."));
 });
 
 function buildNav() {
     indexTypeNav.replaceChildren();
-
     for (const [key, config] of Object.entries(configs)) {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = config.label;
+        button.textContent = config.label();
         button.addEventListener("click", async () => {
             currentType = key;
             editingId = null;
@@ -170,10 +172,10 @@ function buildNav() {
 }
 
 async function loadAllDatasets() {
+    datasets.dataSecurity = await referenceApi.dataSecurity().catch(() => []);
     const entries = await Promise.all(
         Object.entries(configs).map(async ([key, config]) => [key, await config.resource.list()])
     );
-
     for (const [key, rows] of entries) {
         datasets[key] = rows;
     }
@@ -182,14 +184,11 @@ async function loadAllDatasets() {
 async function switchType(type) {
     currentType = type;
     const config = configs[type];
-
-    sectionTitle.textContent = config.label;
-    sectionHint.textContent = config.hint;
-
+    sectionTitle.textContent = config.label();
+    sectionHint.textContent = config.hint();
     for (const button of indexTypeNav.querySelectorAll("button")) {
         button.classList.toggle("active", button.dataset.indexType === type);
     }
-
     renderEditor();
     renderRows();
 }
@@ -197,14 +196,8 @@ async function switchType(type) {
 function renderEditor() {
     const config = configs[currentType];
     const record = editingId ? findRecord(currentType, editingId) : {};
-    const fields = config.fields.map((field) =>
-        field.name === config.idField && editingId
-            ? { ...field, placeholder: "", required: true }
-            : field
-    );
-
-    renderFields(editorFields, fields, datasets);
-    populateFields(editorFields, fields, record || {}, datasets);
+    renderFields(editorFields, config.fields, datasets);
+    populateFields(editorFields, config.fields, record || {}, datasets);
 
     const idInput = editorFields.querySelector(`[name="${config.idField || "id"}"]`);
     if (idInput && editingId) {
@@ -215,25 +208,23 @@ function renderEditor() {
         idInput.closest("label")?.classList.add("hidden");
     }
     if (currentType !== "languages") {
-        const languageIdLabel = editorFields.querySelector('[name="id"]')?.closest("label");
-        if (languageIdLabel) {
-            languageIdLabel.classList.add("hidden");
-        }
+        editorFields.querySelector('[name="id"]')?.closest("label")?.classList.add("hidden");
     }
 }
 
 function renderRows() {
     const config = configs[currentType];
     const rows = datasets[currentType] || [];
-
-    setTableStatus(`${rows.length} entries loaded.`);
-
+    setTableStatus(tr("entries-loaded", `${rows.length} entries loaded.`).replace("{count}", String(rows.length)));
     renderTable(tableRoot, {
-        emptyMessage: "No entries yet.",
+        emptyMessage: tr("no-entries-yet", "No entries yet."),
         columns: [
-            ...config.columns,
+            ...config.columns.map((column) => ({
+                ...column,
+                header: typeof column.header === "function" ? column.header() : column.header
+            })),
             {
-                header: "Actions",
+                header: tr("actions", "Actions"),
                 render: (row) => renderActions(row)
             }
         ],
@@ -247,30 +238,30 @@ function renderActions(row) {
 
     const editButton = document.createElement("button");
     editButton.type = "button";
-    editButton.textContent = "Edit";
+    editButton.textContent = tr("edit", "Edit");
     editButton.addEventListener("click", () => {
         editingId = row[configs[currentType].idField || "id"];
         renderEditor();
-        setEditorStatus(`Editing ${row.name || row.id}.`);
+        setEditorStatus(tr("editing-entry", "Editing entry."));
     });
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.className = "quiet-button";
-    deleteButton.textContent = "Delete";
+    deleteButton.textContent = tr("delete", "Delete");
     deleteButton.addEventListener("click", async () => {
         const id = row[configs[currentType].idField || "id"];
         try {
-            setTableStatus("Deleting entry...");
+            setTableStatus(tr("deleting-entry", "Deleting entry..."));
             await configs[currentType].resource.remove(id);
             if (editingId === id) {
                 editingId = null;
             }
             await loadAllDatasets();
             await switchType(currentType);
-            setTableStatus("Entry deleted.");
+            setTableStatus(tr("entry-deleted", "Entry deleted."));
         } catch (error) {
-            setTableStatus(error.message || "Delete failed.", true);
+            setTableStatus(error.message || tr("delete-failed", "Delete failed."), true);
         }
     });
 
@@ -279,6 +270,9 @@ function renderActions(row) {
 }
 
 function findRecord(type, id) {
+    if (type === "dataSecurity") {
+        return (datasets.dataSecurity || []).find((row) => String(row.id) === String(id));
+    }
     return (datasets[type] || []).find((row) => String(row[configs[type].idField || "id"]) === String(id));
 }
 
@@ -287,15 +281,15 @@ function labelFor(type, id) {
         return "";
     }
     const row = findRecord(type, id);
-    return row?.name || row?.id || id;
+    return row?.name || row?.displayName || row?.id || id;
 }
 
 function asOptions(rows) {
     return [
-        { value: "", label: "None" },
+        { value: "", label: tr("none", "None") },
         ...(rows || []).map((row) => ({
             value: row.id,
-            label: row.name || row.id
+            label: row.name || row.displayName || row.id
         }))
     ];
 }
@@ -316,4 +310,8 @@ function setEditorStatus(message, error = false) {
 function setTableStatus(message, error = false) {
     tableStatus.textContent = message;
     tableStatus.classList.toggle("error", error);
+}
+
+function tr(key, fallback) {
+    return translateLabel(t, key, fallback);
 }

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Editor</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="event-editor" data-authenticated-only="true" data-active-only="true" data-required-permission-any="Keeper,Admin" data-translation-title-key="event-editor">
+<header class="hero app-hero">
+    <div>
+        <p class="eyebrow" data-translation-key="events">Events</p>
+        <h1 data-translation-key="event-editor">Event Editor</h1>
+        <p id="event-editor-subtitle" class="lede" data-translation-key="event-editor-subtitle">Create or update an event.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content">
+    <section class="card stack">
+        <div>
+            <h2 data-translation-key="event-details">Event details</h2>
+            <p class="hint" data-translation-key="event-editor-hint">Event editing is restricted to Keeper and Admin accounts.</p>
+        </div>
+        <form id="event-form" class="editor-form-grid">
+            <label>
+                <span data-translation-key="event-template">Event template</span>
+                <div class="inline-combo">
+                    <select id="event-template-select"></select>
+                    <button id="apply-template-button" type="button" class="quiet-button" data-translation-key="apply-template">Apply template</button>
+                </div>
+            </label>
+            <label>
+                <span data-translation-key="event-name">Event name</span>
+                <input id="event-name" type="text" required>
+            </label>
+            <label>
+                <span data-translation-key="event-address">Address</span>
+                <input id="event-address" type="text">
+            </label>
+            <label>
+                <span data-translation-key="event-date">Event date</span>
+                <input id="event-date" type="date" required>
+            </label>
+            <label>
+                <span data-translation-key="event-domain">Domain</span>
+                <select id="event-domain"></select>
+            </label>
+            <label>
+                <span data-translation-key="host">Host</span>
+                <select id="event-host" required></select>
+            </label>
+            <label class="editor-form-wide">
+                <span data-translation-key="description">Description</span>
+                <textarea id="event-description" rows="4"></textarea>
+            </label>
+            <label>
+                <span data-translation-key="url-english">English URL</span>
+                <input id="event-url-en" type="url">
+            </label>
+            <label>
+                <span data-translation-key="url-dutch">Dutch URL</span>
+                <input id="event-url-nl" type="url">
+            </label>
+            <label>
+                <span data-translation-key="url-german">German URL</span>
+                <input id="event-url-de" type="url">
+            </label>
+            <label>
+                <span data-translation-key="security-tag">Security tag</span>
+                <select id="event-security"></select>
+            </label>
+            <label class="editor-checkbox">
+                <input id="event-private" type="checkbox">
+                <span data-translation-key="private-to-creator">Private to creator</span>
+            </label>
+            <div class="editor-form-wide stack">
+                <div>
+                    <span data-translation-key="guests">Guests</span>
+                    <p class="hint" data-translation-key="event-guests-hint">Add visible people as guests for this event.</p>
+                </div>
+                <div class="inline-combo">
+                    <select id="event-guest-select"></select>
+                    <button id="event-add-guest" type="button" class="quiet-button" data-translation-key="add-guest">Add guest</button>
+                </div>
+                <div id="event-guest-list" class="stack"></div>
+            </div>
+            <div class="toolbar editor-form-wide">
+                <a id="event-cancel" href="/person.html" class="quiet-button" data-translation-key="cancel">Cancel</a>
+                <button type="submit" data-translation-key="save-event">Save event</button>
+            </div>
+        </form>
+        <p id="event-editor-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+</main>
+
+<script type="module" src="/js/event-editor-page.js"></script>
+</body>
+</html>
