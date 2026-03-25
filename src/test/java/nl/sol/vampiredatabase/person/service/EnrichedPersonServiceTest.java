@@ -68,6 +68,7 @@ class EnrichedPersonServiceTest {
     dsl.deleteFrom(table(name("info"))).execute();
     dsl.deleteFrom(table(name("tag"))).execute();
     dsl.deleteFrom(table(name("event"))).execute();
+    dsl.deleteFrom(table(name("index_event"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
     dsl.deleteFrom(table(name("note"))).execute();
@@ -194,6 +195,26 @@ class EnrichedPersonServiceTest {
     assertEquals(1, ownerView.tags().getFirst().notes().size());
     assertEquals(0, otherView.infos().size());
     assertEquals(0, otherView.tags().size());
+  }
+
+  @Test
+  void enrichedPersonSkipsVisibleInfoWhenItsIndexMetadataIsHidden() {
+    insertLanguage("EN", "English");
+    UUID metadataSecurityId = insertSecurityTag("Metadata");
+    UUID hiddenInfoIndexId = insertInfoIndex("secret_name", metadataSecurityId);
+    AuthenticatedUser owner = insertUser("owner", Set.of(metadataSecurityId), Set.of());
+    AuthenticatedUser viewer = insertUser("viewer", Set.of(), Set.of());
+
+    PersonVersion person = personService.create(owner, new PersonWriteRequest(null, false));
+    infoService.create(
+        owner,
+        new InfoWriteRequest(hiddenInfoIndexId, "Andreas", person.id(), null, false));
+
+    EnrichedPerson viewerView = enrichedPersonService.getCurrent(viewer, person.entityId());
+
+    assertNotNull(viewerView);
+    assertEquals(person.entityId(), viewerView.entityId());
+    assertTrue(viewerView.infos().isEmpty());
   }
 
   @Test

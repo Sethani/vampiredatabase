@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.common.metadata.Edit;
@@ -170,12 +171,17 @@ public class EnrichedPersonService {
         .orElse(true);
     List<EnrichedInfo> enrichedInfos =
         visibleInfos.stream()
-            .map(
+            .flatMap(
                 info ->
-                    new EnrichedInfo(
-                        info,
-                        visibleIndexInfo(info.indexId(), actor, grantedTags),
-                        wasEditedInLastRevision(info, aggregateLastEdit)))
+                    visibleIndexInfo(info.indexId(), actor, grantedTags)
+                        .map(
+                            indexInfo ->
+                                Stream.of(
+                                    new EnrichedInfo(
+                                        info,
+                                        indexInfo,
+                                        wasEditedInLastRevision(info, aggregateLastEdit))))
+                        .orElseGet(Stream::empty))
             .toList();
     List<EnrichedTag> enrichedTags =
         visibleTags.stream()
@@ -186,11 +192,14 @@ public class EnrichedPersonService {
         person, enrichedInfos, enrichedTags, aggregateLastEdit, aggregateNextEdit, isFirst);
   }
 
-  private IndexInfo visibleIndexInfo(
+  private Optional<IndexInfo> visibleIndexInfo(
       UUID indexId, AuthenticatedUser actor, Set<UUID> grantedTags) {
-    IndexInfo indexInfo = indexInfoRepository.findById(dsl, indexId).orElseThrow();
-    securityTagAccessService.requireAccess(actor, indexInfo.indexDataSecurityId(), false, grantedTags);
-    return indexInfo;
+    return indexInfoRepository
+        .findById(dsl, indexId)
+        .filter(
+            indexInfo ->
+                securityTagAccessService.canAccess(
+                    actor, indexInfo.indexDataSecurityId(), false, grantedTags));
   }
 
   private List<NoteVersion> visibleNotes(
