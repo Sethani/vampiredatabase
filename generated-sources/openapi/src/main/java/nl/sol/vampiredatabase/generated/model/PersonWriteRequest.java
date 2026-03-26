@@ -21,7 +21,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Write model for a person aggregate. The person identifier is supplied in the URL, not in this object. ")
 @JsonTypeName("PersonWriteRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T11:33:53.463071900+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T12:21:14.662862+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class PersonWriteRequest   {
   private UUID indexDataSecurityId;
   private Boolean privacyInd = false;

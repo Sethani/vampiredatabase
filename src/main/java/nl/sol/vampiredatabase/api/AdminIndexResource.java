@@ -473,26 +473,26 @@ public class AdminIndexResource {
   }
 
   private IndexTagWriteRequest toIndexTagWriteRequest(AdminIndexTagMultipartForm form) {
-    String badgeFilename = form.badgeFilename;
-    if (form.badgeFile != null) {
-      badgeFilename = badgeStorageService.storeUploadedBadge(form.badgeFile);
+    String badgeFilename = form.badgeFilename();
+    if (form.badgeFile() != null) {
+      badgeFilename = badgeStorageService.storeUploadedBadge(form.badgeFile());
     }
-    Integer rankPoints = Objects.requireNonNull(form.rankPoints, "Rank points are required");
-    if (form.name == null || form.name.isBlank()) {
+    short rankPoints = form.rankPoints();
+    if (form.name() == null || form.name().isBlank()) {
       throw new WebApplicationException("Name is required", Response.Status.BAD_REQUEST);
     }
-    if (form.categoryId == null) {
+    if (form.categoryId() == null) {
       throw new WebApplicationException("Category id is required", Response.Status.BAD_REQUEST);
     }
     return new IndexTagWriteRequest(
-        form.name,
+        form.name(),
         badgeFilename == null || badgeFilename.isBlank() ? null : badgeFilename,
-        form.parentTagId,
-        form.relatedIndexTagId,
-        form.relatedCategoryId,
-        form.categoryId,
-        form.indexDataSecurityId,
-        rankPoints.shortValue());
+        form.parentTagId(),
+        form.relatedIndexTagId(),
+        form.relatedCategoryId(),
+        form.categoryId(),
+        form.indexDataSecurityId(),
+        rankPoints);
   }
 
   private IndexEventWriteRequest toIndexEventWriteRequest(AdminIndexEventRequest request) {
