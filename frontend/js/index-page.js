@@ -11,6 +11,8 @@ const CUSTOM_LAYOUT_ID = "__custom__";
 const PANEL_FIELDS = "fields";
 const PANEL_FILTERS = "filters";
 const PANEL_SORTING = "sorting";
+const MIN_PAGE_SIZE = 10;
+const MAX_PAGE_SIZE = 100;
 
 const PAGE = document.body.dataset.page || "home";
 
@@ -923,8 +925,8 @@ function renderPagination(response) {
         control.input.max = String(totalPages);
         control.input.disabled = !hasResults;
         control.sizeInput.value = String(currentState.size);
-        control.sizeInput.min = "10";
-        control.sizeInput.max = "1000";
+        control.sizeInput.min = String(MIN_PAGE_SIZE);
+        control.sizeInput.max = String(MAX_PAGE_SIZE);
         control.sizeInput.disabled = !hasResults;
         control.total.textContent = `${translateLabel(t, "of", "of")} ${totalPages}`;
 
@@ -991,7 +993,7 @@ function clampPageSize(pageSize) {
     if (!Number.isFinite(parsed)) {
         return 25;
     }
-    return Math.min(Math.max(parsed, 10), 1000);
+    return Math.min(Math.max(parsed, MIN_PAGE_SIZE), MAX_PAGE_SIZE);
 }
 
 function buildColumns() {
