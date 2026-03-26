@@ -1,6 +1,8 @@
 services:
   web:
-    image: nginx:1.27-alpine
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
     depends_on:
       - api
     ports:
@@ -9,7 +11,6 @@ services:
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
       - ./frontend/badges:/usr/share/nginx/html/badges
-      - ./docker/nginx/active-prod.conf.template:/etc/nginx/templates/default.conf.template:ro
       - letsencrypt-conf:/etc/letsencrypt
       - letsencrypt-www:/var/www/certbot
     environment:
@@ -41,14 +42,18 @@ services:
       POSTGRES_PASSWORD: vampire
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./backups:/backups
 
   certbot:
     image: certbot/certbot:latest
     volumes:
       - letsencrypt-conf:/etc/letsencrypt
       - letsencrypt-www:/var/www/certbot
+    environment:
+      DOMAIN: ${DOMAIN}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL}
     entrypoint: /bin/sh
-    command: -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h; done'
+    command: -c 'trap exit TERM; while :; do if [ -z "$DOMAIN" ] || [ -z "$LETSENCRYPT_EMAIL" ]; then echo "DOMAIN and LETSENCRYPT_EMAIL must be set."; exit 1; fi; if [ -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then certbot renew --webroot -w /var/www/certbot --quiet || true; sleep 12h; else certbot certonly --webroot -w /var/www/certbot -d "$DOMAIN" --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email || true; sleep 60; fi; done'
 
 volumes:
   postgres-data:

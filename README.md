@@ -2,38 +2,58 @@
 
 ## Main Commands
 
-Normal development start:
+The repository now uses Docker Compose directly as the primary interface. No host Java, PowerShell, or `.cmd` wrappers are required for normal operations.
 
-```powershell
-.\run-dev.cmd
+Requirements:
+
+- Docker with `docker compose`
+
+Development start:
+
+```text
+docker compose -p vampiredatabase-dev -f docker-compose.dev.yml up -d --build --force-recreate
 ```
 
-Normal production start:
+Production start:
 
-```powershell
-.\run-prod.cmd
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml up -d --build
 ```
 
-Clean reboot of production without destroying the database:
+Production start without legacy seed import:
 
-```powershell
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml -f docker-compose.prod.nolegacy.yml up -d --build
+```
+
+Check running services:
+
+```text
+docker compose -p vampiredatabase-dev -f docker-compose.dev.yml ps
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml ps
+```
+
+Show logs:
+
+```text
+docker compose -p vampiredatabase-dev -f docker-compose.dev.yml logs --tail=200
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml logs --tail=200 api
+```
+
+Stop stacks:
+
+```text
+docker compose -p vampiredatabase-dev -f docker-compose.dev.yml down --remove-orphans
 docker compose -p vampiredatabase-prod -f docker-compose.prod.yml down --remove-orphans
-.\run-prod.cmd
 ```
 
-Clean reboot of development:
-
-```powershell
-.\run-dev.cmd
-```
-
-`run-dev.cmd` is intentionally destructive and recreates the dev database every time.
+Development is intentionally destructive. `--force-recreate` recreates the temporary PostgreSQL container so the dev database starts clean.
 
 ## Environment Model
 
 Development:
 
-- uses [`docker-compose.dev.yml`](/C:/Users/Laptop/OneDrive/code/vampiredatabase/docker-compose.dev.yml)
+- uses [`docker-compose.dev.yml`](/C:/code/vampiredatabase/docker-compose.dev.yml)
 - is destructive by design
 - uses temporary PostgreSQL storage
 - applies schema and baseline reference data
@@ -42,10 +62,11 @@ Development:
 
 Production:
 
-- uses [`docker-compose.prod.yml`](/C:/Users/Laptop/OneDrive/code/vampiredatabase/docker-compose.prod.yml)
+- uses [`docker-compose.prod.yml`](/C:/code/vampiredatabase/docker-compose.prod.yml)
+- can optionally use [`docker-compose.prod.nolegacy.yml`](/C:/code/vampiredatabase/docker-compose.prod.nolegacy.yml) to suppress legacy import
 - keeps PostgreSQL data in a named Docker volume
-- imports legacy data on startup by default
-- bootstraps Let's Encrypt automatically on first run
+- writes database dumps into `./backups/`
+- bootstraps Let's Encrypt automatically inside the containers
 - keeps cert renewal running in the `certbot` container
 
 ## Server Migration
@@ -65,93 +86,66 @@ If the deployment config grows later, review any other production-facing values 
 
 ### 2. Freeze Writes on the Old Server
 
-Take the old server out of service before the final dump so the restored database matches the last live state.
+Stop the write-capable services but keep PostgreSQL running long enough to take the final dump:
 
-For example, stop the public stack after notifying users:
-
-```powershell
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml down --remove-orphans
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml stop web api
 ```
 
 ### 3. Create a Production Dump on the Old Server
 
-Create a custom-format dump from the production PostgreSQL container:
+The production database container mounts `./backups` into `/backups`, so dumps can be written directly into the repository:
 
-```powershell
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml exec db `
-  pg_dump -U vampire -d vampiredatabase -Fc -f /tmp/vampiredatabase-prod.dump
-```
-
-Copy the dump out of the container into the repository directory:
-
-```powershell
-docker cp vampiredatabase-prod-db-1:/tmp/vampiredatabase-prod.dump .\vampiredatabase-prod.dump
-```
-
-If your container name differs, confirm it first:
-
-```powershell
-docker ps --format "{{.Names}}"
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml exec db pg_dump -U vampire -d vampiredatabase -Fc -f /backups/vampiredatabase-prod.dump
 ```
 
 ### 4. Transfer the Dump to the New Server
 
-From your local machine or from the old server, copy the dump to the new host:
+Copy the dump to the new host:
 
-```powershell
-scp .\vampiredatabase-prod.dump user@new-server:/home/user/vampiredatabase/
+```text
+scp backups/vampiredatabase-prod.dump user@new-server:/home/user/vampiredatabase/backups/
 ```
 
-### 5. Start the New Server Without Legacy Seed Import
+### 5. Restore on the New Server
 
-On the new server, start the stack once without the production legacy import. This allows PostgreSQL and certificates to initialize without overwriting the restored data with the legacy seed migration:
+Start production without legacy seed import:
 
-```powershell
-.\scripts\start-prod.ps1 -WithoutLegacy
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml -f docker-compose.prod.nolegacy.yml up -d --build
 ```
 
-### 6. Restore the Dump Into the New Server Database
+Clear the target schema:
 
-Copy the dump into the new PostgreSQL container:
-
-```powershell
-docker cp .\vampiredatabase-prod.dump vampiredatabase-prod-db-1:/tmp/vampiredatabase-prod.dump
-```
-
-Clear the new server database before restore:
-
-```powershell
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml exec db `
-  psql -U vampire -d vampiredatabase -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml exec db psql -U vampire -d vampiredatabase -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 ```
 
 Restore the dump:
 
-```powershell
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml exec db `
-  pg_restore -U vampire -d vampiredatabase --clean --if-exists /tmp/vampiredatabase-prod.dump
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml exec db pg_restore -U vampire -d vampiredatabase --clean --if-exists /backups/vampiredatabase-prod.dump
 ```
 
-### 7. Restart the Application
+Restart the API after restore:
 
-Restart the production stack without legacy import:
-
-```powershell
-.\scripts\start-prod.ps1 -WithoutLegacy
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml restart api
 ```
 
-### 8. Verify Before Switching Traffic
+### 6. Verify Before Switching Traffic
 
 Check the containers:
 
-```powershell
+```text
 docker compose -p vampiredatabase-prod -f docker-compose.prod.yml ps
 ```
 
 Check API logs:
 
-```powershell
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml logs api --tail=200
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml logs --tail=200 api
 ```
 
 Then verify:
@@ -164,20 +158,20 @@ Then verify:
 ### Notes
 
 - Keep PostgreSQL major versions compatible across old and new servers when possible.
-- For a migrated production database, use `-WithoutLegacy`; the legacy seed import is for bootstrap/import scenarios, not for restoring a real production snapshot.
-- Do not run destructive `down -v` commands on production during migration unless you intentionally want to delete the database volume.
+- For a migrated production database, use `docker-compose.prod.nolegacy.yml`; the legacy seed import is for bootstrap/import scenarios, not for restoring a real production snapshot.
+- Do not run `down -v` on production during migration unless you intentionally want to delete the database volume.
 
 ## Destructive Reset
 
 Destroy development stack and data:
 
-```powershell
+```text
 docker compose -p vampiredatabase-dev -f docker-compose.dev.yml down -v --remove-orphans
 ```
 
 Destroy production stack and data:
 
-```powershell
+```text
 docker compose -p vampiredatabase-prod -f docker-compose.prod.yml down -v --remove-orphans
 ```
 
@@ -189,7 +183,7 @@ Important paths:
 
 - `frontend/` static frontend pages, scripts, styles, assets
 - `docker/` nginx and API container files
-- `scripts/` Windows entry points and support scripts
+- `scripts/` support scripts and generators
 - `openapi/openapi.yaml` editable API contract source
 - `src/main/java/` handwritten Quarkus application code
 - `src/main/resources/application.properties` runtime configuration
@@ -210,7 +204,7 @@ There are two migration tracks:
   - contains schema plus baseline reference/site data
 - `db/migration/seed`
   - used only for production legacy import
-  - enabled by the prod startup path
+  - enabled only when production is started without the `docker-compose.prod.nolegacy.yml` override
 
 Development should stay empty apart from baseline data.
 Production is the only environment that should import the legacy dataset.
@@ -219,8 +213,14 @@ Production is the only environment that should import the legacy dataset.
 
 jOOQ generation:
 
-```powershell
-.\mvnw.cmd -Pjooq-codegen generate-sources
+```text
+./mvnw -Pjooq-codegen generate-sources
+```
+
+On Windows:
+
+```text
+mvnw.cmd -Pjooq-codegen generate-sources
 ```
 
 OpenAPI-generated server sources are produced during the Maven build from:
@@ -233,8 +233,14 @@ openapi/openapi.yaml
 
 Run tests:
 
-```powershell
-.\mvnw.cmd test
+```text
+./mvnw test
+```
+
+On Windows:
+
+```text
+mvnw.cmd test
 ```
 
 ## Notes

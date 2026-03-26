@@ -1,0 +1,4 @@
+services:
+  api:
+    environment:
+      APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START: "false"
