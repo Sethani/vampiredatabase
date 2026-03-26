@@ -16,7 +16,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Write model for a single info row. Existing rows may include an id; new rows omit it. ")
 @JsonTypeName("InfoWriteRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T12:21:14.662862+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T20:56:48.159672700+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class InfoWriteRequest   {
   private UUID id;
   private UUID indexId;

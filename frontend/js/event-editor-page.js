@@ -9,7 +9,7 @@ const user = await initializeShell();
 const t = await loadTranslationsMap("event-editor", true);
 
 const routeParams = new URLSearchParams(window.location.search);
-const eventId = routeParams.get("id");
+let currentEventId = routeParams.get("id");
 const personId = routeParams.get("personId") || user?.personEntityId || "";
 
 const subtitle = document.getElementById("event-editor-subtitle");
@@ -24,6 +24,7 @@ const securitySelect = document.getElementById("event-security");
 const guestSelect = document.getElementById("event-guest-select");
 const guestPickerMount = document.getElementById("event-guest-picker");
 const guestList = document.getElementById("event-guest-list");
+const addDomainGuestsButton = document.getElementById("event-add-domain-guests");
 const selectedGuestIds = new Map();
 
 const [templates, domains, people, securityOptions] = await Promise.all([
@@ -43,7 +44,7 @@ const hostPicker = createPersonReferencePicker({
     selectedId: personId,
     defaultOptions: people,
     onChange: (value) => {
-        if (!eventId && value) {
+        if (!currentEventId && value) {
             cancelLink.href = `/person.html?id=${encodeURIComponent(value)}#events`;
         }
     }
@@ -62,9 +63,7 @@ if (personId) {
     cancelLink.href = `/person.html?id=${encodeURIComponent(personId)}#events`;
 }
 
-subtitle.textContent = eventId
-    ? translateLabel(t, "editing-event", "Update an existing event.")
-    : translateLabel(t, "event-editor-subtitle", "Create or update an event.");
+updateSubtitle();
 renderGuests();
 
 document.getElementById("apply-template-button").addEventListener("click", () => {
@@ -87,39 +86,40 @@ document.getElementById("event-add-guest").addEventListener("click", () => {
     renderGuests();
 });
 
-if (eventId) {
-    await loadEvent(eventId);
+addDomainGuestsButton.addEventListener("click", async () => {
+    const domainId = emptyToNull(domainSelect.value);
+    if (!domainId) {
+        setStatus(
+            translateLabel(t, "event-domain-required-for-guests", "Select a domain before adding domain guests."),
+            true
+        );
+        return;
+    }
+
+    try {
+        const targetEventId = await saveEvent({ redirectAfterSave: false });
+        setStatus(translateLabel(t, "adding-domain-guests", "Adding domain guests..."), false);
+        const participants = await eventApi.addParticipantsFromDomain(targetEventId, domainId);
+        await syncGuestsFromParticipants(participants || []);
+        setStatus(translateLabel(t, "domain-guests-added", "Domain guests added."), false);
+    } catch (error) {
+        setStatus(
+            error.message || translateLabel(t, "domain-guests-add-failed", "Domain guests could not be added."),
+            true
+        );
+    }
+});
+
+if (currentEventId) {
+    await loadEvent(currentEventId);
 }
 
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const payload = {
-        name: document.getElementById("event-name").value.trim(),
-        address: emptyToNull(document.getElementById("event-address").value),
-        eventDate: document.getElementById("event-date").value,
-        domainId: emptyToNull(domainSelect.value),
-        hostId: hostSelect.value,
-        description: emptyToNull(document.getElementById("event-description").value),
-        urlEn: emptyToNull(document.getElementById("event-url-en").value),
-        urlNl: emptyToNull(document.getElementById("event-url-nl").value),
-        urlDe: emptyToNull(document.getElementById("event-url-de").value),
-        indexDataSecurityId: emptyToNull(securitySelect.value),
-        privacyInd: document.getElementById("event-private").checked
-    };
-
-    setStatus(
-        eventId
-            ? translateLabel(t, "saving-event", "Saving event...")
-            : translateLabel(t, "creating-event", "Creating event..."),
-        false
-    );
 
     try {
-        const saved = eventId
-            ? await eventApi.replace(eventId, payload)
-            : await eventApi.create(payload);
-        const targetId = saved?.event?.entityId || saved?.entityId || eventId;
-        await eventApi.replaceParticipants(targetId, { participantIds: [...selectedGuestIds.keys()] });
+        const payload = buildPayload();
+        await saveEvent({ redirectAfterSave: true });
         window.location.href = `/person.html?id=${encodeURIComponent(payload.hostId)}#events`;
     } catch (error) {
         setStatus(error.message || translateLabel(t, "event-save-failed", "Event save failed."), true);
@@ -131,7 +131,6 @@ async function loadEvent(id) {
     try {
         const event = await eventApi.get(id);
         const value = event.event || event;
-        selectedGuestIds.clear();
         await hydratePersonOption(hostSelect, value.hostId, event.host?.displayName);
         document.getElementById("event-name").value = value.name || "";
         document.getElementById("event-address").value = value.address || "";
@@ -144,20 +143,75 @@ async function loadEvent(id) {
         document.getElementById("event-url-de").value = value.urlDe || "";
         securitySelect.value = value.indexDataSecurityId || "";
         document.getElementById("event-private").checked = Boolean(value.privacyInd);
-        await Promise.all((event.participants || []).map(async (entry) => {
-            const person = entry.person;
-            const participantId = person?.entityId || person?.id || entry.participant?.participantEntityId;
-            if (participantId) {
-                const personLabel = await resolvePersonLabel(participantId, person?.displayName);
-                selectedGuestIds.set(participantId, personLabel);
-            }
-        }));
+        await syncGuestsFromParticipants(event.participants || []);
         guestPicker.setSelected("", "");
-        renderGuests();
         setStatus("", false);
     } catch (error) {
         setStatus(error.message || translateLabel(t, "event-load-failed", "Event could not be loaded."), true);
     }
+}
+
+async function saveEvent({ redirectAfterSave }) {
+    const payload = buildPayload();
+    if (!payload.name || !payload.eventDate || !payload.hostId) {
+        form.reportValidity();
+        throw new Error(translateLabel(t, "event-save-failed", "Event save failed."));
+    }
+
+    setStatus(
+        currentEventId
+            ? translateLabel(t, "saving-event", "Saving event...")
+            : translateLabel(t, "creating-event", "Creating event..."),
+        false
+    );
+
+    const saved = currentEventId
+        ? await eventApi.replace(currentEventId, payload)
+        : await eventApi.create(payload);
+    const targetId = saved?.event?.entityId || saved?.entityId || currentEventId;
+    await eventApi.replaceParticipants(targetId, { participantIds: [...selectedGuestIds.keys()] });
+
+    if (!currentEventId && targetId) {
+        currentEventId = targetId;
+        routeParams.set("id", currentEventId);
+        window.history.replaceState({}, "", `${window.location.pathname}?${routeParams.toString()}`);
+        updateSubtitle();
+    }
+
+    if (!redirectAfterSave) {
+        setStatus(translateLabel(t, "event-saved", "Event saved."), false);
+    }
+
+    return targetId;
+}
+
+function buildPayload() {
+    return {
+        name: document.getElementById("event-name").value.trim(),
+        address: emptyToNull(document.getElementById("event-address").value),
+        eventDate: document.getElementById("event-date").value,
+        domainId: emptyToNull(domainSelect.value),
+        hostId: hostSelect.value,
+        description: emptyToNull(document.getElementById("event-description").value),
+        urlEn: emptyToNull(document.getElementById("event-url-en").value),
+        urlNl: emptyToNull(document.getElementById("event-url-nl").value),
+        urlDe: emptyToNull(document.getElementById("event-url-de").value),
+        indexDataSecurityId: emptyToNull(securitySelect.value),
+        privacyInd: document.getElementById("event-private").checked
+    };
+}
+
+async function syncGuestsFromParticipants(participants) {
+    selectedGuestIds.clear();
+    await Promise.all((participants || []).map(async (entry) => {
+        const person = entry.person;
+        const participantId = person?.entityId || person?.id || entry.participant?.participantEntityId;
+        if (participantId) {
+            const personLabel = await resolvePersonLabel(participantId, person?.displayName);
+            selectedGuestIds.set(participantId, personLabel);
+        }
+    }));
+    renderGuests();
 }
 
 function populateReferenceSelect(select, items, emptyLabel, allowEmpty = false) {
@@ -235,6 +289,12 @@ function renderGuests() {
 
         guestList.appendChild(row);
     });
+}
+
+function updateSubtitle() {
+    subtitle.textContent = currentEventId
+        ? translateLabel(t, "editing-event", "Update an existing event.")
+        : translateLabel(t, "event-editor-subtitle", "Create or update an event.");
 }
 
 function emptyToNull(value) {

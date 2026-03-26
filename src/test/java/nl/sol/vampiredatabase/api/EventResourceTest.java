@@ -1,6 +1,7 @@
 package nl.sol.vampiredatabase.api;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
@@ -22,6 +23,8 @@ import nl.sol.vampiredatabase.info.model.InfoWriteRequest;
 import nl.sol.vampiredatabase.info.service.InfoService;
 import nl.sol.vampiredatabase.person.model.PersonWriteRequest;
 import nl.sol.vampiredatabase.person.service.PersonService;
+import nl.sol.vampiredatabase.tag.model.TagWriteRequest;
+import nl.sol.vampiredatabase.tag.service.TagService;
 import nl.sol.vampiredatabase.testing.PostgresTestResource;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,18 +39,21 @@ class EventResourceTest {
   private final EventService eventService;
   private final InfoService infoService;
   private final PersonService personService;
+  private final TagService tagService;
 
   EventResourceTest(
       DSLContext dsl,
       PasswordService passwordService,
       EventService eventService,
       InfoService infoService,
-      PersonService personService) {
+      PersonService personService,
+      TagService tagService) {
     this.dsl = dsl;
     this.passwordService = passwordService;
     this.eventService = eventService;
     this.infoService = infoService;
     this.personService = personService;
+    this.tagService = tagService;
   }
 
   @BeforeEach
@@ -60,6 +66,7 @@ class EventResourceTest {
     dsl.deleteFrom(table(name("history_group"))).execute();
     dsl.deleteFrom(table(name("event_participant"))).execute();
     dsl.deleteFrom(table(name("event"))).execute();
+    dsl.deleteFrom(table(name("tag"))).execute();
     dsl.deleteFrom(table(name("translations_info"))).execute();
     dsl.deleteFrom(table(name("translations_tags"))).execute();
     dsl.deleteFrom(table(name("translations_category"))).execute();
@@ -293,6 +300,70 @@ class EventResourceTest {
         .body("participants[0].person.displayName", equalTo("Guest Name"));
   }
 
+  @Test
+  void keeperCanAddEventParticipantsFromDomainMembership() {
+    UUID nameInfoId = insertIndexInfo("First name");
+    UUID domainCategoryId = insertIndexCategory("domain");
+    UUID citizenCategoryId = insertIndexCategory("citizen_status");
+    UUID utrechtDomainId = insertIndexTag("utrecht", domainCategoryId, null);
+    UUID citizenTagId = insertIndexTag("citizen", citizenCategoryId, domainCategoryId);
+    UUID princeTagId = insertIndexTag("prince", citizenCategoryId, domainCategoryId);
+    UUID keeperUserId = UUID.randomUUID();
+    insertUser(keeperUserId, "domain-keeper", "secret123", null, Set.of("Keeper"), Set.of());
+
+    AuthenticatedUser keeperActor =
+        new AuthenticatedUser(
+            keeperUserId, "domain-keeper", "domain-keeper", "EN", null, "business", true, Set.of("Keeper"));
+    UUID hostEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID citizenEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID princeEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID outsiderEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID eventDomainId = insertDomainTag();
+    UUID eventEntityId =
+        eventService.create(
+                keeperActor,
+                new EventWriteRequest(
+                    "Utrecht Court",
+                    null,
+                    LocalDate.of(2026, 3, 29),
+                    null,
+                    null,
+                    eventDomainId,
+                    hostEntityId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false))
+            .entityId();
+
+    infoService.create(keeperActor, new InfoWriteRequest(nameInfoId, "Citizen Name", citizenEntityId, null, false));
+    infoService.create(keeperActor, new InfoWriteRequest(nameInfoId, "Prince Name", princeEntityId, null, false));
+    infoService.create(keeperActor, new InfoWriteRequest(nameInfoId, "Outsider Name", outsiderEntityId, null, false));
+
+    tagService.create(keeperActor, new TagWriteRequest(utrechtDomainId, citizenEntityId, null, null, null, null, false));
+    tagService.create(
+        keeperActor,
+        new TagWriteRequest(princeTagId, princeEntityId, null, utrechtDomainId, null, null, false));
+    tagService.create(
+        keeperActor,
+        new TagWriteRequest(citizenTagId, outsiderEntityId, null, null, null, null, false));
+
+    String accessToken = loginAndGetAccessToken("domain-keeper", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .when()
+        .post("/api/event/{id}/participants/domain/{domainId}", eventEntityId, utrechtDomainId)
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(2))
+        .body("person.displayName", containsInAnyOrder("Citizen Name", "Prince Name"));
+  }
+
   private void insertUser(
       UUID userId,
       String username,
@@ -364,17 +435,8 @@ class EventResourceTest {
   }
 
   private UUID insertDomainTag() {
-    UUID categoryId = UUID.randomUUID();
-    UUID tagId = UUID.randomUUID();
-    dsl.insertInto(table(name("index_category")))
-        .columns(field(name("id")), field(name("name")))
-        .values(categoryId, "event_domain")
-        .execute();
-    dsl.insertInto(table(name("index_tag")))
-        .columns(field(name("id")), field(name("name")), field(name("category_id")))
-        .values(tagId, "event_domain_tag", categoryId)
-        .execute();
-    return tagId;
+    UUID categoryId = insertIndexCategory("event_domain");
+    return insertIndexTag("event_domain_tag", categoryId, null);
   }
 
   private UUID insertIndexInfo(String name) {
@@ -382,6 +444,28 @@ class EventResourceTest {
     dsl.insertInto(table(name("index_info")))
         .columns(field(name("id")), field(name("name")), field(name("base_info")), field(name("view_order")))
         .values(id, name, true, 1)
+        .execute();
+    return id;
+  }
+
+  private UUID insertIndexCategory(String nameValue) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_category")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, nameValue)
+        .execute();
+    return id;
+  }
+
+  private UUID insertIndexTag(String nameValue, UUID categoryId, UUID relatedCategoryId) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_tag")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("category_id")),
+            field(name("related_category_id")))
+        .values(id, nameValue, categoryId, relatedCategoryId)
         .execute();
     return id;
   }

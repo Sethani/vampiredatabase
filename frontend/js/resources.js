@@ -84,6 +84,13 @@ export const eventApi = {
     },
     replaceParticipants(id, payload, options = {}) {
         return apiPut(`/api/event/${encodeURIComponent(id)}/participants`, payload, options);
+    },
+    addParticipantsFromDomain(id, domainId, options = {}) {
+        return apiPost(
+            `/api/event/${encodeURIComponent(id)}/participants/domain/${encodeURIComponent(domainId)}`,
+            null,
+            options
+        );
     }
 };
 
