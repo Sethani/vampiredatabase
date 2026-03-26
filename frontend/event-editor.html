@@ -62,7 +62,9 @@
             </label>
             <label>
                 <span data-translation-key="host">Host</span>
-                <select id="event-host" required></select>
+                <div id="event-host-picker" class="stack">
+                    <select id="event-host" required></select>
+                </div>
             </label>
             <label class="editor-form-wide">
                 <span data-translation-key="description">Description</span>
@@ -93,8 +95,10 @@
                     <span data-translation-key="guests">Guests</span>
                     <p class="hint" data-translation-key="event-guests-hint">Add visible people as guests for this event.</p>
                 </div>
-                <div class="inline-combo">
+                <div id="event-guest-picker" class="stack">
                     <select id="event-guest-select"></select>
+                </div>
+                <div class="inline-combo">
                     <button id="event-add-guest" type="button" class="quiet-button" data-translation-key="add-guest">Add guest</button>
                 </div>
                 <div id="event-guest-list" class="stack"></div>

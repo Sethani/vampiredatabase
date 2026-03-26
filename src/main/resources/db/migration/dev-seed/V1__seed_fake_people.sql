@@ -1,6 +1,6 @@
 -- Development-only fake data seed.
 --
--- Inserts 40 visible fake people with linked status/title tags, lineage and
+-- Inserts ${person_count} visible fake people with linked status/title tags, lineage and
 -- blood-bond relationships, plus boons and events so the dev environment has
 -- realistic data after each destructive rebuild.
 
@@ -61,7 +61,7 @@ SELECT
         WHEN 37 THEN 'scourge'
         ELSE NULL
     END AS title_name
-FROM generate_series(1, 40) AS gs(i);
+FROM generate_series(1, ${person_count}) AS gs(i);
 
 CREATE TEMP TABLE dev_person_versions AS
 WITH inserted AS (

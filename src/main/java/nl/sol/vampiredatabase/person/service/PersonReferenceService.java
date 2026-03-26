@@ -20,6 +20,8 @@ import org.jooq.DSLContext;
 
 @ApplicationScoped
 public class PersonReferenceService {
+  private static final int DEFAULT_LIMIT = 20;
+  private static final int MAX_LIMIT = 500;
 
   private final DSLContext dsl;
   private final PersonRepository personRepository;
@@ -41,7 +43,7 @@ public class PersonReferenceService {
   }
 
   public List<ReferenceOption> searchVisible(AuthenticatedUser actor, String query, Integer limit) {
-    int cappedLimit = Math.max(1, Math.min(limit == null ? 20 : limit, 100));
+    int cappedLimit = Math.max(1, Math.min(limit == null ? DEFAULT_LIMIT : limit, MAX_LIMIT));
     String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
     List<String> tokens =
         normalizedQuery.isBlank() ? List.of() : List.of(normalizedQuery.split("\\s+"));

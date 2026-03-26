@@ -1,5 +1,6 @@
 import { initializeShell } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
+import { createPersonReferencePicker } from "/js/person-reference-picker.js";
 import { boonApi, personApi, referenceApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 
@@ -18,21 +19,41 @@ const cancelLink = document.getElementById("boon-cancel");
 const boonTypeSelect = document.getElementById("boon-type");
 const debtorSelect = document.getElementById("boon-debtor");
 const creditorSelect = document.getElementById("boon-creditor");
+const debtorPickerMount = document.getElementById("boon-debtor-picker");
+const creditorPickerMount = document.getElementById("boon-creditor-picker");
 const securitySelect = document.getElementById("boon-security");
 
 const [boonTypes, people, securityOptions] = await Promise.all([
     referenceApi.boonTypes().catch(() => []),
-    referenceApi.people("", 100).catch(() => []),
+    referenceApi.people("", 500).catch(() => []),
     referenceApi.dataSecurity().catch(() => [])
 ]);
 
 populateReferenceSelect(boonTypeSelect, boonTypes, translateLabel(t, "select-boon-type", "Select a boon type"));
-populateReferenceSelect(debtorSelect, people, translateLabel(t, "select-person", "Select a person"));
-populateReferenceSelect(creditorSelect, people, translateLabel(t, "select-person", "Select a person"));
 populateReferenceSelect(securitySelect, securityOptions, translateLabel(t, "standard-access", "Standard access"), true);
 
+const debtorPicker = createPersonReferencePicker({
+    t,
+    select: debtorSelect,
+    selectedId: personId,
+    defaultOptions: people,
+    onChange: (value) => {
+        if (!boonId && value) {
+            cancelLink.href = `/person.html?id=${encodeURIComponent(value)}#boons`;
+        }
+    }
+});
+debtorPickerMount.replaceChildren(debtorPicker.container);
+
+const creditorPicker = createPersonReferencePicker({
+    t,
+    select: creditorSelect,
+    defaultOptions: people
+});
+creditorPickerMount.replaceChildren(creditorPicker.container);
+
 if (personId) {
-    debtorSelect.value = personId;
+    debtorPicker.setSelected(personId, "");
     cancelLink.href = `/person.html?id=${encodeURIComponent(personId)}#boons`;
 }
 
@@ -81,8 +102,8 @@ async function loadBoon(id) {
             hydratePersonOption(creditorSelect, value.creditorId, derivePersonDisplayLabel(boon.creditor, ""))
         ]);
         boonTypeSelect.value = value.indexId || "";
-        debtorSelect.value = value.debtorId || personId || "";
-        creditorSelect.value = value.creditorId || "";
+        debtorPicker.setSelected(value.debtorId || personId || "", derivePersonDisplayLabel(boon.debtor, ""));
+        creditorPicker.setSelected(value.creditorId || "", derivePersonDisplayLabel(boon.creditor, ""));
         document.getElementById("boon-granted-at").value = toDateValue(value.grantedAt);
         document.getElementById("boon-fulfilled-at").value = toDateValue(value.fulfilledAt);
         securitySelect.value = value.indexDataSecurityId || "";
@@ -91,16 +112,6 @@ async function loadBoon(id) {
     } catch (error) {
         setStatus(error.message || translateLabel(t, "boon-load-failed", "Boon could not be loaded."), true);
     }
-}
-
-function populateReferenceSelect(select, items, emptyLabel, allowEmpty = false) {
-    select.replaceChildren();
-    if (allowEmpty || emptyLabel) {
-        select.appendChild(new Option(emptyLabel, ""));
-    }
-    items.forEach((item) => {
-        select.appendChild(new Option(item.displayName || item.name || item.id, item.id));
-    });
 }
 
 function ensureOptionLabel(select, value, label) {
@@ -115,6 +126,16 @@ function ensureOptionLabel(select, value, label) {
     }
 
     select.appendChild(new Option(label, value));
+}
+
+function populateReferenceSelect(select, items, emptyLabel, allowEmpty = false) {
+    select.replaceChildren();
+    if (allowEmpty || emptyLabel) {
+        select.appendChild(new Option(emptyLabel, ""));
+    }
+    items.forEach((item) => {
+        select.appendChild(new Option(item.displayName || item.name || item.id, item.id));
+    });
 }
 
 async function hydratePersonOption(select, value, fallbackLabel) {

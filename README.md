@@ -8,7 +8,7 @@ Development:
 - is destructive by design
 - uses temporary PostgreSQL storage
 - applies schema and baseline reference data
-- applies a dev-only fake data seed with 40 people, linked tags, boons, and events
+- applies a dev-only fake data seed with a configurable number of people, linked tags, boons, and events
 - does not import legacy people data
 - can run at the same time as production
 
@@ -18,6 +18,7 @@ Production:
 - can optionally use [`docker-compose.prod.nolegacy.yml`](/C:/code/vampiredatabase/docker-compose.prod.nolegacy.yml) to suppress legacy import
 - keeps PostgreSQL data in a named Docker volume
 - writes database dumps into `./backups/`
+- runs automated PostgreSQL backups in a dedicated `backup` service
 - bootstraps Let's Encrypt automatically inside the containers
 - keeps cert renewal running in the `certbot` container
 
@@ -49,6 +50,7 @@ Flyway schema migrations run automatically on API startup.
 - `db/migration/dev-seed`
   - used only for development fake data
   - enabled by `APP_FLYWAY_DEV_SEED_MIGRATE_AT_START`
+  - person count controlled by `APP_FLYWAY_DEV_SEED_PERSON_COUNT` and defaults to `40`
 - `db/migration/seed`
   - used only for production legacy import
   - enabled only when production is started without the `docker-compose.prod.nolegacy.yml` override
@@ -70,6 +72,14 @@ After startup:
 - the PostgreSQL container listens on `localhost:5433` on the host
 - inside the container network, PostgreSQL is still on `db:5432`
 - the dev database is recreated on each forced rebuild
+- fake seeded people default to `40`; override with `APP_FLYWAY_DEV_SEED_PERSON_COUNT`
+
+Example with 120 fake people:
+
+```text
+$env:APP_FLYWAY_DEV_SEED_PERSON_COUNT=120
+docker compose -p vampiredatabase-dev -f docker-compose.dev.yml up -d --build --force-recreate
+```
 
 Useful follow-up checks:
 
@@ -110,6 +120,51 @@ Useful follow-up checks:
 docker compose -p vampiredatabase-prod -f docker-compose.prod.yml ps
 docker compose -p vampiredatabase-prod -f docker-compose.prod.yml logs --tail=200 api
 ```
+
+## Protocol: Automated Prod Backups
+
+Production includes a dedicated `backup` service in [`docker-compose.prod.yml`](/C:/code/vampiredatabase/docker-compose.prod.yml). It runs cron inside its own container and writes dumps into the existing `./backups/` host mount.
+
+Behavior:
+
+- runs `pg_dump` from the `backup` container against `db:5432`
+- writes to `./backups/` through the existing `/backups` volume mount
+- creates a temporary `.in-progress.dump` first
+- promotes the dump to a timestamped `.dump` only after `pg_dump` succeeds
+- keeps the newest 2 successful dumps by default and deletes older ones afterwards
+
+It starts together with production:
+
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml up -d --build
+```
+
+Useful backup-specific environment variables for `.env`:
+
+- `BACKUP_CRON=15 3 * * 0` weekly schedule in cron format
+- `BACKUP_RETENTION_COUNT=2` number of successful dumps to keep
+
+To trigger an immediate manual backup from the host:
+
+```text
+sh scripts/backup-prod.sh
+```
+
+That helper script simply calls the backup container directly.
+
+To trigger it without the helper script:
+
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml exec -T backup /opt/vampiredatabase/backup/run-backup.sh
+```
+
+To inspect the cron container:
+
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml logs --tail=200 backup
+```
+
+After first deploy, trigger one manual backup and confirm fresh dumps appear in `backups/`.
 
 ## Protocol: Server Migration
 

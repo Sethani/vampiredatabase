@@ -44,6 +44,25 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./backups:/backups
 
+  backup:
+    build:
+      context: .
+      dockerfile: docker/backup/Dockerfile
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: vampiredatabase
+      DB_USER: vampire
+      PGPASSWORD: vampire
+      BACKUP_DIR: /backups
+      RETENTION_COUNT: ${BACKUP_RETENTION_COUNT:-2}
+      BACKUP_CRON: ${BACKUP_CRON:-15 3 * * 0}
+      FILE_PREFIX: vampiredatabase-prod
+    volumes:
+      - ./backups:/backups
+
   certbot:
     image: certbot/certbot:latest
     volumes:

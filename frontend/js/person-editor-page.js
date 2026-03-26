@@ -31,7 +31,7 @@ const [infoTypes, categories, tagDefinitions, people, dataSecurityOptions] = awa
     referenceApi.infoTypes().catch(() => []),
     referenceApi.categories().catch(() => []),
     referenceApi.tagDefinitions().catch(() => []),
-    referenceApi.people("", 100).catch(() => []),
+    referenceApi.people("", 500).catch(() => []),
     referenceApi.dataSecurity().catch(() => [])
 ]);
 

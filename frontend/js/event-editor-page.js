@@ -1,5 +1,6 @@
 import { initializeShell } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
+import { createPersonReferencePicker } from "/js/person-reference-picker.js";
 import { eventApi, personApi, referenceApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 
@@ -18,26 +19,46 @@ const cancelLink = document.getElementById("event-cancel");
 const templateSelect = document.getElementById("event-template-select");
 const domainSelect = document.getElementById("event-domain");
 const hostSelect = document.getElementById("event-host");
+const hostPickerMount = document.getElementById("event-host-picker");
 const securitySelect = document.getElementById("event-security");
 const guestSelect = document.getElementById("event-guest-select");
+const guestPickerMount = document.getElementById("event-guest-picker");
 const guestList = document.getElementById("event-guest-list");
 const selectedGuestIds = new Map();
 
 const [templates, domains, people, securityOptions] = await Promise.all([
     referenceApi.eventTemplates().catch(() => []),
     referenceApi.tagDefinitions().catch(() => []).then((items) => items.filter((item) => item.categoryId)),
-    referenceApi.people("", 100).catch(() => []),
+    referenceApi.people("", 500).catch(() => []),
     referenceApi.dataSecurity().catch(() => [])
 ]);
 
 populateReferenceSelect(templateSelect, templates, translateLabel(t, "no-template", "No template"));
 populateReferenceSelect(domainSelect, domains, translateLabel(t, "standard-access", "Standard access"), true);
-populateReferenceSelect(hostSelect, people, translateLabel(t, "select-person", "Select a person"));
 populateReferenceSelect(securitySelect, securityOptions, translateLabel(t, "standard-access", "Standard access"), true);
-populateReferenceSelect(guestSelect, people, translateLabel(t, "select-person", "Select a person"), true);
+
+const hostPicker = createPersonReferencePicker({
+    t,
+    select: hostSelect,
+    selectedId: personId,
+    defaultOptions: people,
+    onChange: (value) => {
+        if (!eventId && value) {
+            cancelLink.href = `/person.html?id=${encodeURIComponent(value)}#events`;
+        }
+    }
+});
+hostPickerMount.replaceChildren(hostPicker.container);
+
+const guestPicker = createPersonReferencePicker({
+    t,
+    select: guestSelect,
+    defaultOptions: people
+});
+guestPickerMount.replaceChildren(guestPicker.container);
 
 if (personId) {
-    hostSelect.value = personId;
+    hostPicker.setSelected(personId, "");
     cancelLink.href = `/person.html?id=${encodeURIComponent(personId)}#events`;
 }
 
@@ -55,12 +76,14 @@ document.getElementById("apply-template-button").addEventListener("click", () =>
 });
 
 document.getElementById("event-add-guest").addEventListener("click", () => {
-    const person = people.find((item) => item.id === guestSelect.value);
-    if (!person) {
+    const selectedGuestId = guestSelect.value;
+    if (!selectedGuestId) {
         return;
     }
+    const person = people.find((item) => item.id === selectedGuestId)
+        || { id: selectedGuestId, displayName: guestSelect.selectedOptions[0]?.textContent || selectedGuestId };
     selectedGuestIds.set(person.id, person.displayName || person.name || person.id);
-    guestSelect.value = "";
+    guestPicker.setSelected("", "");
     renderGuests();
 });
 
@@ -113,7 +136,7 @@ async function loadEvent(id) {
         document.getElementById("event-address").value = value.address || "";
         document.getElementById("event-date").value = value.eventDate || "";
         domainSelect.value = value.domainId || "";
-        hostSelect.value = value.hostId || personId || "";
+        hostPicker.setSelected(value.hostId || personId || "", event.host?.displayName || "");
         document.getElementById("event-description").value = value.description || "";
         document.getElementById("event-url-en").value = value.urlEn || "";
         document.getElementById("event-url-nl").value = value.urlNl || "";
@@ -125,10 +148,10 @@ async function loadEvent(id) {
             if (person?.entityId || person?.id) {
                 const personId = person.entityId || person.id;
                 const personLabel = await resolvePersonLabel(personId, person.displayName);
-                ensureOptionLabel(guestSelect, personId, personLabel);
                 selectedGuestIds.set(personId, personLabel);
             }
         }));
+        guestPicker.setSelected("", "");
         renderGuests();
         setStatus("", false);
     } catch (error) {
