@@ -131,6 +131,7 @@ async function loadEvent(id) {
     try {
         const event = await eventApi.get(id);
         const value = event.event || event;
+        selectedGuestIds.clear();
         await hydratePersonOption(hostSelect, value.hostId, event.host?.displayName);
         document.getElementById("event-name").value = value.name || "";
         document.getElementById("event-address").value = value.address || "";
@@ -145,10 +146,10 @@ async function loadEvent(id) {
         document.getElementById("event-private").checked = Boolean(value.privacyInd);
         await Promise.all((event.participants || []).map(async (entry) => {
             const person = entry.person;
-            if (person?.entityId || person?.id) {
-                const personId = person.entityId || person.id;
-                const personLabel = await resolvePersonLabel(personId, person.displayName);
-                selectedGuestIds.set(personId, personLabel);
+            const participantId = person?.entityId || person?.id || entry.participant?.participantEntityId;
+            if (participantId) {
+                const personLabel = await resolvePersonLabel(participantId, person?.displayName);
+                selectedGuestIds.set(participantId, personLabel);
             }
         }));
         guestPicker.setSelected("", "");
