@@ -133,4 +133,3 @@ Run tests:
 - Admin person history is currently broken and needs to work before the rollback workflow can be improved.
 - Boon history should be polished further if the current first pass needs UX improvement.
 - Workbench should be rebuilt to behave more like the mobile-friendly search editor instead of using large multi-select forms.
-- Dragging for the show-fields and order controls is still broken.

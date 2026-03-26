@@ -649,6 +649,14 @@ select[multiple] {
     opacity: 0.55;
 }
 
+.editor-row.drop-before {
+    box-shadow: inset 0 3px 0 var(--accent);
+}
+
+.editor-row.drop-after {
+    box-shadow: inset 0 -3px 0 var(--accent);
+}
+
 .editor-row-actions {
     display: inline-flex;
     align-items: center;
@@ -667,6 +675,7 @@ select[multiple] {
 
 .drag-handle {
     cursor: grab;
+    touch-action: none;
 }
 
 .drag-handle:active {

@@ -121,7 +121,7 @@ let defaultLayout = null;
 let layoutById = new Map();
 
 let openPanel = null;
-let activeDragSource = null;
+let activeDragState = null;
 let lastSearchResponse = null;
 let selectedTagDetails = await loadSelectedTagContext();
 await reloadLayouts();
@@ -623,8 +623,9 @@ function renderDisplayColumns() {
             createDraggableEditorRow({
                 label,
                 meta,
-                onMove: async (targetIndex) => {
-                    moveItem(currentState.displayColumns, index, targetIndex);
+                index,
+                onMove: async (targetIndex, placement, sourceIndex) => {
+                    moveItem(currentState.displayColumns, sourceIndex, targetIndex, placement);
                     normalizeCurrentState();
                     currentState.page = 0;
                     renderAll();
@@ -778,6 +779,7 @@ function renderSortingPanel() {
             sortList.appendChild(
                 createDraggableEditorRow({
                     label: sortRuleLabel(sortRule),
+                    index,
                     meta: index === 0
                         ? translateLabel(t, "primary-sort", "Primary sort")
                         : `${translateLabel(t, "priority", "Priority")} ${index + 1}`,
@@ -788,8 +790,8 @@ function renderSortingPanel() {
                         renderAll();
                         await runSearch();
                     }),
-                    onMove: async (targetIndex) => {
-                        moveItem(currentState.sort, index, targetIndex);
+                    onMove: async (targetIndex, placement, sourceIndex) => {
+                        moveItem(currentState.sort, sourceIndex, targetIndex, placement);
                         normalizeCurrentState();
                         currentState.page = 0;
                         renderAll();
@@ -1494,28 +1496,39 @@ function createLockedFilterChip(label) {
     return chip;
 }
 
-function createDraggableEditorRow({ label, meta, leadingControl = null, onMove, onRemove }) {
+function createDraggableEditorRow({ label, meta, leadingControl = null, index, onMove, onRemove }) {
     const row = document.createElement("div");
     row.className = "editor-row";
+    row.draggable = true;
+    row.dataset.index = String(index);
+    let dragArmed = false;
 
     const leading = document.createElement("div");
     leading.className = "editor-row-leading";
 
     const dragHandle = document.createElement("button");
     dragHandle.type = "button";
-    dragHandle.draggable = true;
     dragHandle.className = "drag-handle";
     dragHandle.textContent = "⋮⋮";
     dragHandle.setAttribute("aria-label", `${translateLabel(t, "reorder", "Reorder")} ${label}`);
-    dragHandle.addEventListener("dragstart", (event) => {
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", label);
-        row.classList.add("dragging");
-        activeDragSource = row;
+    dragHandle.addEventListener("pointerdown", () => {
+        dragArmed = true;
     });
-    dragHandle.addEventListener("dragend", () => {
+    row.addEventListener("dragstart", (event) => {
+        if (!dragArmed) {
+            event.preventDefault();
+            return;
+        }
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", String(index));
+        row.classList.add("dragging");
+        activeDragState = { index };
+    });
+    row.addEventListener("dragend", () => {
+        dragArmed = false;
         row.classList.remove("dragging");
-        activeDragSource = null;
+        row.classList.remove("drop-before", "drop-after");
+        activeDragState = null;
     });
 
     if (leadingControl) {
@@ -1555,25 +1568,39 @@ function createDraggableEditorRow({ label, meta, leadingControl = null, onMove, 
     row.appendChild(actions);
 
     row.addEventListener("dragover", (event) => {
+        if (!activeDragState || activeDragState.index === index) {
+            return;
+        }
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
+        const placement = dragPlacement(row, event.clientY);
+        row.classList.toggle("drop-before", placement === "before");
+        row.classList.toggle("drop-after", placement === "after");
+    });
+
+    row.addEventListener("dragleave", (event) => {
+        if (event.currentTarget !== event.target) {
+            return;
+        }
+        row.classList.remove("drop-before", "drop-after");
     });
 
     row.addEventListener("drop", (event) => {
         event.preventDefault();
-        if (!activeDragSource || activeDragSource === row) {
+        row.classList.remove("drop-before", "drop-after");
+        if (!activeDragState || activeDragState.index === index) {
             return;
         }
-        const siblings = [...row.parentElement.children].filter((child) => child.classList.contains("editor-row"));
-        const fromIndex = siblings.indexOf(activeDragSource);
-        const toIndex = siblings.indexOf(row);
-        if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) {
-            return;
-        }
-        void onMove(toIndex);
+        const placement = dragPlacement(row, event.clientY);
+        void onMove(index, placement, activeDragState.index);
     });
 
     return row;
+}
+
+function dragPlacement(row, clientY) {
+    const bounds = row.getBoundingClientRect();
+    return clientY > bounds.top + bounds.height / 2 ? "after" : "before";
 }
 
 function createSortDirectionButton(sortRule, onToggle) {
@@ -1697,9 +1724,28 @@ function sortRuleLabel(rule) {
     return translateLabel(t, "person", "Person");
 }
 
-function moveItem(list, fromIndex, toIndex) {
+function moveItem(list, fromIndex, targetIndex, placement = "before") {
+    if (!Array.isArray(list) || list.length === 0) {
+        return;
+    }
+    if (!Number.isInteger(fromIndex) || !Number.isInteger(targetIndex)) {
+        return;
+    }
+    if (fromIndex < 0 || fromIndex >= list.length || targetIndex < 0 || targetIndex >= list.length) {
+        return;
+    }
+
+    let insertIndex = placement === "after" ? targetIndex + 1 : targetIndex;
+    if (insertIndex > fromIndex) {
+        insertIndex -= 1;
+    }
+    if (insertIndex === fromIndex) {
+        return;
+    }
+
     const [item] = list.splice(fromIndex, 1);
-    list.splice(toIndex, 0, item);
+    const boundedIndex = Math.max(0, Math.min(insertIndex, list.length));
+    list.splice(boundedIndex, 0, item);
 }
 
 function uniqueIds(ids) {
