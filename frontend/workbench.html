@@ -14,12 +14,12 @@
     <link rel="stylesheet" href="/css/layout-responsive.css">
     <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
 </head>
-<body data-page="workbench" data-authenticated-only="true" data-active-only="true">
+<body data-page="workbench" data-authenticated-only="true" data-active-only="true" data-translation-title-key="workbench-title">
 <header class="hero compact">
     <div>
-        <p class="eyebrow">Workbench</p>
-        <h1>Frontend Primitives</h1>
-        <p class="lede">Generic API, table, and dropdown patterns wired to the live backend.</p>
+        <p class="eyebrow" data-translation-key="workbench">Workbench</p>
+        <h1 data-translation-key="workbench-title">Frontend Primitives</h1>
+        <p class="lede" data-translation-key="workbench-subtitle">Generic API, table, and dropdown patterns wired to the live backend.</p>
     </div>
     <nav id="top-menu"></nav>
 </header>
@@ -27,69 +27,69 @@
 <main class="content">
     <section class="card stack">
         <div>
-            <h2>Saved Layout Form</h2>
-            <p class="hint">This uses the generic API client, reference loaders, and reusable select builders.</p>
+            <h2 data-translation-key="saved-layout-form">Saved Layout Form</h2>
+            <p class="hint" data-translation-key="saved-layout-form-hint">This uses the generic API client, reference loaders, and reusable select builders.</p>
         </div>
 
         <form id="layout-form">
             <div class="split">
                 <label>
-                    Layout name
-                    <input type="text" name="name" placeholder="Search layout name" required>
+                    <span data-translation-key="layout-name">Layout name</span>
+                    <input type="text" name="name" placeholder="Search layout name" data-translation-placeholder-key="search-layout-name" required>
                 </label>
                 <label>
-                    Sort target
+                    <span data-translation-key="sort-target">Sort target</span>
                     <select name="sortTarget"></select>
                 </label>
             </div>
 
             <div class="split">
                 <label>
-                    Sort direction
+                    <span data-translation-key="sort-direction">Sort direction</span>
                     <select name="sortDirection"></select>
                 </label>
                 <label>
-                    Sort option
+                    <span data-translation-key="sort-option">Sort option</span>
                     <select name="sortValue"></select>
                 </label>
             </div>
 
             <label>
-                Info columns
+                <span data-translation-key="info-columns">Info columns</span>
                 <select name="infoIndexIds" multiple></select>
             </label>
 
             <label>
-                Tag categories
+                <span data-translation-key="tag-categories">Tag categories</span>
                 <select name="tagCategoryIds" multiple></select>
             </label>
 
             <label>
                 <input type="checkbox" name="defaultLayout">
-                Make this the default layout
+                <span data-translation-key="make-default-layout">Make this the default layout</span>
             </label>
 
             <div class="toolbar">
-                <button type="submit">Create layout</button>
-                <button type="button" id="refresh-layouts">Refresh layouts</button>
+                <button type="submit" data-translation-key="create-layout">Create layout</button>
+                <button type="button" id="refresh-layouts" data-translation-key="refresh-layouts">Refresh layouts</button>
             </div>
         </form>
 
-        <p id="form-status" class="status">Ready</p>
+        <p id="form-status" class="status" data-translation-key="ready">Ready</p>
     </section>
 
     <section class="card stack">
         <div>
-            <h2>Live References</h2>
-            <p class="hint">These dropdowns are generated from generic `ReferenceOption` lists.</p>
+            <h2 data-translation-key="live-references">Live References</h2>
+            <p class="hint" data-translation-key="live-references-hint">These dropdowns are generated from generic ReferenceOption lists.</p>
         </div>
         <div class="split">
             <label>
-                Category dropdown
+                <span data-translation-key="category-dropdown">Category dropdown</span>
                 <select id="category-preview"></select>
             </label>
             <label>
-                Info type dropdown
+                <span data-translation-key="info-type-dropdown">Info type dropdown</span>
                 <select id="info-preview"></select>
             </label>
         </div>
@@ -97,8 +97,8 @@
 
     <section class="card stack">
         <div class="toolbar">
-            <h2>Saved Layouts</h2>
-            <button type="button" id="reload-table">Reload</button>
+            <h2 data-translation-key="saved-layouts">Saved Layouts</h2>
+            <button type="button" id="reload-table" data-translation-key="reload">Reload</button>
         </div>
         <div id="layout-table"></div>
     </section>
@@ -108,11 +108,14 @@
     import { initializeShell } from "/js/app-shell.js";
     import { guardPage } from "/js/page-guard.js";
     import { personSearchLayoutApi, referenceApi } from "/js/resources.js";
+    import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
     import { asSelectOptions, populateSelect, selectedValues } from "/js/ui/select.js";
     import { renderTable } from "/js/ui/table.js";
 
-    await initializeShell();
     await guardPage();
+    await initializeShell();
+    const t = await loadTranslationsMap("workbench", true);
+    const tr = (key, fallback) => translateLabel(t, key, fallback);
 
     const form = document.getElementById("layout-form");
     const status = document.getElementById("form-status");
@@ -141,12 +144,12 @@
         event.preventDefault();
 
         try {
-            setStatus("Saving layout...");
+            setStatus(tr("saving-layout", "Saving layout..."));
             await personSearchLayoutApi.create(buildPayload());
             form.reset();
             updateSortValueSelect();
             await loadLayouts();
-            setStatus("Layout saved.");
+            setStatus(tr("layout-saved", "Layout saved."));
         } catch (error) {
             setStatus(error.message, true);
         }
@@ -162,11 +165,11 @@
             references = { categories, infoTypes };
 
             populateSelect(categoryPreview, {
-                placeholder: "Choose a category",
+                placeholder: tr("choose-category", "Choose a category"),
                 options: asSelectOptions(categories)
             });
             populateSelect(infoPreview, {
-                placeholder: "Choose an info type",
+                placeholder: tr("choose-info-type", "Choose an info type"),
                 options: asSelectOptions(infoTypes)
             });
             populateSelect(infoSelect, {
@@ -179,22 +182,22 @@
             });
             populateSelect(sortTargetSelect, {
                 options: [
-                    { value: "", label: "No sort" },
-                    { value: "personField", label: "Person field" },
-                    { value: "infoIndexId", label: "Info column" },
-                    { value: "tagCategoryId", label: "Tag category" }
+                    { value: "", label: tr("no-sort", "No sort") },
+                    { value: "personField", label: tr("person-field", "Person field") },
+                    { value: "infoIndexId", label: tr("info-column", "Info column") },
+                    { value: "tagCategoryId", label: tr("tag-category", "Tag category") }
                 ]
             });
             populateSelect(sortDirectionSelect, {
                 options: [
-                    { value: "asc", label: "Ascending" },
-                    { value: "desc", label: "Descending" }
+                    { value: "asc", label: tr("ascending", "Ascending") },
+                    { value: "desc", label: tr("descending", "Descending") }
                 ],
                 value: "asc"
             });
             updateSortValueSelect();
         } catch (error) {
-            setStatus(`Failed to load references: ${error.message}`, true);
+            setStatus(`${tr("failed-to-load-references", "Failed to load references")}: ${error.message}`, true);
         }
     }
 
@@ -203,15 +206,15 @@
 
         if (target === "personField") {
             populateSelect(sortValueSelect, {
-                placeholder: "Choose a person field",
-                options: [{ value: "id", label: "ID" }]
+                placeholder: tr("choose-person-field", "Choose a person field"),
+                options: [{ value: "id", label: tr("id", "ID") }]
             });
             return;
         }
 
         if (target === "infoIndexId") {
             populateSelect(sortValueSelect, {
-                placeholder: "Choose an info type",
+                placeholder: tr("choose-info-type", "Choose an info type"),
                 options: asSelectOptions(references.infoTypes)
             });
             return;
@@ -219,14 +222,14 @@
 
         if (target === "tagCategoryId") {
             populateSelect(sortValueSelect, {
-                placeholder: "Choose a category",
+                placeholder: tr("choose-category", "Choose a category"),
                 options: asSelectOptions(references.categories)
             });
             return;
         }
 
         populateSelect(sortValueSelect, {
-            placeholder: "No sort target selected",
+            placeholder: tr("no-sort-target-selected", "No sort target selected"),
             options: []
         });
     }
@@ -236,7 +239,7 @@
             const layouts = await personSearchLayoutApi.list();
             renderLayouts(layouts);
         } catch (error) {
-            setStatus(`Failed to load layouts: ${error.message}`, true);
+            setStatus(`${tr("failed-to-load-layouts", "Failed to load layouts")}: ${error.message}`, true);
         }
     }
 
@@ -245,37 +248,37 @@
         const categoryNames = new Map(references.categories.map((item) => [item.id, item.displayName]));
 
         renderTable(layoutTableRoot, {
-            emptyMessage: "No saved layouts yet.",
+            emptyMessage: tr("no-saved-layouts-yet", "No saved layouts yet."),
             columns: [
-                { header: "Name", key: "name" },
+                { header: tr("name", "Name"), key: "name" },
                 {
-                    header: "Default",
-                    render: (layout) => (layout.defaultLayout ? "Yes" : "No")
+                    header: tr("default", "Default"),
+                    render: (layout) => (layout.defaultLayout ? tr("yes", "Yes") : tr("no", "No"))
                 },
                 {
-                    header: "Info Columns",
+                    header: tr("info-columns", "Info Columns"),
                     render: (layout) => renderPills(layout.infoIndexIds, infoNames)
                 },
                 {
-                    header: "Tag Categories",
+                    header: tr("tag-categories", "Tag Categories"),
                     render: (layout) => renderPills(layout.tagCategoryIds, categoryNames)
                 },
                 {
-                    header: "Sort",
+                    header: tr("sort", "Sort"),
                     render: (layout) => formatSort(layout.sort, infoNames, categoryNames)
                 },
                 {
-                    header: "Actions",
+                    header: tr("actions", "Actions"),
                     render: (layout) => {
                         const button = document.createElement("button");
                         button.type = "button";
-                        button.textContent = "Delete";
+                        button.textContent = tr("delete", "Delete");
                         button.addEventListener("click", async () => {
                             try {
-                                setStatus("Deleting layout...");
+                                setStatus(tr("deleting-layout", "Deleting layout..."));
                                 await personSearchLayoutApi.remove(layout.id);
                                 await loadLayouts();
-                                setStatus("Layout deleted.");
+                                setStatus(tr("layout-deleted", "Layout deleted."));
                             } catch (error) {
                                 setStatus(error.message, true);
                             }
@@ -290,7 +293,7 @@
 
     function renderPills(ids, labelMap) {
         if (!ids || ids.length === 0) {
-            return "None";
+            return tr("none", "None");
         }
 
         const wrapper = document.createElement("div");
@@ -307,19 +310,23 @@
     }
 
     function formatSort(sort, infoNames, categoryNames) {
+        const directionLabel = sort?.direction === "desc"
+            ? tr("descending", "Descending")
+            : tr("ascending", "Ascending");
+
         if (!sort) {
-            return "None";
+            return tr("none", "None");
         }
         if (sort.personField) {
-            return `${sort.direction} person.${sort.personField}`;
+            return `${directionLabel} person.${sort.personField}`;
         }
         if (sort.infoIndexId) {
-            return `${sort.direction} info:${infoNames.get(sort.infoIndexId) || sort.infoIndexId}`;
+            return `${directionLabel} info:${infoNames.get(sort.infoIndexId) || sort.infoIndexId}`;
         }
         if (sort.tagCategoryId) {
-            return `${sort.direction} category:${categoryNames.get(sort.tagCategoryId) || sort.tagCategoryId}`;
+            return `${directionLabel} category:${categoryNames.get(sort.tagCategoryId) || sort.tagCategoryId}`;
         }
-        return "None";
+        return tr("none", "None");
     }
 
     function buildPayload() {

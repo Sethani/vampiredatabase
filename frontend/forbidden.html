@@ -3,34 +3,196 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Forbidden</title>
+    <title>Access denied</title>
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
     <link rel="icon" href="/favicon/favicon.ico" sizes="any">
     <link rel="manifest" href="/favicon/site.webmanifest">
     <meta name="theme-color" content="#edf2f6">
-    <link rel="stylesheet" href="/css/site.css">
-</head>
-<body data-page="forbidden">
-<header class="hero compact">
-    <div>
-        <p class="eyebrow">Access</p>
-        <h1>Forbidden</h1>
-        <p class="lede">You are authenticated, but this screen is not available for your current permissions.</p>
-    </div>
-    <nav id="top-menu"></nav>
-</header>
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+    <style>
+        .forbidden-layout {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 1.5rem;
+        }
 
-<main class="content">
-    <section class="card">
-        <p>Backend authorization remains authoritative. This page is only the frontend fallback.</p>
+        .forbidden-shell {
+            width: min(100%, 44rem);
+            display: grid;
+            gap: 0.9rem;
+        }
+
+        .forbidden-card {
+            background:
+                radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 14%, transparent), transparent 34%),
+                color-mix(in srgb, var(--panel-bg-strong) 90%, transparent);
+            border: 1px solid var(--border);
+            border-radius: 32px;
+            box-shadow: var(--shadow);
+            padding: 2rem;
+        }
+
+        .forbidden-mark {
+            width: 3.25rem;
+            height: 3.25rem;
+            display: grid;
+            place-items: center;
+            margin-bottom: 1.25rem;
+            border-radius: 1rem;
+            background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent) 18%, white));
+            color: var(--accent-strong);
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+
+        .forbidden-title {
+            margin: 0;
+            font-family: var(--font-display);
+            font-size: clamp(2.2rem, 7vw, 3.5rem);
+            line-height: 0.94;
+        }
+
+        .forbidden-copy {
+            margin: 1rem 0 0;
+            color: var(--muted);
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        .forbidden-guidance {
+            display: grid;
+            gap: 0.75rem;
+            margin: 1.5rem 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .forbidden-guidance li {
+            padding: 0.9rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: color-mix(in srgb, var(--panel-bg) 82%, transparent);
+        }
+
+        .forbidden-guidance strong {
+            display: block;
+            margin-bottom: 0.2rem;
+            color: var(--ink);
+        }
+
+        .forbidden-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 1.25rem;
+        }
+
+        .forbidden-actions a,
+        .forbidden-actions button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 3rem;
+            padding: 0.85rem 1.15rem;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            text-decoration: none;
+        }
+
+        .forbidden-actions .primary-action {
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            color: var(--button-text);
+        }
+
+        .forbidden-actions .secondary-action {
+            background: color-mix(in srgb, var(--panel-bg-strong) 88%, transparent);
+            border-color: var(--border);
+            color: var(--ink);
+        }
+
+        .forbidden-note {
+            margin: 0;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        @media (max-width: 540px) {
+            .forbidden-layout {
+                padding: 1rem;
+            }
+
+            .forbidden-card {
+                padding: 1.35rem;
+                border-radius: 24px;
+            }
+
+            .forbidden-actions {
+                display: grid;
+            }
+
+            .forbidden-actions a,
+            .forbidden-actions button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body class="auth-page" data-page="forbidden" data-translation-title-key="access-denied">
+<main class="forbidden-layout">
+    <section class="forbidden-shell" aria-labelledby="forbidden-title">
+        <article class="forbidden-card">
+            <div class="forbidden-mark" aria-hidden="true">403</div>
+            <p class="eyebrow" data-translation-key="access-denied">Access denied</p>
+            <h1 id="forbidden-title" class="forbidden-title" data-translation-key="forbidden-title">This page is not available to your account.</h1>
+            <p class="forbidden-copy" data-translation-key="forbidden-copy">
+                You are signed in, but you do not have access to this part of the app. If you expected to see this page,
+                try returning to a page you already use or contact the person who manages access for your account.
+            </p>
+
+            <ul class="forbidden-guidance">
+                <li>
+                    <strong data-translation-key="forbidden-guidance-home-title">Go somewhere you do have access</strong>
+                    <span data-translation-key="forbidden-guidance-home-copy">Use the main navigation or return to the home page.</span>
+                </li>
+                <li>
+                    <strong data-translation-key="forbidden-guidance-link-title">Check whether you opened an old link</strong>
+                    <span data-translation-key="forbidden-guidance-link-copy">Saved bookmarks can point to pages your role cannot open.</span>
+                </li>
+                <li>
+                    <strong data-translation-key="forbidden-guidance-access-title">Ask for access if this seems wrong</strong>
+                    <span data-translation-key="forbidden-guidance-access-copy">Share the page you were trying to open with your administrator or team lead.</span>
+                </li>
+            </ul>
+
+            <div class="forbidden-actions">
+                <a class="primary-action" href="/" data-translation-key="go-to-home">Go to home</a>
+                <button type="button" class="secondary-action" id="go-back" data-translation-key="go-back">Go back</button>
+            </div>
+        </article>
+
+        <p class="forbidden-note" data-translation-key="forbidden-note">If you keep landing here, your account may need a different role.</p>
     </section>
 </main>
 
 <script type="module">
     import { initializeShell } from "/js/app-shell.js";
+
     await initializeShell();
+
+    document.getElementById("go-back")?.addEventListener("click", () => {
+        if (window.history.length > 1) {
+            window.history.back();
+            return;
+        }
+
+        window.location.href = "/";
+    });
 </script>
 </body>
 </html>

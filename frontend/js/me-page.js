@@ -62,7 +62,7 @@ meUserForm.addEventListener("submit", async (event) => {
         return;
     }
 
-    setUserStatus("Saving profile...");
+    setUserStatus(translateLabel(t, "saving-profile", "Saving profile..."));
     try {
         profile = await userApi.replace(profile.id, {
             username: profile.username,
@@ -80,9 +80,9 @@ meUserForm.addEventListener("submit", async (event) => {
         oldPasswordInput.value = "";
         newPasswordInput.value = "";
         renderUserForm();
-        setUserStatus("Profile saved.");
+        setUserStatus(translateLabel(t, "profile-saved", "Profile saved."));
     } catch (error) {
-        setUserStatus(error.message || "Profile could not be saved.", true);
+        setUserStatus(error.message || translateLabel(t, "profile-save-failed", "Profile could not be saved."), true);
     }
 });
 
@@ -118,7 +118,7 @@ async function loadPerson() {
     } catch (error) {
         person = null;
         renderUserForm();
-        setUserStatus(error.message || "Linked person could not be loaded.", true);
+        setUserStatus(error.message || translateLabel(t, "linked-person-load-failed", "Linked person could not be loaded."), true);
     }
 }
 

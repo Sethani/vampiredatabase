@@ -10,34 +10,168 @@
     <link rel="icon" href="/favicon/favicon.ico" sizes="any">
     <link rel="manifest" href="/favicon/site.webmanifest">
     <meta name="theme-color" content="#edf2f6">
-    <link rel="stylesheet" href="/css/site.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+    <style>
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+            gap: 0.9rem;
+        }
+
+        .summary-item {
+            padding: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: color-mix(in srgb, var(--panel-bg-strong) 90%, transparent);
+        }
+
+        .summary-item strong {
+            display: block;
+            margin-bottom: 0.4rem;
+            color: var(--muted);
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .summary-item span {
+            display: block;
+            font-size: 1rem;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .protected-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .protected-actions a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 3rem;
+            padding: 0.85rem 1.15rem;
+            border-radius: 999px;
+            text-decoration: none;
+        }
+
+        .protected-actions .primary-action {
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            color: var(--button-text);
+        }
+
+        .protected-actions .secondary-action {
+            background: color-mix(in srgb, var(--panel-bg-strong) 88%, transparent);
+            border: 1px solid var(--border);
+            color: var(--ink);
+        }
+    </style>
 </head>
-<body data-page="protected" data-required-permission="app:read">
-<header class="hero compact">
+<body data-page="protected" data-authenticated-only="true" data-active-only="true" data-required-permission="app:read" data-translation-title-key="protected">
+<header class="hero app-hero">
     <div>
-        <p class="eyebrow">Protected</p>
-        <h1>Protected Placeholder</h1>
+        <p class="eyebrow" data-translation-key="protected">Protected</p>
+        <h1 data-translation-key="protected-title">You can access this protected area.</h1>
+        <p class="lede" data-translation-key="protected-subtitle">This page confirms your account is signed in and has the required access.</p>
     </div>
     <nav id="top-menu"></nav>
 </header>
 
 <main class="content">
-    <section class="card">
-        <p>This is a placeholder for a permission-guarded page.</p>
-        <pre id="user-output">Loading user...</pre>
+    <section class="card stack">
+        <div>
+            <h2 data-translation-key="account-overview">Account overview</h2>
+            <p class="hint" data-translation-key="protected-overview-hint">Your current account details are shown here so you can verify what this session can access.</p>
+        </div>
+        <div class="summary-grid">
+            <article class="summary-item">
+                <strong data-translation-key="display-name">Display name</strong>
+                <span id="protected-display-name"></span>
+            </article>
+            <article class="summary-item">
+                <strong data-translation-key="username">Username</strong>
+                <span id="protected-username"></span>
+            </article>
+            <article class="summary-item">
+                <strong data-translation-key="language">Language</strong>
+                <span id="protected-language"></span>
+            </article>
+            <article class="summary-item">
+                <strong data-translation-key="theme">Theme</strong>
+                <span id="protected-theme"></span>
+            </article>
+            <article class="summary-item">
+                <strong data-translation-key="linked-person">Linked person</strong>
+                <span id="protected-person"></span>
+            </article>
+            <article class="summary-item">
+                <strong data-translation-key="status">Status</strong>
+                <span id="protected-status"></span>
+            </article>
+        </div>
+    </section>
+
+    <section class="card stack">
+        <div>
+            <h2 data-translation-key="permissions">Permissions</h2>
+            <p class="hint" data-translation-key="protected-permissions-hint">These are the permissions currently attached to your signed-in account.</p>
+        </div>
+        <div id="protected-permissions" class="pill-list"></div>
+    </section>
+
+    <section class="card stack">
+        <div>
+            <h2 data-translation-key="next-steps">Next steps</h2>
+            <p class="hint" data-translation-key="protected-next-steps-hint">Use this as a checkpoint, then continue to the part of the app you actually need.</p>
+        </div>
+        <div class="protected-actions">
+            <a class="primary-action" href="/" data-translation-key="go-to-home">Go to home</a>
+            <a class="secondary-action" href="/me.html" data-translation-key="go-to-profile">Go to profile</a>
+        </div>
     </section>
 </main>
 
 <script type="module">
     import { initializeShell } from "/js/app-shell.js";
     import { guardPage } from "/js/page-guard.js";
-    import { loadCurrentUser } from "/js/me.js";
+    import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 
-    await initializeShell();
     await guardPage();
+    const user = await initializeShell();
+    const t = await loadTranslationsMap("protected", true);
 
-    const user = await loadCurrentUser();
-    document.getElementById("user-output").textContent = JSON.stringify(user, null, 2);
+    const byId = (id) => document.getElementById(id);
+    const displayName = user?.displayName || user?.username || translateLabel(t, "unknown", "Unknown");
+    byId("protected-display-name").textContent = displayName;
+    byId("protected-username").textContent = user?.username || translateLabel(t, "unknown", "Unknown");
+    byId("protected-language").textContent = user?.languageId || translateLabel(t, "unknown", "Unknown");
+    byId("protected-theme").textContent = user?.stylesheet || translateLabel(t, "unknown", "Unknown");
+    byId("protected-person").textContent = user?.personEntityId || translateLabel(t, "no-linked-person", "No linked person");
+    byId("protected-status").textContent = user?.active
+        ? translateLabel(t, "active", "Active")
+        : translateLabel(t, "inactive", "Inactive");
+
+    const permissionsRoot = byId("protected-permissions");
+    permissionsRoot.replaceChildren();
+
+    const permissions = Array.isArray(user?.permissions) ? user.permissions.filter(Boolean) : [];
+    if (permissions.length === 0) {
+        const hint = document.createElement("p");
+        hint.className = "hint";
+        hint.textContent = translateLabel(t, "no-permissions-assigned", "No permissions are currently assigned.");
+        permissionsRoot.appendChild(hint);
+    } else {
+        permissions.forEach((permission) => {
+            const pill = document.createElement("span");
+            pill.className = "pill";
+            pill.textContent = permission;
+            permissionsRoot.appendChild(pill);
+        });
+    }
 </script>
 </body>
 </html>
