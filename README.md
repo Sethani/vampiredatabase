@@ -1,54 +1,5 @@
 # Vampire Database
 
-## Main Commands
-
-The repository now uses Docker Compose directly as the primary interface. No host Java, PowerShell, or `.cmd` wrappers are required for normal operations.
-
-Requirements:
-
-- Docker with `docker compose`
-
-Development start:
-
-```text
-docker compose -p vampiredatabase-dev -f docker-compose.dev.yml up -d --build --force-recreate
-```
-
-Production start:
-
-```text
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml up -d --build
-```
-
-Production start without legacy seed import:
-
-```text
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml -f docker-compose.prod.nolegacy.yml up -d --build
-```
-
-Check running services:
-
-```text
-docker compose -p vampiredatabase-dev -f docker-compose.dev.yml ps
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml ps
-```
-
-Show logs:
-
-```text
-docker compose -p vampiredatabase-dev -f docker-compose.dev.yml logs --tail=200
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml logs --tail=200 api
-```
-
-Stop stacks:
-
-```text
-docker compose -p vampiredatabase-dev -f docker-compose.dev.yml down --remove-orphans
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml down --remove-orphans
-```
-
-Development is intentionally destructive. `--force-recreate` recreates the temporary PostgreSQL container so the dev database starts clean.
-
 ## Environment Model
 
 Development:
@@ -57,6 +8,7 @@ Development:
 - is destructive by design
 - uses temporary PostgreSQL storage
 - applies schema and baseline reference data
+- applies a dev-only fake data seed with 40 people, linked tags, boons, and events
 - does not import legacy people data
 - can run at the same time as production
 
@@ -69,7 +21,97 @@ Production:
 - bootstraps Let's Encrypt automatically inside the containers
 - keeps cert renewal running in the `certbot` container
 
-## Server Migration
+## Repository Layout
+
+Important paths:
+
+- `frontend/` static frontend pages, scripts, styles, assets
+- `docker/` nginx and API container files
+- `scripts/` support scripts and generators
+- `openapi/openapi.yaml` editable API contract source
+- `src/main/java/` handwritten Quarkus application code
+- `src/main/resources/application.properties` runtime configuration
+- `src/main/resources/db/migration/schema/` normal Flyway schema and baseline reference/site data migrations
+- `src/main/resources/db/migration/dev-seed/` development-only fake data seed migrations
+- `src/main/resources/db/migration/seed/` production-only legacy import migration
+- `generated-sources/jooq/` generated jOOQ sources
+- `generated-sources/openapi/` generated OpenAPI server sources
+- `src/test/java/` tests
+- `backups/` local dump directory used by the production PostgreSQL container
+
+## Migration Tracks
+
+Flyway schema migrations run automatically on API startup.
+
+- `db/migration/schema`
+  - used by both dev and prod
+  - contains schema plus baseline reference/site data
+- `db/migration/dev-seed`
+  - used only for development fake data
+  - enabled by `APP_FLYWAY_DEV_SEED_MIGRATE_AT_START`
+- `db/migration/seed`
+  - used only for production legacy import
+  - enabled only when production is started without the `docker-compose.prod.nolegacy.yml` override
+
+Development rebuilds include the fake people seed on top of baseline data.
+Production is the only environment that should import the legacy dataset.
+
+## Protocol: Start Dev
+
+Start or rebuild development:
+
+```text
+docker compose -p vampiredatabase-dev -f docker-compose.dev.yml up -d --build --force-recreate
+```
+
+After startup:
+
+- frontend is available at `http://localhost:8085`
+- the PostgreSQL container listens on `localhost:5433` on the host
+- inside the container network, PostgreSQL is still on `db:5432`
+- the dev database is recreated on each forced rebuild
+
+Useful follow-up checks:
+
+```text
+docker compose -p vampiredatabase-dev -f docker-compose.dev.yml ps
+docker compose -p vampiredatabase-dev -f docker-compose.dev.yml logs --tail=200
+```
+
+## Protocol: Start Prod
+
+Stop the existing production stack without deleting data:
+
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml down --remove-orphans
+```
+
+Start production:
+
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml up -d --build
+```
+
+After startup:
+
+- the site should be reachable on the domain defined by `DOMAIN` in `.env`
+- nginx serves on ports `80` and `443`
+- certbot keeps trying initial issuance until a certificate exists, then switches to renewals
+
+If you need production without legacy import:
+
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml -f docker-compose.prod.nolegacy.yml up -d --build
+```
+
+Useful follow-up checks:
+
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml ps
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml logs --tail=200 api
+```
+
+## Protocol: Server Migration
 
 Use a PostgreSQL dump for server migration. Do not treat the production seed import as a backup mechanism.
 
@@ -81,8 +123,6 @@ Create or update `.env` on the new server before first start. At minimum, verify
 DOMAIN=your-new-domain.example
 LETSENCRYPT_EMAIL=admin@example.com
 ```
-
-If the deployment config grows later, review any other production-facing values in `.env` at the same time.
 
 ### 2. Freeze Writes on the Old Server
 
@@ -136,15 +176,8 @@ docker compose -p vampiredatabase-prod -f docker-compose.prod.yml restart api
 
 ### 6. Verify Before Switching Traffic
 
-Check the containers:
-
 ```text
 docker compose -p vampiredatabase-prod -f docker-compose.prod.yml ps
-```
-
-Check API logs:
-
-```text
 docker compose -p vampiredatabase-prod -f docker-compose.prod.yml logs --tail=200 api
 ```
 
@@ -155,13 +188,39 @@ Then verify:
 - expected production records are present
 - admin/history data is still available
 
-### Notes
+## Commands: Generation And Testing
 
-- Keep PostgreSQL major versions compatible across old and new servers when possible.
-- For a migrated production database, use `docker-compose.prod.nolegacy.yml`; the legacy seed import is for bootstrap/import scenarios, not for restoring a real production snapshot.
-- Do not run `down -v` on production during migration unless you intentionally want to delete the database volume.
+jOOQ generation on Unix-like systems:
 
-## Destructive Reset
+```text
+./mvnw -Pjooq-codegen generate-sources
+```
+
+jOOQ generation on Windows:
+
+```text
+mvnw.cmd -Pjooq-codegen generate-sources
+```
+
+Run tests on Unix-like systems:
+
+```text
+./mvnw test
+```
+
+Run tests on Windows:
+
+```text
+mvnw.cmd test
+```
+
+OpenAPI-generated server sources are produced during the Maven build from:
+
+```text
+openapi/openapi.yaml
+```
+
+## Protocol: Destructive Resets
 
 Destroy development stack and data:
 
@@ -175,78 +234,24 @@ Destroy production stack and data:
 docker compose -p vampiredatabase-prod -f docker-compose.prod.yml down -v --remove-orphans
 ```
 
-Use those only when you want to wipe the database volume.
+Use those only when you intentionally want to wipe the database volume.
 
-## Repository Layout
+## Commands In Depth
 
-Important paths:
-
-- `frontend/` static frontend pages, scripts, styles, assets
-- `docker/` nginx and API container files
-- `scripts/` support scripts and generators
-- `openapi/openapi.yaml` editable API contract source
-- `src/main/java/` handwritten Quarkus application code
-- `src/main/resources/application.properties` runtime configuration
-- `src/main/resources/db/migration/schema/` normal Flyway schema and baseline data migrations
-- `src/main/resources/db/migration/seed/` production-only legacy import migration
-- `generated-sources/jooq/` generated jOOQ sources
-- `generated-sources/openapi/` generated OpenAPI server sources
-- `src/test/java/` tests
-
-## Migrations
-
-Flyway schema migrations run automatically on API startup.
-
-There are two migration tracks:
-
-- `db/migration/schema`
-  - used by both dev and prod
-  - contains schema plus baseline reference/site data
-- `db/migration/seed`
-  - used only for production legacy import
-  - enabled only when production is started without the `docker-compose.prod.nolegacy.yml` override
-
-Development should stay empty apart from baseline data.
-Production is the only environment that should import the legacy dataset.
-
-## Generation
-
-jOOQ generation:
-
-```text
-./mvnw -Pjooq-codegen generate-sources
-```
-
-On Windows:
-
-```text
-mvnw.cmd -Pjooq-codegen generate-sources
-```
-
-OpenAPI-generated server sources are produced during the Maven build from:
-
-```text
-openapi/openapi.yaml
-```
-
-## Testing
-
-Run tests:
-
-```text
-./mvnw test
-```
-
-On Windows:
-
-```text
-mvnw.cmd test
-```
+- `up -d --build` rebuilds images when needed and starts containers in the background.
+- `--force-recreate` is what makes dev reliably destructive even though the database uses `tmpfs`.
+- `down --remove-orphans` stops the stack cleanly without deleting named volumes.
+- `down -v --remove-orphans` also deletes named volumes, which is why it is destructive in production.
+- `docker-compose.prod.nolegacy.yml` exists only to disable the production legacy import during restore or special bootstrap cases.
+- In dev, host PostgreSQL access is on `localhost:5433`, not `5432`, because `5432` remains the container-side port.
+- The production PostgreSQL service is not published to the host by compose; normal access is through the container network or `docker compose exec`.
 
 ## Notes
 
 - Refresh tokens are stored in an `HttpOnly` cookie.
 - Backend authorization remains authoritative.
+- Keep PostgreSQL major versions compatible across old and new servers when possible.
+- For a migrated production database, use `docker-compose.prod.nolegacy.yml`; the legacy seed import is for bootstrap/import scenarios, not for restoring a real production snapshot.
 
 ## Pending Work
 
