@@ -1,8 +1,11 @@
 import { initializeShell } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
+import { DEFAULT_BOON_SORT, boonSortOptions, sortBoons } from "/js/boon-sorting.js";
 import { boonApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
-import { formatDisplayLabel } from "/js/labels.js";
+import { derivePersonDisplayLabel, formatDisplayLabel } from "/js/labels.js";
+
+const STORAGE_KEY = "vd.boons.sort.v1";
 
 await guardPage();
 const user = await initializeShell();
@@ -16,6 +19,15 @@ const subtitle = document.getElementById("boons-subtitle");
 const status = document.getElementById("boons-status");
 const actions = document.getElementById("boons-actions");
 const list = document.getElementById("boons-list");
+const sortSelect = document.getElementById("boons-sort");
+let currentSort = readStoredSort();
+
+renderSortOptions();
+sortSelect?.addEventListener("change", async () => {
+    currentSort = sortSelect.value || DEFAULT_BOON_SORT;
+    writeStoredSort(currentSort);
+    await loadBoons();
+});
 
 renderActions();
 await loadBoons();
@@ -25,13 +37,25 @@ async function loadBoons() {
 
     try {
         const boons = await boonApi.list();
-        renderBoons(Array.isArray(boons) ? boons : []);
+        renderBoons(sortBoons(Array.isArray(boons) ? boons : [], currentSort));
         setStatus("", false);
     } catch (error) {
         renderBoons([]);
         subtitle.textContent = translateLabel(t, "boons-load-failed", "Boons could not be loaded.");
         setStatus(error.message || translateLabel(t, "boons-load-failed", "Boons could not be loaded."), true);
     }
+}
+
+function renderSortOptions() {
+    if (!sortSelect) {
+        return;
+    }
+
+    sortSelect.replaceChildren();
+    boonSortOptions(t, translateLabel).forEach((option) => {
+        sortSelect.appendChild(new Option(option.label, option.value, false, option.value === currentSort));
+    });
+    sortSelect.value = currentSort;
 }
 
 function renderActions() {
@@ -105,24 +129,6 @@ function personLabel(person) {
     return derivePersonDisplayLabel(person, translateLabel(t, "person", "Person"));
 }
 
-function derivePersonDisplayLabel(person, fallback = "Person") {
-    if (!person) {
-        return fallback;
-    }
-    if (person.displayName && String(person.displayName).trim()) {
-        return person.displayName;
-    }
-
-    const infos = Array.isArray(person.infos) ? person.infos : [];
-    const values = infos
-        .filter((info) => Boolean(info?.indexInfo?.baseInfo) && (info?.value || info?.info?.value))
-        .sort((left, right) => (left?.indexInfo?.viewOrder ?? Number.MAX_SAFE_INTEGER) - (right?.indexInfo?.viewOrder ?? Number.MAX_SAFE_INTEGER))
-        .map((info) => String(info?.value || info?.info?.value || "").trim())
-        .filter(Boolean);
-
-    return values.length ? values.join(" ") : fallback;
-}
-
 function formatBoonDate(value) {
     if (!value) {
         return translateLabel(t, "unknown", "Unknown");
@@ -155,4 +161,21 @@ function createHintParagraph(text) {
 function setStatus(message, isError) {
     status.textContent = message;
     status.classList.toggle("error", Boolean(isError));
+}
+
+function readStoredSort() {
+    try {
+        const stored = window.localStorage.getItem(STORAGE_KEY);
+        return stored || DEFAULT_BOON_SORT;
+    } catch {
+        return DEFAULT_BOON_SORT;
+    }
+}
+
+function writeStoredSort(value) {
+    try {
+        window.localStorage.setItem(STORAGE_KEY, value || DEFAULT_BOON_SORT);
+    } catch {
+        // Ignore storage failures.
+    }
 }

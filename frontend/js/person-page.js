@@ -1,6 +1,7 @@
 import { initializeShell, setDocumentTitle } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
 import { buildTagDefinitionMap, collectBadgeMatchesFromTags, createBadgeStrip } from "/js/badges.js";
+import { DEFAULT_BOON_SORT, sortBoons } from "/js/boon-sorting.js";
 import { derivePersonDisplayLabel, formatDisplayLabel } from "/js/labels.js";
 import { boonApi, eventApi, personApi, referenceApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
@@ -150,7 +151,7 @@ function renderBoons(boons, currentPersonId) {
         return;
     }
 
-    boons.forEach((item) => boonList.appendChild(renderBoonCard(item, currentPersonId)));
+    sortBoons(boons, DEFAULT_BOON_SORT).forEach((item) => boonList.appendChild(renderBoonCard(item, currentPersonId)));
 }
 
 function renderEvents(events, currentPersonId) {

@@ -125,8 +125,6 @@ Run tests:
 
 ## Pending Work
 
-- Add badge support to index tags, including badge filenames in `frontend/badges/`, person-page badge display based on visible direct/inherent index-tag matches, and search output by badge category.
-- Boons should be sortable by fulfilled state, boon size/type, and granted date.
 - Search layout/template editing still needs admin-managed defaults beyond personal saved layouts.
 - `current_ind` still needs to become an explicit current/former toggle in editing and display.
 - Admin pages still need cleaner user/person permission assignment workflows where needed.
