@@ -179,6 +179,7 @@
             <div class="forbidden-actions">
                 <a class="primary-action" href="/" data-translation-key="go-to-home">Go to home</a>
                 <button type="button" class="secondary-action" id="go-back" data-translation-key="go-back">Go back</button>
+                <button type="button" class="secondary-action" id="forbidden-logout" data-translation-key="sign-out">Sign out</button>
             </div>
         </article>
 
@@ -188,6 +189,8 @@
 
 <script type="module">
     import { initializeShell } from "/js/app-shell.js";
+    import { logout } from "/js/auth.js";
+    import { clearCurrentUser } from "/js/me.js";
 
     await initializeShell();
 
@@ -198,6 +201,12 @@
         }
 
         window.location.href = "/";
+    });
+
+    document.getElementById("forbidden-logout")?.addEventListener("click", async () => {
+        await logout();
+        clearCurrentUser();
+        window.location.href = "/login.html";
     });
 </script>
 </body>

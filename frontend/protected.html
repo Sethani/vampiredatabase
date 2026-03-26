@@ -51,14 +51,18 @@
             gap: 0.75rem;
         }
 
-        .protected-actions a {
+        .protected-actions a,
+        .protected-actions button {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             min-height: 3rem;
             padding: 0.85rem 1.15rem;
             border-radius: 999px;
+            border: 1px solid transparent;
             text-decoration: none;
+            font: inherit;
+            cursor: pointer;
         }
 
         .protected-actions .primary-action {
@@ -137,12 +141,15 @@
         <div class="protected-actions">
             <a class="primary-action" href="/" data-translation-key="go-to-home">Go to home</a>
             <a class="secondary-action" href="/me.html" data-translation-key="go-to-profile">Go to profile</a>
+            <button type="button" class="secondary-action" id="protected-logout" data-translation-key="sign-out">Sign out</button>
         </div>
     </section>
 </main>
 
 <script type="module">
+    import { logout } from "/js/auth.js";
     import { initializeShell } from "/js/app-shell.js";
+    import { clearCurrentUser } from "/js/me.js";
     import { guardPage } from "/js/page-guard.js";
     import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 
@@ -178,6 +185,12 @@
             permissionsRoot.appendChild(pill);
         });
     }
+
+    byId("protected-logout")?.addEventListener("click", async () => {
+        await logout();
+        clearCurrentUser();
+        window.location.href = "/login.html";
+    });
 </script>
 </body>
 </html>
