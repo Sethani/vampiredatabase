@@ -27,6 +27,8 @@ public class IndexTagRepository {
       DSL.field(DSL.name("index_tag", "related_index_tag_id"), SQLDataType.UUID);
   private static final org.jooq.Field<UUID> RELATED_CATEGORY_ID =
       DSL.field(DSL.name("index_tag", "related_category_id"), SQLDataType.UUID);
+  private static final Field<String> BADGE_FILENAME =
+      DSL.field(DSL.name("index_tag", "badge_filename"), SQLDataType.CLOB);
   private static final Field<UUID> TRANSLATION_TEXT_ID =
       DSL.field(DSL.name("text_id"), SQLDataType.UUID);
   private static final Field<UUID> TRANSLATION_INDEX_ID =
@@ -40,6 +42,7 @@ public class IndexTagRepository {
     return dsl.select(
             INDEX_TAG.ID,
             INDEX_TAG.NAME,
+            BADGE_FILENAME,
             INDEX_TAG.PARENT_TAG_ID,
             RELATED_INDEX_TAG_ID,
             RELATED_CATEGORY_ID,
@@ -56,6 +59,7 @@ public class IndexTagRepository {
     return dsl.select(
             INDEX_TAG.ID,
             INDEX_TAG.NAME,
+            BADGE_FILENAME,
             INDEX_TAG.PARENT_TAG_ID,
             RELATED_INDEX_TAG_ID,
             RELATED_CATEGORY_ID,
@@ -141,6 +145,7 @@ public class IndexTagRepository {
         .columns(
             INDEX_TAG.ID,
             INDEX_TAG.NAME,
+            BADGE_FILENAME,
             INDEX_TAG.PARENT_TAG_ID,
             RELATED_INDEX_TAG_ID,
             RELATED_CATEGORY_ID,
@@ -150,6 +155,7 @@ public class IndexTagRepository {
         .values(
             id,
             request.name(),
+            request.badgeFilename(),
             request.parentTagId(),
             request.relatedIndexTagId(),
             request.relatedCategoryId(),
@@ -165,6 +171,7 @@ public class IndexTagRepository {
     boolean updated =
         dsl.update(INDEX_TAG)
                 .set(INDEX_TAG.NAME, request.name())
+                .set(BADGE_FILENAME, request.badgeFilename())
                 .set(INDEX_TAG.PARENT_TAG_ID, request.parentTagId())
                 .set(RELATED_INDEX_TAG_ID, request.relatedIndexTagId())
                 .set(RELATED_CATEGORY_ID, request.relatedCategoryId())
@@ -199,6 +206,7 @@ public class IndexTagRepository {
     return new IndexTagDefinition(
         record.get(INDEX_TAG.ID),
         record.get(INDEX_TAG.NAME),
+        record.get(BADGE_FILENAME),
         record.get(INDEX_TAG.PARENT_TAG_ID),
         record.get(RELATED_INDEX_TAG_ID),
         record.get(RELATED_CATEGORY_ID),

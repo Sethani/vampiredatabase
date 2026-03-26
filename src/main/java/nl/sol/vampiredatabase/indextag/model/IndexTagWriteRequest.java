@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public record IndexTagWriteRequest(
     String name,
+    String badgeFilename,
     UUID parentTagId,
     UUID relatedIndexTagId,
     UUID relatedCategoryId,

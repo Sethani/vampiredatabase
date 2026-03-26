@@ -129,6 +129,14 @@ public class UserRepository {
     return dsl.fetchCount(USERS);
   }
 
+  public boolean existsByUsername(String username) {
+    if (username == null || username.isBlank()) {
+      return false;
+    }
+    return dsl.fetchExists(
+        dsl.selectOne().from(USERS).where(USERS.USERNAME.eq(username.trim())));
+  }
+
   public Set<String> findPermissionNamesByUserId(UUID userId) {
     return new LinkedHashSet<>(
         dsl.select(INDEX_USER_PERMISSION.NAME)

@@ -5,6 +5,7 @@ import java.util.UUID;
 public record EditableTagDefinitionReference(
     UUID id,
     String displayName,
+    String badgeFilename,
     UUID parentTagId,
     UUID relatedIndexTagId,
     UUID relatedCategoryId,

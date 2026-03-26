@@ -58,7 +58,7 @@ class IndexTagServiceTest {
     IndexTagDefinition created =
         service.create(
             new IndexTagWriteRequest(
-                "tag_test_prince", null, null, null, categoryId, securityTagId, (short) 4));
+                "tag_test_prince", null, null, null, null, categoryId, securityTagId, (short) 4));
 
     assertNotNull(created.id());
     assertEquals("tag_test_prince", created.name());
@@ -92,7 +92,7 @@ class IndexTagServiceTest {
         service.update(
             created.id(),
             new IndexTagWriteRequest(
-                "tag_test_sheriff", null, null, null, categoryId, null, (short) 6));
+                "tag_test_sheriff", null, null, null, null, categoryId, null, (short) 6));
 
     assertEquals(created.id(), updated.id());
     assertEquals("tag_test_sheriff", updated.name());
@@ -116,11 +116,11 @@ class IndexTagServiceTest {
     IndexTagDefinition restricted =
         service.create(
             new IndexTagWriteRequest(
-                "tag_test_private", null, null, null, categoryId, privateTagId, (short) 0));
+                "tag_test_private", null, null, null, null, categoryId, privateTagId, (short) 0));
     IndexTagDefinition open =
         service.create(
             new IndexTagWriteRequest(
-                "tag_test_public", null, null, null, categoryId, null, (short) 0));
+                "tag_test_public", null, null, null, null, categoryId, null, (short) 0));
 
     AuthenticatedUser allowed = insertUser("allowed_security", "EN", Set.of(privateTagId), Set.of());
     AuthenticatedUser denied = insertUser("denied_security", "EN", Set.of(), Set.of());

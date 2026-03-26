@@ -10,11 +10,14 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.core.Response;
 import java.util.NoSuchElementException;
 import java.util.UUID;
+import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import nl.sol.vampiredatabase.api.mapper.ApiModelMapper;
 import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.generated.api.MeApi;
 import nl.sol.vampiredatabase.generated.model.PersonWriteRequest;
 import nl.sol.vampiredatabase.generated.model.PersonSearchLayoutRequest;
+import nl.sol.vampiredatabase.generated.model.ReferenceOption;
 import nl.sol.vampiredatabase.person.service.PersonEditorService;
 import nl.sol.vampiredatabase.person.service.RecursivePersonService;
 import nl.sol.vampiredatabase.searchlayout.service.PersonSearchLayoutService;
@@ -30,6 +33,7 @@ public class MeResource implements MeApi {
   private final ApiModelMapper apiModelMapper;
   private final RecursivePersonService recursivePersonService;
   private final PersonEditorService personEditorService;
+  private final DSLContext dsl;
 
   public MeResource(
       AuthService authService,
@@ -37,13 +41,15 @@ public class MeResource implements MeApi {
       PersonSearchLayoutService personSearchLayoutService,
       ApiModelMapper apiModelMapper,
       RecursivePersonService recursivePersonService,
-      PersonEditorService personEditorService) {
+      PersonEditorService personEditorService,
+      DSLContext dsl) {
     this.authService = authService;
     this.jsonWebToken = jsonWebToken;
     this.personSearchLayoutService = personSearchLayoutService;
     this.apiModelMapper = apiModelMapper;
     this.recursivePersonService = recursivePersonService;
     this.personEditorService = personEditorService;
+    this.dsl = dsl;
   }
 
   @Authenticated
@@ -154,6 +160,30 @@ public class MeResource implements MeApi {
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
     }
+  }
+
+  @Authenticated
+  @GET
+  @Path("/data-security")
+  @Tag(name = "Me")
+  public Response getCurrentUserDataSecurity() {
+    var actor = authService.activeAuthenticatedUser(jsonWebToken);
+    var indexDataSecurity = DSL.table(DSL.name("index_data_security"));
+    var userDataSecurity = DSL.table(DSL.name("user_data_security"));
+    var id = DSL.field(DSL.name("index_data_security", "id"), UUID.class);
+    var name = DSL.field(DSL.name("index_data_security", "name"), String.class);
+    var userId = DSL.field(DSL.name("user_data_security", "user_id"), UUID.class);
+    var securityId = DSL.field(DSL.name("user_data_security", "index_data_security_id"), UUID.class);
+
+    java.util.List<ReferenceOption> options =
+        dsl.select(id, name)
+            .from(indexDataSecurity)
+            .join(userDataSecurity)
+            .on(securityId.eq(id))
+            .and(userId.eq(actor.id()))
+            .orderBy(name.asc())
+            .fetch(record -> apiModelMapper.toReferenceOption(record.get(id), record.get(name)));
+    return Response.ok(options).build();
   }
 
   @Authenticated

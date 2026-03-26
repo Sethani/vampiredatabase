@@ -86,9 +86,11 @@ registerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const formData = new FormData(registerForm);
+    const password = String(formData.get("password") || "");
+    const passwordRepeat = String(formData.get("passwordRepeat") || "");
     const payload = {
         username: String(formData.get("username") || "").trim(),
-        password: String(formData.get("password") || ""),
+        password,
         displayName: normalizeOptionalField(formData.get("displayName")),
         email: normalizeOptionalField(formData.get("email")),
         languageId: normalizedLanguage
@@ -96,6 +98,30 @@ registerForm.addEventListener("submit", async (event) => {
 
     if (!payload.username || !payload.password) {
         setStatus(registerStatus, translateLabel(translationsByKey, "username-and-password-required", "Username and password are required."), true);
+        return;
+    }
+    if (password !== passwordRepeat) {
+        setStatus(
+            registerStatus,
+            translateLabel(translationsByKey, "passwords-do-not-match", "Passwords do not match."),
+            true);
+        return;
+    }
+    if (!isStrongPassword(password)) {
+        setStatus(
+            registerStatus,
+            translateLabel(
+                translationsByKey,
+                "password-strength-requirements",
+                "Password must be at least 8 characters and include a letter, a number, and a special character."),
+            true);
+        return;
+    }
+    if (payload.email && !isValidEmail(payload.email)) {
+        setStatus(
+            registerStatus,
+            translateLabel(translationsByKey, "enter-valid-email-address", "Enter a valid email address."),
+            true);
         return;
     }
 
@@ -153,4 +179,15 @@ function setStatus(element, message, error) {
 function normalizeOptionalField(value) {
     const normalized = String(value || "").trim();
     return normalized || null;
+}
+
+function isStrongPassword(value) {
+    return String(value).length >= 8
+        && /[A-Za-z]/.test(value)
+        && /\d/.test(value)
+        && /[^A-Za-z0-9]/.test(value);
+}
+
+function isValidEmail(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim());
 }

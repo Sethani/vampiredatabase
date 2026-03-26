@@ -97,8 +97,14 @@ export const personSearchLayoutApi = {
 };
 
 export const meApi = {
+    current(options = {}) {
+        return apiGet("/api/me", options);
+    },
     person(options = {}) {
         return apiGet("/api/me/person", options);
+    },
+    dataSecurity(options = {}) {
+        return apiGet("/api/me/data-security", options);
     },
     replacePerson(payload, options = {}) {
         return apiPut("/api/me/person", payload, options);

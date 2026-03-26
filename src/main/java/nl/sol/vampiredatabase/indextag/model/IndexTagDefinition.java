@@ -5,6 +5,7 @@ import java.util.UUID;
 public record IndexTagDefinition(
     UUID id,
     String name,
+    String badgeFilename,
     UUID parentTagId,
     UUID relatedIndexTagId,
     UUID relatedCategoryId,

@@ -13,9 +13,10 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("UserUpdateRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T23:23:33.485114500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T00:21:58.463733+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class UserUpdateRequest   {
   private String username;
+  private String oldPassword;
   private String password;
   private String displayName;
   private String email;
@@ -50,6 +51,25 @@ public class UserUpdateRequest   {
   @JsonProperty(required = true, value = "username")
   public void setUsername(String username) {
     this.username = username;
+  }
+
+  /**
+   **/
+  public UserUpdateRequest oldPassword(String oldPassword) {
+    this.oldPassword = oldPassword;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("oldPassword")
+  public String getOldPassword() {
+    return oldPassword;
+  }
+
+  @JsonProperty("oldPassword")
+  public void setOldPassword(String oldPassword) {
+    this.oldPassword = oldPassword;
   }
 
   /**
@@ -177,6 +197,7 @@ public class UserUpdateRequest   {
     }
     UserUpdateRequest userUpdateRequest = (UserUpdateRequest) o;
     return Objects.equals(this.username, userUpdateRequest.username) &&
+        Objects.equals(this.oldPassword, userUpdateRequest.oldPassword) &&
         Objects.equals(this.password, userUpdateRequest.password) &&
         Objects.equals(this.displayName, userUpdateRequest.displayName) &&
         Objects.equals(this.email, userUpdateRequest.email) &&
@@ -187,7 +208,7 @@ public class UserUpdateRequest   {
 
   @Override
   public int hashCode() {
-    return Objects.hash(username, password, displayName, email, languageId, escapeWebsite, stylesheet);
+    return Objects.hash(username, oldPassword, password, displayName, email, languageId, escapeWebsite, stylesheet);
   }
 
   @Override
@@ -196,6 +217,7 @@ public class UserUpdateRequest   {
     sb.append("class UserUpdateRequest {\n");
     
     sb.append("    username: ").append(toIndentedString(username)).append("\n");
+    sb.append("    oldPassword: ").append("*").append("\n");
     sb.append("    password: ").append("*").append("\n");
     sb.append("    displayName: ").append(toIndentedString(displayName)).append("\n");
     sb.append("    email: ").append(toIndentedString(email)).append("\n");

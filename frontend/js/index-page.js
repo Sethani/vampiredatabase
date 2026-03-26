@@ -1,5 +1,6 @@
 import { initializeShell, setDocumentTitle } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
+import { buildTagDefinitionMap, categoryHasBadgeSupport, collectBadgeMatchesFromTags, createBadgeStrip } from "/js/badges.js";
 import { formatDisplayLabel } from "/js/labels.js";
 import { noteApi, personSearchApi, personSearchLayoutApi, referenceApi } from "/js/resources.js";
 import { renderTable } from "/js/ui/table.js";
@@ -84,9 +85,10 @@ const sortList = document.getElementById("sort-list");
 const sortFieldSelect = document.getElementById("sort-field-select");
 const addSortFieldButton = document.getElementById("add-sort-field-button");
 
-const [infoTypes, categories] = await Promise.all([
+const [infoTypes, categories, tagDefinitions] = await Promise.all([
     referenceApi.infoTypes().catch(() => []),
-    referenceApi.categories().catch(() => [])
+    referenceApi.categories().catch(() => []),
+    referenceApi.tagDefinitions().catch(() => [])
 ]);
 
 const categoryTagsById = new Map(
@@ -109,6 +111,7 @@ const categoryNameById = new Map(categories.map((item) => [item.id, formatDispla
 const tagNameById = new Map(
     [...categoryTagsById.values()].flat().map((tag) => [tag.id, formatDisplayLabel(tag.displayName)])
 );
+const tagDefinitionById = buildTagDefinitionMap(tagDefinitions);
 const filterCategories = categories.filter((category) => {
     const visibleTags = categoryTagsById.get(category.id) || [];
     return visibleTags.length > 0 || category.id === effectiveLockedCategoryId;
@@ -942,9 +945,9 @@ function buildColumns() {
                     currentState.page = 0;
                     renderAll();
                     await runSearch();
-                }
-            ),
-            render: (row) => formatTags(findTagsForCategory(row, categoryId))
+                    }
+                ),
+            render: (row) => renderCategoryValue(findTagsForCategory(row, categoryId), categoryId)
         });
     });
 
@@ -1767,6 +1770,16 @@ function formatTags(tags) {
     });
 
     return wrapper;
+}
+
+function renderCategoryValue(tags, categoryId) {
+    if (categoryHasBadgeSupport(categoryId, tagDefinitionById)) {
+        const badges = collectBadgeMatchesFromTags(tags, tagDefinitionById, { categoryId });
+        if (badges.length > 0) {
+            return createBadgeStrip(badges, "badge-strip badge-strip-compact");
+        }
+    }
+    return formatTags(tags);
 }
 
 function createTagLink(tagIndexId, label, categoryId) {

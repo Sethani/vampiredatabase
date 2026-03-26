@@ -129,6 +129,7 @@ public class ApiModelMapper {
     return new AdminIndexTagResponse()
         .id(tag.id())
         .name(tag.name())
+        .badgeFilename(tag.badgeFilename())
         .parentTagId(tag.parentTagId())
         .relatedIndexTagId(tag.relatedIndexTagId())
         .relatedCategoryId(tag.relatedCategoryId())

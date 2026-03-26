@@ -1715,6 +1715,10 @@ components:
       properties:
         username:
           type: string
+        oldPassword:
+          type: string
+          format: password
+          nullable: true
         password:
           type: string
           format: password
@@ -1845,6 +1849,9 @@ components:
       properties:
         name:
           type: string
+        badgeFilename:
+          type: string
+          nullable: true
         parentTagId:
           type: string
           format: uuid
@@ -1878,6 +1885,9 @@ components:
           format: uuid
         name:
           type: string
+        badgeFilename:
+          type: string
+          nullable: true
         parentTagId:
           type: string
           format: uuid

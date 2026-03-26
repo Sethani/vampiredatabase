@@ -60,6 +60,7 @@ const configs = {
         resource: adminIndexApi.tags,
         columns: [
             { header: () => tr("name", "Name"), key: "name" },
+            { header: () => tr("badge-file", "Badge File"), render: (row) => row.badgeFilename || "" },
             { header: () => tr("category", "Category"), render: (row) => labelFor("categories", row.categoryId) },
             { header: () => tr("parent", "Parent"), render: (row) => labelFor("tags", row.parentTagId) },
             { header: () => tr("related-tag", "Related Tag"), render: (row) => labelFor("tags", row.relatedIndexTagId) },
@@ -69,6 +70,7 @@ const configs = {
         ],
         fields: [
             { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("citizen-to-domain", "Citizen to domain") },
+            { name: "badgeFilename", label: tr("badge-file", "Badge File"), type: "text", placeholder: "Brujah.png" },
             { name: "categoryId", label: tr("category", "Category"), type: "select", required: true, options: (ctx) => asOptions(ctx.categories) },
             { name: "parentTagId", label: tr("parent", "Parent"), type: "select", options: (ctx) => asOptions(ctx.tags) },
             { name: "relatedIndexTagId", label: tr("related-tag", "Related Tag"), type: "select", options: (ctx) => asOptions(ctx.tags) },

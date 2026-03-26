@@ -24,6 +24,7 @@ const addInfoButton = document.getElementById("add-info-button");
 const addTagButton = document.getElementById("add-tag-button");
 const saveButton = document.getElementById("save-person-button");
 const personSecuritySelect = document.getElementById("person-security-select");
+const personSecurityLabel = document.getElementById("person-security-label");
 const personPrivateCheckbox = document.getElementById("person-private-checkbox");
 
 const [infoTypes, categories, tagDefinitions, people, dataSecurityOptions] = await Promise.all([
@@ -50,6 +51,7 @@ const state = {
 };
 
 populateSecuritySelect(personSecuritySelect, null);
+personSecurityLabel.hidden = dataSecurityOptions.length === 0;
 
 if (personId) {
     title.textContent = translateLabel(t, "edit-person", "Edit person");
@@ -177,6 +179,7 @@ function renderInfos() {
 
         const securityLabel = document.createElement("label");
         securityLabel.textContent = translateLabel(t, "field-security", "Field security");
+        securityLabel.hidden = dataSecurityOptions.length === 0;
         const securitySelect = document.createElement("select");
         populateSecuritySelect(securitySelect, row.indexDataSecurityId);
         securitySelect.addEventListener("change", () => {
@@ -252,6 +255,7 @@ async function renderTags() {
 
         const securityLabel = document.createElement("label");
         securityLabel.textContent = translateLabel(t, "field-security", "Field security");
+        securityLabel.hidden = dataSecurityOptions.length === 0;
         const securitySelect = document.createElement("select");
         populateSecuritySelect(securitySelect, row.indexDataSecurityId);
         securitySelect.addEventListener("change", () => {

@@ -3,7 +3,6 @@ import { guardPage } from "/js/page-guard.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 import { saveUserPreferences } from "/js/theme.js";
 import { meApi, referenceApi, userApi } from "/js/resources.js";
-import { formatDisplayLabel } from "/js/labels.js";
 
 await guardPage();
 const user = await initializeShell();
@@ -16,13 +15,21 @@ const themeForm = document.getElementById("theme-form");
 const themeSelect = document.getElementById("theme-select");
 const languageSelect = document.getElementById("language-select");
 const themeStatus = document.getElementById("theme-status");
-const mePersonForm = document.getElementById("me-person-form");
-const mePersonStatus = document.getElementById("me-person-status");
+const meUserForm = document.getElementById("me-user-form");
+const meUserStatus = document.getElementById("me-user-status");
+const personDisplayNameInput = document.getElementById("me-person-display-name");
+const displayNameInput = document.getElementById("me-display-name");
+const emailInput = document.getElementById("me-email");
+const oldPasswordInput = document.getElementById("me-old-password");
+const newPasswordInput = document.getElementById("me-new-password");
+const rightsInput = document.getElementById("me-rights");
+const dataSecurityLabel = document.getElementById("me-data-security-label");
+const dataSecurityInput = document.getElementById("me-data-security");
 
 let profile = null;
 let person = null;
 let languages = [];
-let infoTypes = [];
+let dataSecurityOptions = [];
 
 await loadProfile();
 
@@ -49,44 +56,46 @@ themeForm.addEventListener("submit", async (event) => {
     }
 });
 
-mePersonForm.addEventListener("submit", async (event) => {
+meUserForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!person) {
+    if (!profile) {
         return;
     }
 
-    setPersonStatus(translateLabel(t, "saving-my-information", "Saving my information..."));
+    setUserStatus("Saving profile...");
     try {
-        const payload = {
-            indexDataSecurityId: person.indexDataSecurityId ?? null,
-            privacyInd: Boolean(person.privacyInd),
-            infos: (person.infos || []).map((info) => ({
-                id: info.id,
-                indexId: info.indexId,
-                value: mePersonForm.querySelector(`[name="info-${info.id}"]`)?.value ?? info.value,
-                indexDataSecurityId: info.indexDataSecurityId ?? null,
-                privacyInd: Boolean(info.privacyInd)
-            })),
-            tags: []
-        };
-        person = await meApi.replacePerson(payload);
-        renderPersonForm();
-        setPersonStatus(translateLabel(t, "my-information-saved", "My information saved."));
+        profile = await userApi.replace(profile.id, {
+            username: profile.username,
+            oldPassword: normalizeOptionalField(oldPasswordInput.value),
+            password: normalizeOptionalField(newPasswordInput.value),
+            displayName: normalizeOptionalField(displayNameInput.value),
+            email: normalizeOptionalField(emailInput.value),
+            languageId: profile.languageId,
+            escapeWebsite: profile.escapeWebsite,
+            stylesheet: profile.stylesheet
+        });
+        if (user) {
+            user.displayName = profile.displayName;
+        }
+        oldPasswordInput.value = "";
+        newPasswordInput.value = "";
+        renderUserForm();
+        setUserStatus("Profile saved.");
     } catch (error) {
-        setPersonStatus(error.message || translateLabel(t, "my-information-save-failed", "My information could not be saved."), true);
+        setUserStatus(error.message || "Profile could not be saved.", true);
     }
 });
 
 async function loadProfile() {
     try {
-        const [loadedProfile, languageOptions, loadedInfoTypes] = await Promise.all([
+        const [loadedProfile, languageOptions, loadedSecurityOptions] = await Promise.all([
             userApi.get(user.id),
             referenceApi.languages().catch(() => []),
-            referenceApi.infoTypes().catch(() => [])
+            meApi.dataSecurity().catch(() => [])
         ]);
         profile = loadedProfile;
         languages = languageOptions;
-        infoTypes = loadedInfoTypes;
+        dataSecurityOptions = loadedSecurityOptions;
         renderPreferences();
         await loadPerson();
         setThemeStatus("");
@@ -97,16 +106,19 @@ async function loadProfile() {
 
 async function loadPerson() {
     if (!user.personEntityId) {
-        renderNoPersonState();
+        person = null;
+        renderUserForm();
         return;
     }
 
     try {
         person = await meApi.person();
-        renderPersonForm();
-        setPersonStatus("");
+        renderUserForm();
+        setUserStatus("");
     } catch (error) {
-        renderNoPersonState(error.message || translateLabel(t, "my-information-load-failed", "My information could not be loaded."));
+        person = null;
+        renderUserForm();
+        setUserStatus(error.message || "Linked person could not be loaded.", true);
     }
 }
 
@@ -128,41 +140,21 @@ function renderLanguageOptions() {
     }
 }
 
-function renderPersonForm() {
-    mePersonForm.replaceChildren();
-    if (!person?.infos?.length) {
-        renderNoPersonState(translateLabel(t, "no-editable-information", "No editable information is currently linked to your account."));
-        return;
+function renderUserForm() {
+    personDisplayNameInput.value = person?.displayName || "";
+    displayNameInput.value = profile?.displayName || "";
+    emailInput.value = profile?.email || "";
+    rightsInput.value = formatRights(profile?.id === user.id ? user.permissions : []);
+
+    if (dataSecurityOptions.length > 0) {
+        dataSecurityLabel.hidden = false;
+        dataSecurityInput.value = dataSecurityOptions
+            .map((option) => option.displayName || option.name || option.id)
+            .join(", ");
+    } else {
+        dataSecurityLabel.hidden = true;
+        dataSecurityInput.value = "";
     }
-
-    const infoLabelById = new Map(infoTypes.map((item) => [item.id, formatDisplayLabel(item.displayName)]));
-    person.infos.forEach((info) => {
-        const label = document.createElement("label");
-        const text = document.createElement("span");
-        text.textContent = infoLabelById.get(info.indexId) || translateLabel(t, "information", "Information");
-        const input = document.createElement("input");
-        input.type = "text";
-        input.name = `info-${info.id}`;
-        input.value = info.value || "";
-        label.append(text, input);
-        mePersonForm.appendChild(label);
-    });
-
-    const toolbar = document.createElement("div");
-    toolbar.className = "toolbar";
-    const button = document.createElement("button");
-    button.type = "submit";
-    button.textContent = translateLabel(t, "save-my-information", "Save my information");
-    toolbar.appendChild(button);
-    mePersonForm.appendChild(toolbar);
-}
-
-function renderNoPersonState(message = null) {
-    mePersonForm.replaceChildren();
-    const hint = document.createElement("p");
-    hint.className = "hint";
-    hint.textContent = message || translateLabel(t, "no-linked-person", "No linked person is available for self-editing.");
-    mePersonForm.appendChild(hint);
 }
 
 function setThemeStatus(message, isError = false) {
@@ -170,7 +162,17 @@ function setThemeStatus(message, isError = false) {
     themeStatus.classList.toggle("error", Boolean(isError));
 }
 
-function setPersonStatus(message, isError = false) {
-    mePersonStatus.textContent = message;
-    mePersonStatus.classList.toggle("error", Boolean(isError));
+function setUserStatus(message, isError = false) {
+    meUserStatus.textContent = message;
+    meUserStatus.classList.toggle("error", Boolean(isError));
+}
+
+function normalizeOptionalField(value) {
+    const normalized = String(value || "").trim();
+    return normalized || null;
+}
+
+function formatRights(permissions) {
+    const values = Array.isArray(permissions) ? permissions.filter(Boolean) : [];
+    return values.join(", ");
 }

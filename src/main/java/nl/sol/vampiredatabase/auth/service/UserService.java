@@ -23,6 +23,14 @@ public class UserService {
   private static final String DEFAULT_LANGUAGE_ID = "EN";
   private static final String DEFAULT_ESCAPE_WEBSITE = "www.domain-utrecht.nl";
   private static final String DEFAULT_STYLESHEET = "business";
+  private static final java.util.regex.Pattern EMAIL_PATTERN =
+      java.util.regex.Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+  private static final java.util.regex.Pattern PASSWORD_LETTER_PATTERN =
+      java.util.regex.Pattern.compile("[A-Za-z]");
+  private static final java.util.regex.Pattern PASSWORD_NUMBER_PATTERN =
+      java.util.regex.Pattern.compile("\\d");
+  private static final java.util.regex.Pattern PASSWORD_SPECIAL_PATTERN =
+      java.util.regex.Pattern.compile("[^A-Za-z0-9]");
 
   private final UserRepository userRepository;
   private final PasswordService passwordService;
@@ -88,6 +96,19 @@ public class UserService {
         userRepository
             .findPasswordHashById(targetUserId)
             .orElseThrow(() -> new NoSuchElementException("User not found"));
+    boolean selfUpdate = actor.id().equals(targetUserId);
+    boolean emailChanged =
+        !java.util.Objects.equals(normalizeOptionalText(request.getEmail()), existing.email());
+    boolean passwordChanged = request.getPassword() != null && !request.getPassword().isBlank();
+
+    if (selfUpdate && (emailChanged || passwordChanged)) {
+      if (isBlank(request.getOldPassword())) {
+        throw new BadRequestException("Old password is required");
+      }
+      if (!passwordService.matches(request.getOldPassword(), existingPasswordHash)) {
+        throw new BadRequestException("Old password is incorrect");
+      }
+    }
 
     try {
       UserProfile updated =
@@ -225,6 +246,16 @@ public class UserService {
     if (isBlank(request.getPassword())) {
       throw new BadRequestException("Password is required");
     }
+    if (!isStrongPassword(request.getPassword())) {
+      throw new BadRequestException(
+          "Password must be at least 8 characters and include a letter, a number, and a special character");
+    }
+    if (!isValidEmail(request.getEmail())) {
+      throw new BadRequestException("Email address is invalid");
+    }
+    if (userRepository.existsByUsername(request.getUsername())) {
+      throw new BadRequestException("Username is already taken");
+    }
   }
 
   private void validateUpdateRequest(UserUpdateRequest request) {
@@ -271,5 +302,23 @@ public class UserService {
 
   private boolean isBlank(String value) {
     return value == null || value.isBlank();
+  }
+
+  private boolean isValidEmail(String value) {
+    if (value == null || value.isBlank()) {
+      return true;
+    }
+    return EMAIL_PATTERN.matcher(value.trim()).matches();
+  }
+
+  private boolean isStrongPassword(String value) {
+    if (value == null) {
+      return false;
+    }
+    String trimmed = value.trim();
+    return trimmed.length() >= 8
+        && PASSWORD_LETTER_PATTERN.matcher(trimmed).find()
+        && PASSWORD_NUMBER_PATTERN.matcher(trimmed).find()
+        && PASSWORD_SPECIAL_PATTERN.matcher(trimmed).find();
   }
 }

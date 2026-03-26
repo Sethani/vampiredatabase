@@ -108,13 +108,23 @@ public class PersonEditorService {
           if (!isUnchanged(currentPerson, normalizedPerson)) {
             updatePersonVersion(tx, actor, historyGroup, currentPerson, normalizedPerson);
           }
+          List<InfoVersion> editableCurrentInfos =
+              filterAccessibleVersions(
+                  actor,
+                  grantedTags,
+                  infoRepository.findCurrentByPersonId(tx, personEntityId, actor.id()));
+          List<TagVersion> editableCurrentTags =
+              filterAccessibleVersions(
+                  actor,
+                  grantedTags,
+                  tagRepository.findCurrentByPersonId(tx, personEntityId, actor.id()));
           syncInfos(
               tx,
               actor,
               grantedTags,
               historyGroup,
               personEntityId,
-              infoRepository.findCurrentByPersonId(tx, personEntityId, actor.id()),
+              editableCurrentInfos,
               safeInfos(request));
           syncTags(
               tx,
@@ -122,7 +132,7 @@ public class PersonEditorService {
               grantedTags,
               historyGroup,
               personEntityId,
-              tagRepository.findCurrentByPersonId(tx, personEntityId, actor.id()),
+              editableCurrentTags,
               safeTags(request));
 
           return personEntityId;
@@ -675,6 +685,20 @@ public class PersonEditorService {
     if (!securityTagAccessService.hasAnyPermission(actor, "Write", "Admin")) {
       throw new SecurityException("User cannot edit people");
     }
+  }
+
+  private <T extends nl.sol.vampiredatabase.common.versioning.VersionedEntity> List<T> filterAccessibleVersions(
+      AuthenticatedUser actor, Set<UUID> grantedTags, List<T> versions) {
+    return versions.stream()
+        .filter(
+            version ->
+                securityTagAccessService.canAccess(
+                    actor,
+                    version.lastEdit().userId(),
+                    version.indexDataSecurityId(),
+                    version.privacyInd(),
+                    grantedTags))
+        .toList();
   }
 
   private final class HistoryGroupHolder {

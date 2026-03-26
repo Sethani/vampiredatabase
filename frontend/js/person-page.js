@@ -1,5 +1,6 @@
 import { initializeShell, setDocumentTitle } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
+import { buildTagDefinitionMap, collectBadgeMatchesFromTags, createBadgeStrip } from "/js/badges.js";
 import { derivePersonDisplayLabel, formatDisplayLabel } from "/js/labels.js";
 import { boonApi, eventApi, personApi, referenceApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
@@ -17,15 +18,21 @@ const personId = routeParams.get("id");
 const title = document.getElementById("person-title");
 const subtitle = document.getElementById("person-subtitle");
 const status = document.getElementById("person-status");
+const badgeCard = document.getElementById("person-badge-card");
+const badgeList = document.getElementById("person-badge-list");
 const infoList = document.getElementById("person-info-list");
 const tagList = document.getElementById("person-tag-list");
 const boonList = document.getElementById("person-boon-list");
 const eventList = document.getElementById("person-event-list");
 const actionBar = document.getElementById("person-action-bar");
 
-const infoTypes = await referenceApi.infoTypes().catch(() => []);
+const [infoTypes, tagDefinitions] = await Promise.all([
+    referenceApi.infoTypes().catch(() => []),
+    referenceApi.tagDefinitions().catch(() => [])
+]);
 const infoOrder = new Map(infoTypes.map((item, index) => [item.id, index]));
 const infoLabelById = new Map(infoTypes.map((item) => [item.id, formatDisplayLabel(item.displayName)]));
+const tagDefinitionById = buildTagDefinitionMap(tagDefinitions);
 
 renderActionButtons();
 
@@ -74,7 +81,19 @@ function renderPerson(person) {
         : translateLabel(t, "current-visible-information-relationships", "Current visible information and relationships.");
 
     renderInfos(person.infos || []);
+    renderBadges(person.tags || []);
     renderTags(person.tags || []);
+}
+
+function renderBadges(tags) {
+    badgeList.replaceChildren();
+    const badges = collectBadgeMatchesFromTags(tags, tagDefinitionById);
+    badgeCard.classList.toggle("hidden", badges.length === 0);
+    if (badges.length === 0) {
+        return;
+    }
+
+    badgeList.appendChild(createBadgeStrip(badges, "badge-strip badge-strip-person"));
 }
 
 function renderInfos(infos) {
@@ -313,6 +332,8 @@ function renderActionButtons() {
 }
 
 function renderEmptyState() {
+    badgeCard.classList.add("hidden");
+    badgeList.replaceChildren();
     infoList.replaceChildren(createHintParagraph(translateLabel(t, "person-details-could-not-be-loaded", "Person details could not be loaded.")));
     tagList.replaceChildren(createHintParagraph(translateLabel(t, "person-details-could-not-be-loaded", "Person details could not be loaded.")));
     boonList.replaceChildren(createHintParagraph(translateLabel(t, "no-boons-visible", "No boons are currently visible for this person.")));

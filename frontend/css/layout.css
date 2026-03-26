@@ -816,8 +816,8 @@ select[multiple] {
 .data-table td {
     padding: 0.85rem 1rem;
     border-bottom: 1px solid var(--border);
-    text-align: left;
-    vertical-align: top;
+    text-align: center;
+    vertical-align: middle;
 }
 
 .data-table th {
@@ -831,7 +831,9 @@ select[multiple] {
 .table-sort-button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.35rem;
+    width: 100%;
     padding: 0;
     background: transparent;
     text-transform: inherit;
@@ -857,6 +859,77 @@ select[multiple] {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
+}
+
+.badge-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-start;
+}
+
+.badge-strip-compact {
+    gap: 0.5rem;
+    justify-content: center;
+    width: 100%;
+}
+
+.badge-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+}
+
+.badge-strip-compact .badge-item {
+    width: 6.5rem;
+}
+
+.badge-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    width: 100%;
+    color: inherit;
+    text-decoration: none;
+}
+
+.badge-link:hover .badge-label,
+.badge-link:focus-visible .badge-label {
+    text-decoration: underline;
+}
+
+.badge-image {
+    width: 3.5rem;
+    height: 3.5rem;
+    object-fit: contain;
+}
+
+.badge-strip-compact .badge-image {
+    width: 2.4rem;
+    height: 2.4rem;
+}
+
+.badge-label {
+    font-size: 0.78rem;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.badge-context {
+    max-width: 100%;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--text-muted);
+    text-decoration: none;
+}
+
+.badge-context:hover,
+.badge-context:focus-visible {
+    text-decoration: underline;
 }
 
 .pill {

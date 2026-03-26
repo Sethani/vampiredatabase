@@ -51,11 +51,43 @@
 
     <section class="card stack">
         <div>
-            <h2 data-translation-key="my-information">My information</h2>
-            <p class="hint" data-translation-key="my-information-hint">You can edit your own visible info fields here without changing tags, security, or active state.</p>
+            <h2 data-translation-key="my-profile">My Profile</h2>
+            <p class="hint">Update your user account here. Your linked person is shown for reference only.</p>
         </div>
-        <form id="me-person-form" class="stack"></form>
-        <p id="me-person-status" class="status" role="status" aria-live="polite"></p>
+        <form id="me-user-form" class="stack">
+            <label>
+                <span>Linked person</span>
+                <input id="me-person-display-name" type="text" readonly>
+            </label>
+            <label>
+                <span>Display name</span>
+                <input id="me-display-name" name="displayName" type="text" autocomplete="nickname">
+            </label>
+            <label>
+                <span>Email</span>
+                <input id="me-email" name="email" type="email" autocomplete="email">
+            </label>
+            <label>
+                <span>Old password</span>
+                <input id="me-old-password" name="oldPassword" type="password" autocomplete="current-password">
+            </label>
+            <label>
+                <span>New password</span>
+                <input id="me-new-password" name="newPassword" type="password" autocomplete="new-password">
+            </label>
+            <label>
+                <span>Rights</span>
+                <input id="me-rights" type="text" readonly>
+            </label>
+            <label id="me-data-security-label" hidden>
+                <span>Data security</span>
+                <input id="me-data-security" type="text" readonly>
+            </label>
+            <div class="toolbar">
+                <button type="submit">Save profile</button>
+            </div>
+        </form>
+        <p id="me-user-status" class="status" role="status" aria-live="polite"></p>
     </section>
 </main>
 

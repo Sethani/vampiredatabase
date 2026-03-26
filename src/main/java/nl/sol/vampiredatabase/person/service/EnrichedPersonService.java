@@ -348,8 +348,6 @@ public class EnrichedPersonService {
     return versions.stream()
         .filter(
             version ->
-                ownsVersion(actor, version)
-                    ||
                 securityTagAccessService.canAccess(
                     actor,
                     version.lastEdit().userId(),
@@ -357,21 +355,5 @@ public class EnrichedPersonService {
                     version.privacyInd(),
                     grantedTags))
         .toList();
-  }
-
-  private boolean ownsVersion(AuthenticatedUser actor, VersionedEntity version) {
-    if (actor.personEntityId() == null) {
-      return false;
-    }
-    if (version instanceof PersonVersion personVersion) {
-      return actor.personEntityId().equals(personVersion.entityId());
-    }
-    if (version instanceof InfoVersion infoVersion) {
-      return actor.personEntityId().equals(infoVersion.personId());
-    }
-    if (version instanceof TagVersion tagVersion) {
-      return actor.personEntityId().equals(tagVersion.personId());
-    }
-    return false;
   }
 }

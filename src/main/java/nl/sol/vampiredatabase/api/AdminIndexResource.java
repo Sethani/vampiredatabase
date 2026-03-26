@@ -428,6 +428,7 @@ public class AdminIndexResource {
   private IndexTagWriteRequest toIndexTagWriteRequest(AdminIndexTagRequest request) {
     return new IndexTagWriteRequest(
         request.getName(),
+        request.getBadgeFilename(),
         request.getParentTagId(),
         request.getRelatedIndexTagId(),
         request.getRelatedCategoryId(),

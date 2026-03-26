@@ -14,9 +14,10 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("AdminIndexTagRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T23:23:33.485114500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T00:21:58.463733+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class AdminIndexTagRequest   {
   private String name;
+  private String badgeFilename;
   private UUID parentTagId;
   private UUID relatedIndexTagId;
   private UUID relatedCategoryId;
@@ -55,6 +56,25 @@ public class AdminIndexTagRequest   {
   @JsonProperty(required = true, value = "name")
   public void setName(String name) {
     this.name = name;
+  }
+
+  /**
+   **/
+  public AdminIndexTagRequest badgeFilename(String badgeFilename) {
+    this.badgeFilename = badgeFilename;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("badgeFilename")
+  public String getBadgeFilename() {
+    return badgeFilename;
+  }
+
+  @JsonProperty("badgeFilename")
+  public void setBadgeFilename(String badgeFilename) {
+    this.badgeFilename = badgeFilename;
   }
 
   /**
@@ -182,6 +202,7 @@ public class AdminIndexTagRequest   {
     }
     AdminIndexTagRequest adminIndexTagRequest = (AdminIndexTagRequest) o;
     return Objects.equals(this.name, adminIndexTagRequest.name) &&
+        Objects.equals(this.badgeFilename, adminIndexTagRequest.badgeFilename) &&
         Objects.equals(this.parentTagId, adminIndexTagRequest.parentTagId) &&
         Objects.equals(this.relatedIndexTagId, adminIndexTagRequest.relatedIndexTagId) &&
         Objects.equals(this.relatedCategoryId, adminIndexTagRequest.relatedCategoryId) &&
@@ -192,7 +213,7 @@ public class AdminIndexTagRequest   {
 
   @Override
   public int hashCode() {
-    return Objects.hash(name, parentTagId, relatedIndexTagId, relatedCategoryId, categoryId, indexDataSecurityId, rankPoints);
+    return Objects.hash(name, badgeFilename, parentTagId, relatedIndexTagId, relatedCategoryId, categoryId, indexDataSecurityId, rankPoints);
   }
 
   @Override
@@ -201,6 +222,7 @@ public class AdminIndexTagRequest   {
     sb.append("class AdminIndexTagRequest {\n");
     
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
+    sb.append("    badgeFilename: ").append(toIndentedString(badgeFilename)).append("\n");
     sb.append("    parentTagId: ").append(toIndentedString(parentTagId)).append("\n");
     sb.append("    relatedIndexTagId: ").append(toIndentedString(relatedIndexTagId)).append("\n");
     sb.append("    relatedCategoryId: ").append(toIndentedString(relatedCategoryId)).append("\n");

@@ -171,6 +171,7 @@ public class ReferencesResource {
                   return new EditableTagDefinitionReference(
                       tag.id(),
                       displayName,
+                      tag.badgeFilename(),
                       tag.parentTagId(),
                       tag.relatedIndexTagId(),
                       tag.relatedCategoryId(),
