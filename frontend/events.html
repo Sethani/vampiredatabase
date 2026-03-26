@@ -10,12 +10,18 @@
     <link rel="icon" href="/favicon/favicon.ico" sizes="any">
     <link rel="manifest" href="/favicon/site.webmanifest">
     <meta name="theme-color" content="#edf2f6">
-    <link rel="stylesheet" href="/css/layout.css">
+    <script>
+        document.documentElement.dataset.appState = "loading";
+    </script>    <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/layout-responsive.css">
     <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
 </head>
 <body data-page="events" data-authenticated-only="true" data-active-only="true" data-translation-title-key="events">
-<header class="hero app-hero">
+<div id="app-boot" class="app-boot" aria-live="polite">
+    <p class="app-boot-message app-boot-nojs">This page doesn't run without javascript</p>
+    <p class="app-boot-message app-boot-loading">Loading<span class="app-boot-dots">...</span></p>
+</div>
+<div id="app-shell" hidden><header class="hero app-hero">
     <div>
         <p class="eyebrow" data-translation-key="events">Events</p>
         <h1 data-translation-key="events">Events</h1>
@@ -36,7 +42,9 @@
         <div id="events-list" class="stack"></div>
     </section>
 </main>
+</div>
 
 <script type="module" src="/js/events-page.js"></script>
 </body>
 </html>
+

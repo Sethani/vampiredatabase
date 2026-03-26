@@ -37,8 +37,10 @@ export async function buildMenu(user, currentPage) {
             active: currentPage === "events"
         }
     ];
-    const canEditPeople = user.permissions?.includes("Write") || user.permissions?.includes("Admin");
-    const canEditEvents = user.permissions?.includes("Keeper") || user.permissions?.includes("Admin");
+    const isAdmin = user.permissions?.includes("Admin");
+    const isDeveloper = user.permissions?.includes("Developer");
+    const canEditPeople = user.permissions?.includes("Write") || isAdmin;
+    const canEditEvents = user.permissions?.includes("Keeper") || isAdmin;
 
     if (user.active) {
         const categories = await referenceApi.categories().catch(() => []);
@@ -58,12 +60,19 @@ export async function buildMenu(user, currentPage) {
         items.push(...categoryMenus.filter((category) => category.children.length > 0));
     }
 
-    if (user.permissions?.includes("Admin")) {
-        items.push({
-            type: "dropdown",
-            label: "Admin",
-            translationKey: "admin",
-            children: [
+    if (isAdmin || isDeveloper) {
+        const adminChildren = [
+            {
+                type: "link",
+                href: "/admin-translations.html",
+                label: "Translations",
+                translationKey: "translations",
+                active: currentPage === "admin-translations"
+            }
+        ];
+
+        if (isAdmin) {
+            adminChildren.unshift(
                 ...(canEditPeople ? [{
                     type: "link",
                     href: "/person-editor.html",
@@ -105,7 +114,14 @@ export async function buildMenu(user, currentPage) {
                     external: true,
                     active: false
                 }
-            ]
+            );
+        }
+
+        items.push({
+            type: "dropdown",
+            label: isAdmin ? "Admin" : "Developer",
+            translationKey: isAdmin ? "admin" : "developer",
+            children: adminChildren
         });
     }
 

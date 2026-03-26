@@ -10,7 +10,9 @@
     <link rel="icon" href="/favicon/favicon.ico" sizes="any">
     <link rel="manifest" href="/favicon/site.webmanifest">
     <meta name="theme-color" content="#edf2f6">
-    <link rel="stylesheet" href="/css/layout.css">
+    <script>
+        document.documentElement.dataset.appState = "loading";
+    </script>    <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/layout-responsive.css">
     <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
     <style>
@@ -144,7 +146,11 @@
     </style>
 </head>
 <body class="auth-page" data-page="forbidden" data-translation-title-key="access-denied">
-<main class="forbidden-layout">
+<div id="app-boot" class="app-boot" aria-live="polite">
+    <p class="app-boot-message app-boot-nojs">This page doesn't run without javascript</p>
+    <p class="app-boot-message app-boot-loading">Loading<span class="app-boot-dots">...</span></p>
+</div>
+<div id="app-shell" hidden><main class="forbidden-layout">
     <section class="forbidden-shell" aria-labelledby="forbidden-title">
         <article class="forbidden-card">
             <div class="forbidden-mark" aria-hidden="true">403</div>
@@ -196,3 +202,4 @@
 </script>
 </body>
 </html>
+

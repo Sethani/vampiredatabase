@@ -37,6 +37,64 @@ body {
     background: var(--page-background);
 }
 
+.app-boot {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    text-align: center;
+}
+
+.app-boot-message {
+    margin: 0;
+    width: min(28rem, calc(100vw - 2rem));
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 2vw, 1.35rem);
+    letter-spacing: 0.04em;
+    color: var(--ink);
+}
+
+.app-boot-loading {
+    display: none;
+}
+
+.app-boot-dots {
+    display: inline-block;
+    width: 3ch;
+    overflow: hidden;
+    white-space: nowrap;
+    vertical-align: bottom;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    animation: loading-dots 1s steps(4, end) infinite;
+}
+
+#app-shell[hidden] {
+    display: none !important;
+}
+
+html[data-app-state="loading"] .app-boot-nojs {
+    display: none;
+}
+
+html[data-app-state="loading"] .app-boot-loading {
+    display: block;
+}
+
+html[data-app-state="ready"] .app-boot {
+    display: none;
+}
+
+@keyframes loading-dots {
+    from {
+        width: 0;
+    }
+
+    to {
+        width: 3ch;
+    }
+}
+
 body.auth-page {
     background: var(--auth-background);
 }
@@ -141,6 +199,8 @@ button:hover {
 
 .menu-dropdown {
     position: relative;
+    padding-bottom: 0.45rem;
+    margin-bottom: -0.45rem;
 }
 
 .menu-trigger {
@@ -199,6 +259,41 @@ button:hover {
     border: 0.16rem solid transparent;
     background: color-mix(in srgb, var(--accent) 28%, transparent);
     background-clip: padding-box;
+}
+
+.translation-toolbar,
+.translation-footer {
+    align-items: end;
+    justify-content: space-between;
+}
+
+.translation-filter {
+    min-width: min(26rem, 100%);
+    flex: 1 1 20rem;
+}
+
+.translation-table-shell .data-table {
+    table-layout: fixed;
+}
+
+.translation-language-header {
+    display: grid;
+    gap: 0.15rem;
+}
+
+.translation-cell {
+    min-width: 12rem;
+    vertical-align: top;
+}
+
+.translation-input {
+    min-height: 5.2rem;
+    resize: vertical;
+}
+
+.translation-input-dirty {
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+    background: color-mix(in srgb, var(--accent-soft) 60%, white);
 }
 
 form {

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Translation Management</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
+    <script>
+        document.documentElement.dataset.appState = "loading";
+    </script>
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="admin-translations" data-authenticated-only="true" data-active-only="true" data-required-permission-any="Admin,Developer" data-translation-title-key="translation-management">
+<div id="app-boot" class="app-boot" aria-live="polite">
+    <p class="app-boot-message app-boot-nojs">This page doesn't run without javascript</p>
+    <p class="app-boot-message app-boot-loading">Loading<span class="app-boot-dots">...</span></p>
+</div>
+<div id="app-shell" hidden>
+<header class="hero app-hero">
+    <div>
+        <p class="eyebrow" data-translation-key="admin">Admin</p>
+        <h1 data-translation-key="translation-management">Translation Management</h1>
+        <p class="lede" data-translation-key="translation-management-subtitle">Edit all UI translations in one sorted grid, grouped by page and keyed by system name.</p>
+    </div>
+    <nav id="top-menu"></nav>
+</header>
+
+<main class="content">
+    <section class="card stack">
+        <div>
+            <h2 data-translation-key="translations">Translations</h2>
+            <p class="hint" data-translation-key="translation-management-hint">Rows are ordered by page and then system name. Save individual rows or submit all unsaved changes at once.</p>
+        </div>
+
+        <div class="toolbar translation-toolbar">
+            <label class="translation-filter">
+                <span data-translation-key="filter-translations">Filter translations</span>
+                <input id="translation-filter" type="search" data-translation-placeholder-key="filter-translations-placeholder" placeholder="Filter by page or system name">
+            </label>
+            <button id="translation-save-all" type="button" disabled data-translation-key="save-all">Save All</button>
+        </div>
+
+        <p id="translation-status" class="status" data-translation-key="loading">Loading...</p>
+        <div id="translation-table"></div>
+
+        <div class="toolbar translation-footer">
+            <span class="hint" data-translation-key="language-columns-hint">Each language column shows the current stored translation. Edited cells stay highlighted until saved.</span>
+            <button id="translation-save-all-bottom" type="button" disabled data-translation-key="save-all">Save All</button>
+        </div>
+    </section>
+</main>
+</div>
+<script type="module" src="/js/admin-translations-page.js"></script>
+</body>
+</html>
+
+
+
+
+
+

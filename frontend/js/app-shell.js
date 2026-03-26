@@ -22,6 +22,7 @@ export async function initializeShell() {
         ? translateLabel(translationsByKey, titleKey, document.title)
         : document.title;
     setDocumentTitle(resolvedTitle);
+    setPageReady();
 
     return user;
 }
@@ -36,6 +37,12 @@ export function formatDocumentTitle(title) {
 
 export function setDocumentTitle(title) {
     document.title = formatDocumentTitle(title);
+}
+
+export function setPageReady() {
+    document.getElementById("app-shell")?.removeAttribute("hidden");
+    document.getElementById("app-boot")?.setAttribute("hidden", "hidden");
+    document.documentElement.dataset.appState = "ready";
 }
 
 async function renderMenu(user, currentPage, translationsByKey) {

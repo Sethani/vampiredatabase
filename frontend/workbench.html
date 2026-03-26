@@ -10,12 +10,18 @@
     <link rel="icon" href="/favicon/favicon.ico" sizes="any">
     <link rel="manifest" href="/favicon/site.webmanifest">
     <meta name="theme-color" content="#edf2f6">
-    <link rel="stylesheet" href="/css/layout.css">
+    <script>
+        document.documentElement.dataset.appState = "loading";
+    </script>    <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/layout-responsive.css">
     <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
 </head>
 <body data-page="workbench" data-authenticated-only="true" data-active-only="true" data-translation-title-key="workbench-title">
-<header class="hero compact">
+<div id="app-boot" class="app-boot" aria-live="polite">
+    <p class="app-boot-message app-boot-nojs">This page doesn't run without javascript</p>
+    <p class="app-boot-message app-boot-loading">Loading<span class="app-boot-dots">...</span></p>
+</div>
+<div id="app-shell" hidden><header class="hero compact">
     <div>
         <p class="eyebrow" data-translation-key="workbench">Workbench</p>
         <h1 data-translation-key="workbench-title">Frontend Primitives</h1>
@@ -355,3 +361,4 @@
 </script>
 </body>
 </html>
+

@@ -142,3 +142,15 @@ export const adminApi = {
         });
     }
 };
+
+export const adminTranslationApi = {
+    list(options = {}) {
+        return apiGet("/api/admin/translations", options);
+    },
+    saveRow(payload, options = {}) {
+        return apiPut("/api/admin/translations/row", payload, options);
+    },
+    saveAll(payload, options = {}) {
+        return apiPut("/api/admin/translations", payload, options);
+    }
+};

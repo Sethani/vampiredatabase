@@ -1,5 +1,5 @@
 import { login } from "/js/auth.js";
-import { setDocumentTitle } from "/js/app-shell.js";
+import { setDocumentTitle, setPageReady } from "/js/app-shell.js";
 import { loadCurrentUser } from "/js/me.js";
 import { userApi } from "/js/resources.js";
 import { applyAnonymousTheme } from "/js/theme.js";
@@ -23,6 +23,7 @@ const titleKey = document.body.dataset.translationTitleKey;
 setDocumentTitle(titleKey
     ? translateLabel(translationsByKey, titleKey, document.title)
     : document.title);
+setPageReady();
 
 const form = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");

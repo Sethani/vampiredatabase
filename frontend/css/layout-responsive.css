@@ -17,6 +17,10 @@
     .layout-input {
         flex-basis: 100%;
     }
+
+    .translation-filter {
+        min-width: 100%;
+    }
 }
 
 @media (max-width: 720px) {
@@ -40,6 +44,12 @@
         max-height: min(50vh, 20rem);
     }
 
+    .menu-dropdown,
+    .menu-dropdown-right {
+        padding-bottom: 0;
+        margin-bottom: 0;
+    }
+
     .content {
         padding: 0.85rem 0.9rem 2rem;
     }
@@ -59,6 +69,11 @@
 
     .search-results-head {
         flex-direction: column;
+    }
+
+    .translation-toolbar,
+    .translation-footer {
+        align-items: stretch;
     }
 
     .pagination-controls {
