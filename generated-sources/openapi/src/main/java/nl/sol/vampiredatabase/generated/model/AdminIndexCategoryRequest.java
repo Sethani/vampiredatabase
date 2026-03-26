@@ -14,11 +14,12 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("AdminIndexCategoryRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T11:03:00.011010600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T11:33:53.463071900+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class AdminIndexCategoryRequest   {
   private String name;
   private UUID indexDataSecurityId;
   private Boolean menu = true;
+  private Integer viewOrder;
 
   public AdminIndexCategoryRequest() {
   }
@@ -87,6 +88,25 @@ public class AdminIndexCategoryRequest   {
     this.menu = menu;
   }
 
+  /**
+   **/
+  public AdminIndexCategoryRequest viewOrder(Integer viewOrder) {
+    this.viewOrder = viewOrder;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("viewOrder")
+  public Integer getViewOrder() {
+    return viewOrder;
+  }
+
+  @JsonProperty("viewOrder")
+  public void setViewOrder(Integer viewOrder) {
+    this.viewOrder = viewOrder;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -99,12 +119,13 @@ public class AdminIndexCategoryRequest   {
     AdminIndexCategoryRequest adminIndexCategoryRequest = (AdminIndexCategoryRequest) o;
     return Objects.equals(this.name, adminIndexCategoryRequest.name) &&
         Objects.equals(this.indexDataSecurityId, adminIndexCategoryRequest.indexDataSecurityId) &&
-        Objects.equals(this.menu, adminIndexCategoryRequest.menu);
+        Objects.equals(this.menu, adminIndexCategoryRequest.menu) &&
+        Objects.equals(this.viewOrder, adminIndexCategoryRequest.viewOrder);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(name, indexDataSecurityId, menu);
+    return Objects.hash(name, indexDataSecurityId, menu, viewOrder);
   }
 
   @Override
@@ -115,6 +136,7 @@ public class AdminIndexCategoryRequest   {
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
     sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
     sb.append("    menu: ").append(toIndentedString(menu)).append("\n");
+    sb.append("    viewOrder: ").append(toIndentedString(viewOrder)).append("\n");
     sb.append("}");
     return sb.toString();
   }

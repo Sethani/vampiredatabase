@@ -971,11 +971,10 @@ select[multiple] {
 .search-results-head {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 1rem;
-    align-items: center;
+    align-items: stretch;
     margin-bottom: 0.85rem;
-    text-align: center;
 }
 
 .search-results-head h2 {
@@ -1009,6 +1008,10 @@ select[multiple] {
     min-width: 2.85rem;
 }
 
+.pagination-size-input {
+    min-width: 4.25rem;
+}
+
 .pagination-page-input span {
     font-size: 0.58rem;
     letter-spacing: 0.08em;
@@ -1016,10 +1019,22 @@ select[multiple] {
     color: var(--muted);
 }
 
-.pagination-page-input input {
+.pagination-page-input input,
+.pagination-size-input input {
     width: 2.85rem;
     padding: 0.2rem 0.25rem;
     text-align: center;
+}
+
+.pagination-size-input span {
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.pagination-size-input input {
+    width: 4.25rem;
 }
 
 .pagination-total {
@@ -1036,11 +1051,14 @@ select[multiple] {
 
 .pagination-controls-bottom {
     margin-top: 1rem;
+    display: flex;
     justify-content: center;
+    width: 100%;
 }
 
 .search-results-summary {
     font-size: 0.98rem;
+    text-align: left;
 }
 
 .search-results-body {

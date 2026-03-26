@@ -48,6 +48,7 @@ const paginationControls = [...document.querySelectorAll(".js-pagination-control
     firstButton: form.querySelector('[data-page-action="first"]'),
     previousButton: form.querySelector('[data-page-action="previous"]'),
     input: form.querySelector("[data-page-input]"),
+    sizeInput: form.querySelector("[data-page-size-input]"),
     total: form.querySelector("[data-page-total]"),
     goButton: form.querySelector('[data-page-action="go"]'),
     nextButton: form.querySelector('[data-page-action="next"]'),
@@ -290,6 +291,9 @@ addSortFieldButton.addEventListener("click", async () => {
 paginationControls.forEach((control) => {
     control.form.addEventListener("submit", async (event) => {
         event.preventDefault();
+        if (await applyTypedPageSize(control.sizeInput)) {
+            return;
+        }
         await goToTypedPage(control.input);
     });
     control.firstButton?.addEventListener("click", async () => {
@@ -370,7 +374,7 @@ function normalizeEditableState(nextState) {
     const displayColumns = sanitizeDisplayColumns(state.displayColumns, projection);
     return {
         page: Number.isInteger(state.page) && state.page >= 0 ? state.page : 0,
-        size: Number.isInteger(state.size) && state.size > 0 ? state.size : 25,
+        size: clampPageSize(state.size),
         filters: sanitizeFilters(state.filters),
         projection: projectionFromDisplayColumns(displayColumns),
         displayColumns,
@@ -899,6 +903,10 @@ function renderPagination(response) {
         control.input.min = "1";
         control.input.max = String(totalPages);
         control.input.disabled = !hasResults;
+        control.sizeInput.value = String(currentState.size);
+        control.sizeInput.min = "10";
+        control.sizeInput.max = "1000";
+        control.sizeInput.disabled = !hasResults;
         control.total.textContent = `${translateLabel(t, "of", "of")} ${totalPages}`;
 
         control.firstButton.disabled = disablePaging || currentPage <= 0;
@@ -916,6 +924,26 @@ async function goToTypedPage(pageInput) {
         return;
     }
     await goToPage(rawPageNumber - 1);
+}
+
+async function applyTypedPageSize(sizeInput) {
+    const rawPageSize = Number.parseInt(sizeInput?.value, 10);
+    if (!Number.isFinite(rawPageSize)) {
+        renderPagination(lastSearchResponse);
+        return false;
+    }
+
+    const nextSize = clampPageSize(rawPageSize);
+    if (nextSize === currentState.size) {
+        sizeInput.value = String(nextSize);
+        return false;
+    }
+
+    currentState.size = nextSize;
+    currentState.page = 0;
+    renderPagination(lastSearchResponse);
+    await runSearch();
+    return true;
 }
 
 async function goToPage(pageIndex) {
@@ -937,6 +965,14 @@ function effectiveTotalPages(response) {
 function clampPageIndex(pageIndex, totalPages) {
     const safePageIndex = Number.isFinite(pageIndex) ? pageIndex : 0;
     return Math.min(Math.max(safePageIndex, 0), Math.max(totalPages - 1, 0));
+}
+
+function clampPageSize(pageSize) {
+    const parsed = Number.parseInt(pageSize, 10);
+    if (!Number.isFinite(parsed)) {
+        return 25;
+    }
+    return Math.min(Math.max(parsed, 10), 1000);
 }
 
 function buildColumns() {
