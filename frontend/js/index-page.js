@@ -61,6 +61,7 @@ const tagContextNotes = document.getElementById("tag-context-notes");
 const fieldsToggle = document.getElementById("toggle-fields");
 const filtersToggle = document.getElementById("toggle-filters");
 const sortingToggle = document.getElementById("toggle-sorting");
+const badgesToggle = document.getElementById("toggle-badges");
 const fieldsCount = document.getElementById("fields-count");
 const filtersCount = document.getElementById("filters-count");
 const sortingCount = document.getElementById("sorting-count");
@@ -185,6 +186,13 @@ searchAdvancedToggle?.addEventListener("click", () => {
 fieldsToggle.addEventListener("click", () => togglePanel(PANEL_FIELDS));
 filtersToggle.addEventListener("click", () => togglePanel(PANEL_FILTERS));
 sortingToggle.addEventListener("click", () => togglePanel(PANEL_SORTING));
+badgesToggle?.addEventListener("click", () => {
+    currentState.showBadges = !currentState.showBadges;
+    renderAll();
+    if (lastSearchResponse) {
+        renderResults(lastSearchResponse);
+    }
+});
 panelCloseButtons.forEach((button) => {
     button.addEventListener("click", () => {
         openPanel = null;
@@ -354,6 +362,7 @@ function emptyEditableState() {
     return {
         page: 0,
         size: 25,
+        showBadges: false,
         filters: {
             anyData: "",
             infos: [],
@@ -375,6 +384,7 @@ function normalizeEditableState(nextState) {
     return {
         page: Number.isInteger(state.page) && state.page >= 0 ? state.page : 0,
         size: clampPageSize(state.size),
+        showBadges: Boolean(state.showBadges),
         filters: sanitizeFilters(state.filters),
         projection: projectionFromDisplayColumns(displayColumns),
         displayColumns,
@@ -605,6 +615,7 @@ function renderPanelToggles() {
     setToggleState(fieldsToggle, openPanel === PANEL_FIELDS);
     setToggleState(filtersToggle, openPanel === PANEL_FILTERS);
     setToggleState(sortingToggle, openPanel === PANEL_SORTING);
+    setPressedState(badgesToggle, currentState.showBadges);
 
     fieldsCount.textContent = formatActiveCount(activeFieldCount());
     filtersCount.textContent = formatActiveCount(activeFilterCount());
@@ -621,6 +632,14 @@ function setToggleState(button, open) {
     }
     button.classList.toggle("is-open", open);
     button.setAttribute("aria-expanded", String(open));
+}
+
+function setPressedState(button, pressed) {
+    if (!button) {
+        return;
+    }
+    button.classList.toggle("is-open", pressed);
+    button.setAttribute("aria-pressed", String(pressed));
 }
 
 function renderFieldsPanel() {
@@ -1438,6 +1457,7 @@ function currentIsCustom() {
 
 function stateSnapshot(state) {
     return {
+        showBadges: state.showBadges,
         filters: {
             anyData: state.filters.anyData,
             infos: state.filters.infos,
@@ -1908,7 +1928,7 @@ function formatTags(tags) {
 }
 
 function renderCategoryValue(tags, categoryId) {
-    if (categoryHasBadgeSupport(categoryId, tagDefinitionById)) {
+    if (currentState.showBadges && categoryHasBadgeSupport(categoryId, tagDefinitionById)) {
         const badges = collectBadgeMatchesFromTags(tags, tagDefinitionById, { categoryId });
         if (badges.length > 0) {
             return createBadgeStrip(badges, "badge-strip badge-strip-compact");
