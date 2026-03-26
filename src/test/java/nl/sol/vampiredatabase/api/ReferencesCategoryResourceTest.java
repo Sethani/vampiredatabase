@@ -70,8 +70,12 @@ class ReferencesCategoryResourceTest {
 
     UUID privateCategoryId = UUID.randomUUID();
     dsl.insertInto(table(name("index_category")))
-        .columns(field(name("id")), field(name("name")), field(name("index_data_security_id")))
-        .values(privateCategoryId, "cat_ref_test_private", privateTagId)
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("index_data_security_id")),
+            field(name("menu")))
+        .values(privateCategoryId, "cat_ref_test_private", privateTagId, false)
         .execute();
     dsl.insertInto(table(name("translations_category")))
         .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
@@ -80,8 +84,12 @@ class ReferencesCategoryResourceTest {
 
     UUID openCategoryId = UUID.randomUUID();
     dsl.insertInto(table(name("index_category")))
-        .columns(field(name("id")), field(name("name")), field(name("index_data_security_id")))
-        .values(openCategoryId, "cat_ref_test_open", null)
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("index_data_security_id")),
+            field(name("menu")))
+        .values(openCategoryId, "cat_ref_test_open", null, true)
         .execute();
     dsl.insertInto(table(name("translations_category")))
         .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
@@ -99,7 +107,9 @@ class ReferencesCategoryResourceTest {
         .then()
         .statusCode(200)
         .body("findAll { it.displayName == 'cat_ref_test_private' }.size()", equalTo(1))
-        .body("findAll { it.displayName == 'cat_ref_test_open' }.size()", equalTo(1));
+        .body("findAll { it.displayName == 'cat_ref_test_open' }.size()", equalTo(1))
+        .body("find { it.displayName == 'cat_ref_test_private' }.menu", equalTo(false))
+        .body("find { it.displayName == 'cat_ref_test_open' }.menu", equalTo(true));
   }
 
   @Test
@@ -120,8 +130,12 @@ class ReferencesCategoryResourceTest {
 
     UUID privateCategoryId = UUID.randomUUID();
     dsl.insertInto(table(name("index_category")))
-        .columns(field(name("id")), field(name("name")), field(name("index_data_security_id")))
-        .values(privateCategoryId, "cat_ref_test_private_only", privateTagId)
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("index_data_security_id")),
+            field(name("menu")))
+        .values(privateCategoryId, "cat_ref_test_private_only", privateTagId, false)
         .execute();
     dsl.insertInto(table(name("translations_category")))
         .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
@@ -130,8 +144,12 @@ class ReferencesCategoryResourceTest {
 
     UUID openCategoryId = UUID.randomUUID();
     dsl.insertInto(table(name("index_category")))
-        .columns(field(name("id")), field(name("name")), field(name("index_data_security_id")))
-        .values(openCategoryId, "cat_ref_test_open_only", null)
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("index_data_security_id")),
+            field(name("menu")))
+        .values(openCategoryId, "cat_ref_test_open_only", null, true)
         .execute();
     dsl.insertInto(table(name("translations_category")))
         .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))

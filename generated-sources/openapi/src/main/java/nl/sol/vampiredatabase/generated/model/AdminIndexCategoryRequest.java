@@ -14,10 +14,11 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("AdminIndexCategoryRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T23:23:33.485114500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T11:03:00.011010600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class AdminIndexCategoryRequest   {
   private String name;
   private UUID indexDataSecurityId;
+  private Boolean menu = true;
 
   public AdminIndexCategoryRequest() {
   }
@@ -67,6 +68,25 @@ public class AdminIndexCategoryRequest   {
     this.indexDataSecurityId = indexDataSecurityId;
   }
 
+  /**
+   **/
+  public AdminIndexCategoryRequest menu(Boolean menu) {
+    this.menu = menu;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("menu")
+  public Boolean getMenu() {
+    return menu;
+  }
+
+  @JsonProperty("menu")
+  public void setMenu(Boolean menu) {
+    this.menu = menu;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -78,12 +98,13 @@ public class AdminIndexCategoryRequest   {
     }
     AdminIndexCategoryRequest adminIndexCategoryRequest = (AdminIndexCategoryRequest) o;
     return Objects.equals(this.name, adminIndexCategoryRequest.name) &&
-        Objects.equals(this.indexDataSecurityId, adminIndexCategoryRequest.indexDataSecurityId);
+        Objects.equals(this.indexDataSecurityId, adminIndexCategoryRequest.indexDataSecurityId) &&
+        Objects.equals(this.menu, adminIndexCategoryRequest.menu);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(name, indexDataSecurityId);
+    return Objects.hash(name, indexDataSecurityId, menu);
   }
 
   @Override
@@ -93,6 +114,7 @@ public class AdminIndexCategoryRequest   {
     
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
     sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
+    sb.append("    menu: ").append(toIndentedString(menu)).append("\n");
     sb.append("}");
     return sb.toString();
   }

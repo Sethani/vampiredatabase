@@ -1,5 +1,6 @@
 package nl.sol.vampiredatabase.generated.api;
 
+import nl.sol.vampiredatabase.generated.model.CategoryReferenceOption;
 import nl.sol.vampiredatabase.generated.model.ErrorResponse;
 import nl.sol.vampiredatabase.generated.model.LanguageOption;
 import nl.sol.vampiredatabase.generated.model.ReferenceOption;
@@ -35,7 +36,7 @@ import jakarta.validation.Valid;
     )
 })
 @Path("/api")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-25T23:23:33.485114500+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T11:03:00.011010600+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public interface ReferencesApi {
 
     @GET
@@ -48,7 +49,7 @@ public interface ReferencesApi {
     @org.eclipse.microprofile.openapi.annotations.tags.Tag(name="References")
     @org.eclipse.microprofile.openapi.annotations.responses.APIResponses(value = { 
         @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "200", description = "List of visible categories",  content = { 
-               @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ReferenceOption.class, type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.ARRAY ))
+               @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = CategoryReferenceOption.class, type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.ARRAY ))
         }),
         @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "401", description = "Missing or invalid access token",  content = { 
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))

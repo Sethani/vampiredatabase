@@ -51,12 +51,59 @@ async function renderMenu(user, currentPage, translationsByKey) {
         return;
     }
 
+    ensureMobileMenuToggle(root, translationsByKey);
     root.innerHTML = "";
+    root.classList.remove("is-mobile-open");
 
     const items = await buildMenu(user, currentPage);
     for (const item of items) {
         root.appendChild(createMenuItem(item, translationsByKey));
     }
+}
+
+function ensureMobileMenuToggle(root, translationsByKey) {
+    const parent = root.parentElement;
+    if (!parent) {
+        return;
+    }
+
+    let toggle = document.getElementById("mobile-menu-toggle");
+    if (!toggle) {
+        toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.id = "mobile-menu-toggle";
+        toggle.className = "mobile-menu-toggle";
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.innerHTML = '<span class="mobile-menu-toggle-icon" aria-hidden="true">☰</span>';
+        parent.appendChild(toggle);
+
+        toggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const open = root.classList.toggle("is-mobile-open");
+            toggle.setAttribute("aria-expanded", String(open));
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!root.classList.contains("is-mobile-open")) {
+                return;
+            }
+            if (root.contains(event.target) || toggle.contains(event.target)) {
+                return;
+            }
+            root.classList.remove("is-mobile-open");
+            toggle.setAttribute("aria-expanded", "false");
+        });
+
+        window.addEventListener("resize", () => {
+            if (window.innerWidth > 720) {
+                root.classList.remove("is-mobile-open");
+                toggle.setAttribute("aria-expanded", "false");
+            }
+        });
+    }
+
+    toggle.setAttribute("aria-label", translateLabel(translationsByKey, "menu", "Menu"));
+    toggle.setAttribute("title", translateLabel(translationsByKey, "menu", "Menu"));
 }
 
 function createMenuItem(item, translationsByKey) {
@@ -74,18 +121,116 @@ function createMenuItem(item, translationsByKey) {
         trigger.type = "button";
         trigger.className = "menu-trigger";
         trigger.textContent = resolvedLabel;
+        trigger.setAttribute("aria-expanded", "false");
         wrapper.appendChild(trigger);
 
         const panel = document.createElement("div");
         panel.className = "menu-panel";
+        panel.setAttribute("hidden", "hidden");
 
-        for (const child of item.children || []) {
-            panel.appendChild(createMenuItem(child, translationsByKey));
-        }
+        const stack = [{
+            label: resolvedLabel,
+            children: item.children || []
+        }];
 
+        const closeDropdown = () => {
+            stack.splice(1);
+            wrapper.classList.remove("is-open");
+            trigger.setAttribute("aria-expanded", "false");
+            panel.setAttribute("hidden", "hidden");
+            renderDropdownLevel();
+        };
+
+        const openDropdown = () => {
+            wrapper.classList.add("is-open");
+            trigger.setAttribute("aria-expanded", "true");
+            panel.removeAttribute("hidden");
+            renderDropdownLevel();
+        };
+
+        const renderDropdownLevel = () => {
+            panel.replaceChildren();
+
+            if (stack.length > 1) {
+                const header = document.createElement("div");
+                header.className = "menu-panel-header";
+
+                const backButton = document.createElement("button");
+                backButton.type = "button";
+                backButton.className = "menu-back-button";
+                backButton.textContent = translateLabel(translationsByKey, "back", "Back");
+                backButton.addEventListener("click", (event) => {
+                    event.stopPropagation();
+                    stack.pop();
+                    renderDropdownLevel();
+                });
+
+                const title = document.createElement("div");
+                title.className = "menu-panel-title";
+                title.textContent = stack[stack.length - 1].label;
+
+                header.append(backButton, title);
+                panel.appendChild(header);
+            }
+
+            for (const child of stack[stack.length - 1].children) {
+                if (child.type === "dropdown") {
+                    const navButton = document.createElement("button");
+                    navButton.type = "button";
+                    navButton.className = "menu-nav-button";
+                    navButton.textContent = child.translationKey
+                        ? translateLabel(translationsByKey, child.translationKey, child.label)
+                        : child.label;
+                    navButton.addEventListener("click", (event) => {
+                        event.stopPropagation();
+                        stack.push({
+                            label: navButton.textContent,
+                            children: child.children || []
+                        });
+                        renderDropdownLevel();
+                    });
+                    panel.appendChild(navButton);
+                    continue;
+                }
+
+                panel.appendChild(createLeafMenuItem(child, translationsByKey, closeDropdown));
+            }
+        };
+
+        trigger.addEventListener("click", (event) => {
+            event.stopPropagation();
+            if (wrapper.classList.contains("is-open")) {
+                closeDropdown();
+            } else {
+                openDropdown();
+            }
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!wrapper.contains(event.target)) {
+                closeDropdown();
+            }
+        });
+
+        wrapper.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+                closeDropdown();
+                trigger.focus();
+            }
+        });
+
+        renderDropdownLevel();
         wrapper.appendChild(panel);
         return wrapper;
     }
+
+    return createLeafMenuItem(item, translationsByKey);
+}
+
+function createLeafMenuItem(item, translationsByKey, onSelect = null) {
+    const resolvedLabel = item.translationKey
+        ? translateLabel(translationsByKey, item.translationKey, item.label)
+        : item.label;
 
     if (item.type === "action" && item.action === "logout") {
         const button = document.createElement("button");
@@ -93,6 +238,7 @@ function createMenuItem(item, translationsByKey) {
         button.textContent = resolvedLabel;
         button.className = "menu-action";
         button.addEventListener("click", async () => {
+            onSelect?.();
             await logout();
             clearCurrentUser();
             window.location.href = "/login.html";
@@ -110,5 +256,8 @@ function createMenuItem(item, translationsByKey) {
     if (item.active) {
         link.classList.add("active");
     }
+    link.addEventListener("click", () => {
+        onSelect?.();
+    });
     return link;
 }

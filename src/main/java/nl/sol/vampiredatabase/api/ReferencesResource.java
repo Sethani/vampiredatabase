@@ -17,6 +17,7 @@ import nl.sol.vampiredatabase.api.mapper.ApiModelMapper;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.indexboon.service.IndexBoonService;
+import nl.sol.vampiredatabase.indexcategory.model.IndexCategoryReference;
 import nl.sol.vampiredatabase.indexcategory.service.IndexCategoryService;
 import nl.sol.vampiredatabase.indexevent.service.IndexEventService;
 import nl.sol.vampiredatabase.indexinfo.service.IndexInfoService;
@@ -100,10 +101,8 @@ public class ReferencesResource {
   @Authenticated
   @Tag(name = "References")
   public Response getCategories() {
-    List<ReferenceOption> options =
-        indexCategoryService.listVisibleReferences(authService.activeAuthenticatedUser(jsonWebToken)).stream()
-            .map(category -> apiModelMapper.toReferenceOption(category.id(), category.displayName()))
-            .toList();
+    List<IndexCategoryReference> options =
+        indexCategoryService.listVisibleReferences(authService.activeAuthenticatedUser(jsonWebToken));
 
     return Response.ok(options).build();
   }
@@ -137,7 +136,7 @@ public class ReferencesResource {
       var tag = indexTagService.getVisibleReferenceById(actor, id);
       List<IndexTagNoteReference> notes =
           noteService.getCurrentForTarget(actor, "index_tag", id).stream()
-              .map(note -> new IndexTagNoteReference(note.entityId(), note.value()))
+              .map(note -> new IndexTagNoteReference(note.entityId(), note.value(), note.privacyInd()))
               .toList();
 
       return Response.ok(new IndexTagDetails(tag.id(), tag.displayName(), notes)).build();

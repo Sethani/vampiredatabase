@@ -480,7 +480,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/ReferenceOption"
+                  $ref: "#/components/schemas/CategoryReferenceOption"
         "401":
           description: Missing or invalid access token
           content:
@@ -1823,6 +1823,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        menu:
+          type: boolean
+          default: true
       additionalProperties: false
 
     AdminIndexCategoryResponse:
@@ -1837,6 +1840,9 @@ components:
         indexDataSecurityId:
           type: string
           format: uuid
+          nullable: true
+        menu:
+          type: boolean
           nullable: true
         viewOrder:
           type: integer
@@ -2044,6 +2050,19 @@ components:
           format: uuid
         displayName:
           type: string
+      additionalProperties: false
+
+    CategoryReferenceOption:
+      type: object
+      required: [id, displayName, menu]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        menu:
+          type: boolean
       additionalProperties: false
 
     LanguageOption:

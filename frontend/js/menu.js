@@ -44,20 +44,30 @@ export async function buildMenu(user, currentPage) {
 
     if (user.active) {
         const categories = await referenceApi.categories().catch(() => []);
+        const visibleMenuCategories = categories.filter((category) => category.menu !== false);
         const categoryMenus = await Promise.all(
-            categories.map(async (category) => ({
+            visibleMenuCategories.map(async (category) => ({
                 type: "dropdown",
                 label: formatDisplayLabel(category.displayName),
-                children: (await referenceApi.categoryTags(category.id).catch(() => [])).map((tag) => ({
-                    type: "link",
-                    href: `/?categoryId=${encodeURIComponent(category.id)}&tagIndexId=${encodeURIComponent(tag.id)}`,
-                    label: formatDisplayLabel(tag.displayName),
-                    active: false
-                }))
+                children: (await referenceApi.categoryTags(category.id).catch(() => []))
+                    .map((tag) => ({
+                        type: "link",
+                        href: `/?categoryId=${encodeURIComponent(category.id)}&tagIndexId=${encodeURIComponent(tag.id)}`,
+                        label: formatDisplayLabel(tag.displayName),
+                        active: false
+                    }))
             }))
         );
+        const categoryChildren = categoryMenus.filter((category) => category.children.length > 0);
 
-        items.push(...categoryMenus.filter((category) => category.children.length > 0));
+        if (categoryChildren.length > 0) {
+            items.push({
+                type: "dropdown",
+                label: "Categories",
+                translationKey: "categories",
+                children: categoryChildren
+            });
+        }
     }
 
     if (isAdmin || isDeveloper) {
@@ -73,18 +83,6 @@ export async function buildMenu(user, currentPage) {
 
         if (isAdmin) {
             adminChildren.unshift(
-                ...(canEditPeople ? [{
-                    type: "link",
-                    href: "/person-editor.html",
-                    label: "Create Person",
-                    active: currentPage === "person-editor"
-                }] : []),
-                ...(canEditEvents ? [{
-                    type: "link",
-                    href: "/event-editor.html",
-                    label: "Create Event",
-                    active: currentPage === "event-editor"
-                }] : []),
                 {
                     type: "link",
                     href: "/admin-users.html",
@@ -98,13 +96,6 @@ export async function buildMenu(user, currentPage) {
                     label: "Indexes",
                     translationKey: "indexes",
                     active: currentPage === "admin-indexes"
-                },
-                {
-                    type: "link",
-                    href: "/workbench.html",
-                    label: "Workbench",
-                    translationKey: "workbench",
-                    active: currentPage === "workbench"
                 },
                 {
                     type: "link",
@@ -140,6 +131,7 @@ export async function buildMenu(user, currentPage) {
             type: "link",
             href: "/person-editor.html",
             label: "Create Person",
+            translationKey: "create-person",
             active: currentPage === "person-editor"
         });
     }
@@ -151,6 +143,15 @@ export async function buildMenu(user, currentPage) {
             label: "Create Boon",
             translationKey: "create-boon",
             active: currentPage === "boon-editor"
+        });
+        userChildren.push({
+            type: "link",
+            href: user.personEntityId
+                ? `/event-editor.html?personId=${encodeURIComponent(user.personEntityId)}`
+                : "/event-editor.html",
+            label: "Create Event",
+            translationKey: "create-event",
+            active: currentPage === "event-editor"
         });
     }
 
@@ -175,35 +176,6 @@ export async function buildMenu(user, currentPage) {
             label: "My Events",
             translationKey: "my-events",
             active: false
-        });
-        if (canEditEvents) {
-            userChildren.push({
-                type: "link",
-                href: "/boons.html",
-                label: "All Boons",
-                translationKey: "boons",
-                active: currentPage === "boons"
-            });
-            userChildren.push({
-                type: "link",
-                href: `/event-editor.html?personId=${encodeURIComponent(user.personEntityId)}`,
-                label: "Create Event",
-                active: currentPage === "event-editor"
-            });
-        }
-    } else if (canEditEvents) {
-        userChildren.push({
-            type: "link",
-            href: "/boons.html",
-            label: "All Boons",
-            translationKey: "boons",
-            active: currentPage === "boons"
-        });
-        userChildren.push({
-            type: "link",
-            href: "/event-editor.html",
-            label: "Create Event",
-            active: currentPage === "event-editor"
         });
     }
 

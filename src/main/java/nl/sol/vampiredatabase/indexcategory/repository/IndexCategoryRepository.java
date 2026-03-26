@@ -31,12 +31,15 @@ public class IndexCategoryRepository {
       DSL.field(DSL.name("language_id"), SQLDataType.CHAR(2));
   private static final Field<String> TRANSLATION_INPUT =
       DSL.field(DSL.name("input"), SQLDataType.VARCHAR);
+  private static final Field<Boolean> INDEX_CATEGORY_MENU =
+      DSL.field(DSL.name("index_category", "menu"), SQLDataType.BOOLEAN);
 
   public List<IndexCategory> findAll(DSLContext dsl) {
     return dsl.select(
             INDEX_CATEGORY.ID,
             INDEX_CATEGORY.NAME,
             INDEX_CATEGORY.INDEX_DATA_SECURITY_ID,
+            INDEX_CATEGORY_MENU,
             INDEX_CATEGORY.VIEW_ORDER)
         .from(INDEX_CATEGORY)
         .orderBy(INDEX_CATEGORY.VIEW_ORDER.asc(), INDEX_CATEGORY.NAME.asc())
@@ -69,7 +72,7 @@ public class IndexCategoryRepository {
     }
 
     return dsl
-        .select(INDEX_CATEGORY.ID, displayName)
+        .select(INDEX_CATEGORY.ID, displayName, INDEX_CATEGORY_MENU)
         .from(INDEX_CATEGORY)
         .leftJoin(requestedTranslation)
         .on(requestedIndexId.eq(INDEX_CATEGORY.ID).and(requestedLanguageId.eq(languageId)))
@@ -79,7 +82,10 @@ public class IndexCategoryRepository {
         .orderBy(INDEX_CATEGORY.VIEW_ORDER.asc(), displayName.asc())
         .fetch(
             record ->
-                new IndexCategoryReference(record.get(INDEX_CATEGORY.ID), record.get(displayName)));
+                new IndexCategoryReference(
+                    record.get(INDEX_CATEGORY.ID),
+                    record.get(displayName),
+                    Boolean.TRUE.equals(record.get(INDEX_CATEGORY_MENU))));
   }
 
   public Optional<IndexCategory> findById(DSLContext dsl, UUID id) {
@@ -87,6 +93,7 @@ public class IndexCategoryRepository {
             INDEX_CATEGORY.ID,
             INDEX_CATEGORY.NAME,
             INDEX_CATEGORY.INDEX_DATA_SECURITY_ID,
+            INDEX_CATEGORY_MENU,
             INDEX_CATEGORY.VIEW_ORDER)
         .from(INDEX_CATEGORY)
         .where(INDEX_CATEGORY.ID.eq(id))
@@ -96,8 +103,12 @@ public class IndexCategoryRepository {
   public IndexCategory insert(DSLContext dsl, IndexCategoryWriteRequest request) {
     UUID id = UUID.randomUUID();
     dsl.insertInto(INDEX_CATEGORY)
-        .columns(INDEX_CATEGORY.ID, INDEX_CATEGORY.NAME, INDEX_CATEGORY.INDEX_DATA_SECURITY_ID)
-        .values(id, request.name(), request.indexDataSecurityId())
+        .columns(
+            INDEX_CATEGORY.ID,
+            INDEX_CATEGORY.NAME,
+            INDEX_CATEGORY.INDEX_DATA_SECURITY_ID,
+            INDEX_CATEGORY_MENU)
+        .values(id, request.name(), request.indexDataSecurityId(), request.menu())
         .execute();
     upsertEnglishTranslation(dsl, id, request.name());
     return findById(dsl, id).orElseThrow();
@@ -108,6 +119,7 @@ public class IndexCategoryRepository {
         dsl.update(INDEX_CATEGORY)
                 .set(INDEX_CATEGORY.NAME, request.name())
                 .set(INDEX_CATEGORY.INDEX_DATA_SECURITY_ID, request.indexDataSecurityId())
+                .set(INDEX_CATEGORY_MENU, request.menu())
                 .where(INDEX_CATEGORY.ID.eq(id))
                 .execute()
             == 1;
@@ -141,6 +153,7 @@ public class IndexCategoryRepository {
         record.get(INDEX_CATEGORY.ID),
         record.get(INDEX_CATEGORY.NAME),
         record.get(INDEX_CATEGORY.INDEX_DATA_SECURITY_ID),
+        Boolean.TRUE.equals(record.get(INDEX_CATEGORY_MENU)),
         record.get(INDEX_CATEGORY.VIEW_ORDER));
   }
 

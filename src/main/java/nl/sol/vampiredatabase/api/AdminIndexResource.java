@@ -422,7 +422,10 @@ public class AdminIndexResource {
   }
 
   private IndexCategoryWriteRequest toIndexCategoryWriteRequest(AdminIndexCategoryRequest request) {
-    return new IndexCategoryWriteRequest(request.getName(), request.getIndexDataSecurityId());
+    return new IndexCategoryWriteRequest(
+        request.getName(),
+        request.getIndexDataSecurityId(),
+        request.getMenu() == null || Boolean.TRUE.equals(request.getMenu()));
   }
 
   private IndexTagWriteRequest toIndexTagWriteRequest(AdminIndexTagRequest request) {

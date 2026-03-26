@@ -122,6 +122,7 @@ public class ApiModelMapper {
         .id(category.id())
         .name(category.name())
         .indexDataSecurityId(category.indexDataSecurityId())
+        .menu(category.menu())
         .viewOrder(category.viewOrder());
   }
 

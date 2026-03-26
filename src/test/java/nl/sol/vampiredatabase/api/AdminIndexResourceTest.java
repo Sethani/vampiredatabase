@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 @QuarkusTest
 @QuarkusTestResource(PostgresTestResource.class)
 class AdminIndexResourceTest {
+  private static final String ADMIN_PASSWORD = "Secret123!";
 
   private final DSLContext dsl;
 
@@ -53,7 +54,7 @@ class AdminIndexResourceTest {
   @Test
   void adminCanCrudInfoCategoryAndTagIndexes() {
     registerBootstrapAdmin();
-    String accessToken = loginAndGetAccessToken("bootstrap_admin", "secret123");
+    String accessToken = loginAndGetAccessToken("bootstrap_admin", ADMIN_PASSWORD);
 
     String categoryId =
         given()
@@ -67,6 +68,7 @@ class AdminIndexResourceTest {
             .statusCode(201)
             .body("id", notNullValue())
             .body("name", equalTo("admin_idx_category"))
+            .body("menu", equalTo(true))
             .extract()
             .path("id");
 
@@ -140,11 +142,12 @@ class AdminIndexResourceTest {
     given()
         .auth()
         .oauth2(accessToken)
-        .when()
-        .get("/api/admin/index/categories")
-        .then()
-        .statusCode(200)
-        .body("name", hasItem("admin_idx_category"));
+            .when()
+            .get("/api/admin/index/categories")
+            .then()
+            .statusCode(200)
+            .body("name", hasItem("admin_idx_category"))
+            .body("find { it.id == '%s' }.menu".formatted(categoryId), equalTo(true));
 
     given().auth().oauth2(accessToken).when().delete("/api/admin/index/tags/{id}", tagId).then().statusCode(204);
     given()
@@ -166,7 +169,7 @@ class AdminIndexResourceTest {
   @Test
   void adminCanCrudEventAndBoonIndexes() {
     registerBootstrapAdmin();
-    String accessToken = loginAndGetAccessToken("bootstrap_admin", "secret123");
+    String accessToken = loginAndGetAccessToken("bootstrap_admin", ADMIN_PASSWORD);
 
     String boonId =
         given()
@@ -236,7 +239,7 @@ class AdminIndexResourceTest {
   @Test
   void adminCanCrudLanguages() {
     registerBootstrapAdmin();
-    String accessToken = loginAndGetAccessToken("bootstrap_admin", "secret123");
+    String accessToken = loginAndGetAccessToken("bootstrap_admin", ADMIN_PASSWORD);
 
     given()
         .auth()
@@ -283,7 +286,10 @@ class AdminIndexResourceTest {
   private void registerBootstrapAdmin() {
     given()
         .contentType(ContentType.JSON)
-        .body("{\"username\":\"bootstrap_admin\",\"password\":\"secret123\",\"displayName\":\"Bootstrap\"}")
+        .body(
+            "{\"username\":\"bootstrap_admin\",\"password\":\""
+                + ADMIN_PASSWORD
+                + "\",\"displayName\":\"Bootstrap\"}")
         .when()
         .post("/api/users")
         .then()

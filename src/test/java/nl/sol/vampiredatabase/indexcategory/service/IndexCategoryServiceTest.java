@@ -55,11 +55,13 @@ class IndexCategoryServiceTest {
   void createUpdateAndDeleteWorkForIndexCategory() {
     UUID securityTagId = insertSecurityTag("cat_test_security_private");
 
-    IndexCategory created = service.create(new IndexCategoryWriteRequest("cat_test_secret", securityTagId));
+    IndexCategory created =
+        service.create(new IndexCategoryWriteRequest("cat_test_secret", securityTagId, false));
 
     assertNotNull(created.id());
     assertEquals("cat_test_secret", created.name());
     assertEquals(securityTagId, created.indexDataSecurityId());
+    assertFalse(created.menu());
     assertEquals(
         "cat_test_secret",
         dsl.select(field(name("input"), String.class))
@@ -68,11 +70,13 @@ class IndexCategoryServiceTest {
             .and(field(name("language_id")).eq("EN"))
             .fetchSingle(field(name("input"), String.class)));
 
-    IndexCategory updated = service.update(created.id(), new IndexCategoryWriteRequest("cat_test_open", null));
+    IndexCategory updated =
+        service.update(created.id(), new IndexCategoryWriteRequest("cat_test_open", null, true));
 
     assertEquals(created.id(), updated.id());
     assertEquals("cat_test_open", updated.name());
     assertEquals(null, updated.indexDataSecurityId());
+    assertTrue(updated.menu());
     assertEquals(
         "cat_test_open",
         dsl.select(field(name("input"), String.class))
@@ -92,8 +96,9 @@ class IndexCategoryServiceTest {
   @Test
   void visibleListAppliesCategorySecurity() {
     UUID privateTagId = insertSecurityTag("cat_test_security_private");
-    IndexCategory restricted = service.create(new IndexCategoryWriteRequest("cat_test_private", privateTagId));
-    IndexCategory open = service.create(new IndexCategoryWriteRequest("cat_test_public", null));
+    IndexCategory restricted =
+        service.create(new IndexCategoryWriteRequest("cat_test_private", privateTagId, true));
+    IndexCategory open = service.create(new IndexCategoryWriteRequest("cat_test_public", null, true));
 
     AuthenticatedUser allowed = insertUser("allowed", Set.of(privateTagId), Set.of());
     AuthenticatedUser denied = insertUser("denied", Set.of(), Set.of());
@@ -107,7 +112,8 @@ class IndexCategoryServiceTest {
 
   @Test
   void deletingCategoryRemovesRelatedIndexTags() {
-    IndexCategory category = service.create(new IndexCategoryWriteRequest("cat_test_delete", null));
+    IndexCategory category =
+        service.create(new IndexCategoryWriteRequest("cat_test_delete", null, true));
 
     dsl.insertInto(table(name("index_tag")))
         .columns(field(name("id")), field(name("name")), field(name("category_id")))

@@ -35,20 +35,24 @@ const layoutUpdateButton = document.getElementById("layout-update");
 const layoutDeleteButton = document.getElementById("layout-delete");
 const layoutStatus = document.getElementById("layout-status");
 const resetButton = document.getElementById("search-reset");
+const searchAdvancedToggle = document.getElementById("toggle-search-advanced");
+const searchAdvancedPanel = document.getElementById("search-advanced-panel");
 const searchStatus = document.getElementById("search-status");
 const resultCount = document.getElementById("result-count");
 const resultActions = document.getElementById("result-actions");
 const searchScope = document.getElementById("search-scope");
 const searchPageTitle = document.getElementById("search-page-title");
 const resultsRoot = document.getElementById("search-results");
-const paginationForm = document.getElementById("pagination-form");
-const pageFirstButton = document.getElementById("page-first");
-const pagePreviousButton = document.getElementById("page-previous");
-const pageNumberInput = document.getElementById("page-number-input");
-const pageTotal = document.getElementById("page-total");
-const pageGoButton = document.getElementById("page-go");
-const pageNextButton = document.getElementById("page-next");
-const pageLastButton = document.getElementById("page-last");
+const paginationControls = [...document.querySelectorAll(".js-pagination-controls")].map((form) => ({
+    form,
+    firstButton: form.querySelector('[data-page-action="first"]'),
+    previousButton: form.querySelector('[data-page-action="previous"]'),
+    input: form.querySelector("[data-page-input]"),
+    total: form.querySelector("[data-page-total]"),
+    goButton: form.querySelector('[data-page-action="go"]'),
+    nextButton: form.querySelector('[data-page-action="next"]'),
+    lastButton: form.querySelector('[data-page-action="last"]')
+}));
 const tagContextCard = document.getElementById("tag-context-card");
 const tagContextTitle = document.getElementById("tag-context-title");
 const tagContextNotes = document.getElementById("tag-context-notes");
@@ -121,6 +125,7 @@ let defaultLayout = null;
 let layoutById = new Map();
 
 let openPanel = null;
+let advancedFiltersOpen = false;
 let activeDragState = null;
 let lastSearchResponse = null;
 let selectedTagDetails = await loadSelectedTagContext();
@@ -169,6 +174,11 @@ resetButton.addEventListener("click", async () => {
     currentState = profileStateFor(selectedLayoutId);
     renderAll();
     await runSearch();
+});
+
+searchAdvancedToggle?.addEventListener("click", () => {
+    advancedFiltersOpen = !advancedFiltersOpen;
+    renderAdvancedControls();
 });
 
 fieldsToggle.addEventListener("click", () => togglePanel(PANEL_FIELDS));
@@ -277,25 +287,23 @@ addSortFieldButton.addEventListener("click", async () => {
     await runSearch();
 });
 
-paginationForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    await goToTypedPage();
-});
-
-pageFirstButton.addEventListener("click", async () => {
-    await goToPage(0);
-});
-
-pagePreviousButton.addEventListener("click", async () => {
-    await goToPage(currentState.page - 1);
-});
-
-pageNextButton.addEventListener("click", async () => {
-    await goToPage(currentState.page + 1);
-});
-
-pageLastButton.addEventListener("click", async () => {
-    await goToPage(effectiveTotalPages(lastSearchResponse) - 1);
+paginationControls.forEach((control) => {
+    control.form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        await goToTypedPage(control.input);
+    });
+    control.firstButton?.addEventListener("click", async () => {
+        await goToPage(0);
+    });
+    control.previousButton?.addEventListener("click", async () => {
+        await goToPage(currentState.page - 1);
+    });
+    control.nextButton?.addEventListener("click", async () => {
+        await goToPage(currentState.page + 1);
+    });
+    control.lastButton?.addEventListener("click", async () => {
+        await goToPage(effectiveTotalPages(lastSearchResponse) - 1);
+    });
 });
 
 function resolveInitialLayoutId() {
@@ -516,6 +524,9 @@ function commitAnyData() {
 
 function togglePanel(panel) {
     openPanel = openPanel === panel ? null : panel;
+    if (openPanel) {
+        advancedFiltersOpen = true;
+    }
     renderPanelToggles();
 }
 
@@ -524,6 +535,7 @@ function renderAll() {
     renderLayoutSelect();
     renderLayoutActions();
     syncSearchBar();
+    renderAdvancedControls();
     renderPanelToggles();
     renderFieldsPanel();
     renderFiltersPanel();
@@ -571,6 +583,20 @@ function syncSearchBar() {
     searchText.value = currentState.filters.anyData || "";
 }
 
+function renderAdvancedControls() {
+    if (!searchAdvancedToggle || !searchAdvancedPanel) {
+        return;
+    }
+
+    const activeCount = activeFieldCount() + activeFilterCount() + currentState.sort.length;
+    const open = advancedFiltersOpen || openPanel !== null;
+    searchAdvancedToggle.textContent = activeCount > 0
+        ? `${translateLabel(t, "filters", "Filters")} ${formatActiveCount(activeCount)}`
+        : translateLabel(t, "filters", "Filters");
+    setToggleState(searchAdvancedToggle, open);
+    searchAdvancedPanel.classList.toggle("hidden", !open);
+}
+
 function renderPanelToggles() {
     setToggleState(fieldsToggle, openPanel === PANEL_FIELDS);
     setToggleState(filtersToggle, openPanel === PANEL_FILTERS);
@@ -586,6 +612,9 @@ function renderPanelToggles() {
 }
 
 function setToggleState(button, open) {
+    if (!button) {
+        return;
+    }
     button.classList.toggle("is-open", open);
     button.setAttribute("aria-expanded", String(open));
 }
@@ -819,12 +848,12 @@ function renderSortingPanel() {
 function renderResults(response) {
     renderPagination(response);
     const rows = response?.content || [];
-    resultCount.textContent = `${response?.totalElements || 0} ${translateLabel(t, "people", "people")}`;
+    resultCount.textContent = `${translateLabel(t, "result", "Result")}: ${response?.totalElements || 0} ${translateLabel(t, "people", "people")}`;
     const columns = buildColumns();
 
     if (columns.length === 0) {
         const message = document.createElement("p");
-        message.className = "hint";
+        message.className = "hint search-results-message";
         message.textContent = translateLabel(
             t,
             "use-show-fields",
@@ -836,19 +865,12 @@ function renderResults(response) {
 
     if (rows.length === 0) {
         const emptyState = document.createElement("div");
-        emptyState.className = "stack";
+        emptyState.className = "stack search-results-message";
 
         const message = document.createElement("p");
         message.className = "hint";
         message.textContent = translateLabel(t, "no-people-match-search", "No people match the current search.");
         emptyState.appendChild(message);
-
-        if (canCreatePerson()) {
-            const link = document.createElement("a");
-            link.href = "/person-editor.html";
-            link.textContent = translateLabel(t, "create-person", "Create Person");
-            emptyState.appendChild(link);
-        }
 
         resultsRoot.replaceChildren(emptyState);
         return;
@@ -868,23 +890,27 @@ function renderPagination(response) {
     const totalPages = effectiveTotalPages(response);
     const hasResults = Boolean(response);
     const currentPage = clampPageIndex(currentState.page, totalPages);
-    const disablePaging = !hasResults || totalPages <= 1;
+    const showPaging = hasResults && totalPages > 1;
+    const disablePaging = !showPaging;
 
-    pageNumberInput.value = String(currentPage + 1);
-    pageNumberInput.min = "1";
-    pageNumberInput.max = String(totalPages);
-    pageNumberInput.disabled = !hasResults;
-    pageTotal.textContent = `${translateLabel(t, "of", "of")} ${totalPages}`;
+    paginationControls.forEach((control) => {
+        control.form.classList.toggle("hidden", !showPaging);
+        control.input.value = String(currentPage + 1);
+        control.input.min = "1";
+        control.input.max = String(totalPages);
+        control.input.disabled = !hasResults;
+        control.total.textContent = `${translateLabel(t, "of", "of")} ${totalPages}`;
 
-    pageFirstButton.disabled = disablePaging || currentPage <= 0;
-    pagePreviousButton.disabled = disablePaging || currentPage <= 0;
-    pageGoButton.disabled = !hasResults;
-    pageNextButton.disabled = disablePaging || currentPage >= totalPages - 1;
-    pageLastButton.disabled = disablePaging || currentPage >= totalPages - 1;
+        control.firstButton.disabled = disablePaging || currentPage <= 0;
+        control.previousButton.disabled = disablePaging || currentPage <= 0;
+        control.goButton.disabled = !hasResults;
+        control.nextButton.disabled = disablePaging || currentPage >= totalPages - 1;
+        control.lastButton.disabled = disablePaging || currentPage >= totalPages - 1;
+    });
 }
 
-async function goToTypedPage() {
-    const rawPageNumber = Number.parseInt(pageNumberInput.value, 10);
+async function goToTypedPage(pageInput) {
+    const rawPageNumber = Number.parseInt(pageInput?.value, 10);
     if (!Number.isFinite(rawPageNumber)) {
         renderPagination(lastSearchResponse);
         return;
@@ -1179,7 +1205,9 @@ function renderTagContext(details) {
         });
     }
 
-    tagContextNotes.appendChild(createTagNoteEditor(details));
+    if (canWriteTagNotes()) {
+        tagContextNotes.appendChild(createTagNoteEditor(details));
+    }
 
     tagContextCard.classList.remove("hidden");
 }
@@ -1188,38 +1216,48 @@ function createTagNoteCard(details, note) {
     const block = document.createElement("article");
     block.className = "note-card stack";
 
+    const visibility = document.createElement("span");
+    visibility.className = `note-privacy-badge${note.privacyInd ? " is-private" : ""}`;
+    visibility.textContent = note.privacyInd
+        ? translateLabel(t, "private-note", "Private")
+        : translateLabel(t, "public-note", "Public");
+    block.appendChild(visibility);
+
     const body = document.createElement("p");
     body.textContent = note.value || "";
     block.appendChild(body);
 
-    const actions = document.createElement("div");
-    actions.className = "toolbar";
+    if (canWriteTagNotes()) {
+        const actions = document.createElement("div");
+        actions.className = "toolbar";
 
-    const editButton = document.createElement("button");
-    editButton.type = "button";
-    editButton.className = "quiet-button";
-    editButton.textContent = translateLabel(t, "edit-note", "Edit note");
-    editButton.addEventListener("click", () => {
-        const editor = createTagNoteEditor(details, note);
-        block.replaceWith(editor);
-    });
-    actions.appendChild(editButton);
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "quiet-button";
+        editButton.textContent = translateLabel(t, "edit-note", "Edit note");
+        editButton.addEventListener("click", () => {
+            const editor = createTagNoteEditor(details, note);
+            block.replaceWith(editor);
+        });
+        actions.appendChild(editButton);
 
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "quiet-button";
-    deleteButton.textContent = translateLabel(t, "delete-note", "Delete note");
-    deleteButton.addEventListener("click", async () => {
-        try {
-            await noteApi.remove(note.id);
-            selectedTagDetails = await loadSelectedTagContext();
-        } catch (error) {
-            window.alert(error.message || translateLabel(t, "note-save-failed", "Note could not be saved."));
-        }
-    });
-    actions.appendChild(deleteButton);
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "quiet-button";
+        deleteButton.textContent = translateLabel(t, "delete-note", "Delete note");
+        deleteButton.addEventListener("click", async () => {
+            try {
+                await noteApi.remove(note.id);
+                selectedTagDetails = await loadSelectedTagContext();
+                renderTagContext(selectedTagDetails);
+            } catch (error) {
+                window.alert(error.message || translateLabel(t, "note-save-failed", "Note could not be saved."));
+            }
+        });
+        actions.appendChild(deleteButton);
 
-    block.appendChild(actions);
+        block.appendChild(actions);
+    }
     return block;
 }
 
@@ -1238,6 +1276,20 @@ function createTagNoteEditor(details, existingNote = null) {
     textarea.placeholder = translateLabel(t, "tag-note-placeholder", "Write a note for this tag index.");
     textarea.value = existingNote?.value || "";
     wrapper.appendChild(textarea);
+
+    const privacyLabel = document.createElement("label");
+    privacyLabel.className = "editor-checkbox";
+
+    const privacyCheckbox = document.createElement("input");
+    privacyCheckbox.type = "checkbox";
+    privacyCheckbox.checked = Boolean(existingNote?.privacyInd);
+    privacyLabel.appendChild(privacyCheckbox);
+
+    const privacyText = document.createElement("span");
+    privacyText.textContent = translateLabel(t, "private-to-creator", "Private to creator");
+    privacyLabel.appendChild(privacyText);
+
+    wrapper.appendChild(privacyLabel);
 
     const actions = document.createElement("div");
     actions.className = "toolbar";
@@ -1282,7 +1334,7 @@ function createTagNoteEditor(details, existingNote = null) {
                 itemId: details.id,
                 value,
                 indexDataSecurityId: null,
-                privacyInd: false
+                privacyInd: privacyCheckbox.checked
             };
             if (existingNote?.id) {
                 await noteApi.replace(existingNote.id, payload);
@@ -1290,6 +1342,7 @@ function createTagNoteEditor(details, existingNote = null) {
                 await noteApi.create(payload);
             }
             selectedTagDetails = await loadSelectedTagContext();
+            renderTagContext(selectedTagDetails);
         } catch (error) {
             status.textContent = error.message || translateLabel(t, "note-save-failed", "Note could not be saved.");
             status.classList.add("error");
@@ -1875,28 +1928,16 @@ function canCreateEvent() {
     return Boolean(user?.permissions?.includes("Keeper") || user?.permissions?.includes("Admin"));
 }
 
+function canWriteTagNotes() {
+    return Boolean(user?.permissions?.includes("Write") || user?.permissions?.includes("Admin"));
+}
+
 function renderResultActions() {
     if (!resultActions) {
         return;
     }
 
     resultActions.replaceChildren();
-
-    if (canCreatePerson()) {
-        const createPersonLink = document.createElement("a");
-        createPersonLink.href = "/person-editor.html";
-        createPersonLink.textContent = translateLabel(t, "create-person", "Create Person");
-        resultActions.appendChild(createPersonLink);
-    }
-
-    if (canCreateEvent()) {
-        const createEventLink = document.createElement("a");
-        createEventLink.href = user?.personEntityId
-            ? `/event-editor.html?personId=${encodeURIComponent(user.personEntityId)}`
-            : "/event-editor.html";
-        createEventLink.textContent = translateLabel(t, "create-event", "Create Event");
-        resultActions.appendChild(createEventLink);
-    }
 }
 
 function formatActiveCount(count) {

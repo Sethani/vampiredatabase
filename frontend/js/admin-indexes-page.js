@@ -46,11 +46,13 @@ const configs = {
         resource: adminIndexApi.categories,
         columns: [
             { header: () => tr("name", "Name"), key: "name" },
+            { header: () => tr("menu", "Menu"), render: (row) => row.menu ? tr("yes", "Yes") : "" },
             { header: () => tr("security", "Security"), render: (row) => labelFor("dataSecurity", row.indexDataSecurityId) },
             { header: () => tr("order", "Order"), render: (row) => row.viewOrder ?? "" }
         ],
         fields: [
             { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("domain", "Domain") },
+            { name: "menu", label: tr("menu", "Menu"), type: "checkbox" },
             { name: "indexDataSecurityId", label: tr("security", "Security"), type: "select", options: (ctx) => asOptions(ctx.dataSecurity) }
         ]
     },
@@ -197,7 +199,7 @@ async function switchType(type) {
 
 function renderEditor() {
     const config = configs[currentType];
-    const record = editingId ? findRecord(currentType, editingId) : {};
+    const record = editingId ? findRecord(currentType, editingId) : defaultRecordFor(currentType);
     renderFields(editorFields, config.fields, datasets);
     populateFields(editorFields, config.fields, record || {}, datasets);
 
@@ -212,6 +214,13 @@ function renderEditor() {
     if (currentType !== "languages") {
         editorFields.querySelector('[name="id"]')?.closest("label")?.classList.add("hidden");
     }
+}
+
+function defaultRecordFor(type) {
+    if (type === "categories") {
+        return { menu: true };
+    }
+    return {};
 }
 
 function renderRows() {
@@ -299,7 +308,7 @@ function asOptions(rows) {
 function normalizePayload(payload) {
     const normalized = {};
     for (const [key, value] of Object.entries(payload)) {
-        normalized[key] = value === "" ? null : value;
+        normalized[key] = typeof value === "boolean" ? value : value === "" ? null : value;
     }
     return normalized;
 }

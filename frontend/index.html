@@ -38,35 +38,38 @@
                     <span data-translation-key="look-in-any-data">Look In Any Data</span>
                     <input id="search-text" type="search" name="query" autocomplete="off" placeholder="Search across connected people too" data-translation-placeholder-key="search-across-connected-people-too">
                 </label>
-                <label class="layout-input">
-                    <span data-translation-key="layout">Layout</span>
-                    <select id="layout-select" name="layout"></select>
-                </label>
-                <div class="toolbar">
+                <div class="toolbar search-primary-actions">
                     <button type="submit" data-translation-key="run-search">Run search</button>
                     <button id="search-reset" type="button" class="quiet-button" data-translation-key="reset">Reset</button>
+                    <button id="toggle-search-advanced" type="button" class="quiet-button search-toggle" aria-expanded="false" data-translation-key="filters">Filters</button>
                 </div>
             </div>
 
-            <div class="search-toolbar">
-                <div class="toolbar">
-                    <button id="layout-save" type="button" class="quiet-button" data-translation-key="save-layout">Save layout</button>
-                    <button id="layout-update" type="button" class="quiet-button" data-translation-key="update-layout">Update layout</button>
-                    <button id="layout-delete" type="button" class="quiet-button" data-translation-key="delete-layout">Delete layout</button>
+            <div id="search-advanced-panel" class="search-advanced-panel hidden">
+                <div class="search-toolbar search-advanced-toolbar">
+                    <label class="layout-input">
+                        <span data-translation-key="layout">Layout</span>
+                        <select id="layout-select" name="layout"></select>
+                    </label>
+                    <div class="toolbar search-advanced-actions">
+                        <button id="layout-save" type="button" class="quiet-button" data-translation-key="save-layout">Save layout</button>
+                        <button id="layout-update" type="button" class="quiet-button" data-translation-key="update-layout">Update layout</button>
+                        <button id="layout-delete" type="button" class="quiet-button" data-translation-key="delete-layout">Delete layout</button>
+                    </div>
                 </div>
                 <p id="layout-status" class="status" role="status" aria-live="polite"></p>
-            </div>
 
-            <div class="search-controls-bar" role="tablist" aria-label="Search controls" data-translation-aria-label-key="search-controls">
-                <button id="toggle-fields" type="button" class="quiet-button search-toggle" aria-expanded="false">
-                    <span data-translation-key="show-fields">Show fields</span> <span id="fields-count" class="search-toggle-count">(0 active)</span>
-                </button>
-                <button id="toggle-filters" type="button" class="quiet-button search-toggle" aria-expanded="false">
-                    <span data-translation-key="extra-search-criteria">Extra search criteria</span> <span id="filters-count" class="search-toggle-count">(0 active)</span>
-                </button>
-                <button id="toggle-sorting" type="button" class="quiet-button search-toggle" aria-expanded="false">
-                    <span data-translation-key="sorting-order">Sorting order</span> <span id="sorting-count" class="search-toggle-count">(0 active)</span>
-                </button>
+                <div class="search-controls-bar" role="tablist" aria-label="Search controls" data-translation-aria-label-key="search-controls">
+                    <button id="toggle-fields" type="button" class="quiet-button search-toggle" aria-expanded="false">
+                        <span data-translation-key="show-fields">Show fields</span> <span id="fields-count" class="search-toggle-count">(0 active)</span>
+                    </button>
+                    <button id="toggle-filters" type="button" class="quiet-button search-toggle" aria-expanded="false">
+                        <span data-translation-key="extra-search-criteria">Extra search criteria</span> <span id="filters-count" class="search-toggle-count">(0 active)</span>
+                    </button>
+                    <button id="toggle-sorting" type="button" class="quiet-button search-toggle" aria-expanded="false">
+                        <span data-translation-key="sorting-order">Sorting order</span> <span id="sorting-count" class="search-toggle-count">(0 active)</span>
+                    </button>
+                </div>
             </div>
         </form>
         <p id="search-status" class="status" role="status" aria-live="polite"></p>
@@ -184,29 +187,41 @@
 
     <section class="card">
         <div class="search-results-head">
-            <div>
-                <h2 data-translation-key="results">Results</h2>
-                <p id="result-count" class="hint">Loading...</p>
-            </div>
-            <div id="result-actions" class="toolbar"></div>
-            <form id="pagination-form" class="pagination-controls" novalidate>
+            <p id="result-count" class="hint search-results-summary">Loading...</p>
+            <form class="pagination-controls pagination-controls-compact js-pagination-controls" novalidate>
                 <div class="pagination-buttons">
-                    <button id="page-first" type="button" class="quiet-button" aria-label="First page" data-translation-aria-label-key="first-page">&lt;&lt;</button>
-                    <button id="page-previous" type="button" class="quiet-button" aria-label="Previous page" data-translation-aria-label-key="previous-page">&lt;</button>
+                    <button type="button" class="quiet-button" data-page-action="first" aria-label="First page" data-translation-aria-label-key="first-page">&lt;&lt;</button>
+                    <button type="button" class="quiet-button" data-page-action="previous" aria-label="Previous page" data-translation-aria-label-key="previous-page">&lt;</button>
                 </div>
                 <label class="pagination-page-input">
                     <span data-translation-key="page">Page</span>
-                    <input id="page-number-input" type="number" min="1" step="1" inputmode="numeric">
+                    <input type="number" min="1" step="1" inputmode="numeric" data-page-input>
                 </label>
-                <p id="page-total" class="hint pagination-total">of 1</p>
-                <button id="page-go" type="submit" class="quiet-button" data-translation-key="go">Go</button>
+                <p class="hint pagination-total" data-page-total>of 1</p>
+                <button type="submit" class="quiet-button" data-page-action="go" data-translation-key="go">Go</button>
                 <div class="pagination-buttons">
-                    <button id="page-next" type="button" class="quiet-button" aria-label="Next page" data-translation-aria-label-key="next-page">&gt;</button>
-                    <button id="page-last" type="button" class="quiet-button" aria-label="Last page" data-translation-aria-label-key="last-page">&gt;&gt;</button>
+                    <button type="button" class="quiet-button" data-page-action="next" aria-label="Next page" data-translation-aria-label-key="next-page">&gt;</button>
+                    <button type="button" class="quiet-button" data-page-action="last" aria-label="Last page" data-translation-aria-label-key="last-page">&gt;&gt;</button>
                 </div>
             </form>
         </div>
-        <div id="search-results"></div>
+        <div id="search-results" class="search-results-body"></div>
+        <form class="pagination-controls pagination-controls-compact pagination-controls-bottom js-pagination-controls" novalidate>
+            <div class="pagination-buttons">
+                <button type="button" class="quiet-button" data-page-action="first" aria-label="First page" data-translation-aria-label-key="first-page">&lt;&lt;</button>
+                <button type="button" class="quiet-button" data-page-action="previous" aria-label="Previous page" data-translation-aria-label-key="previous-page">&lt;</button>
+            </div>
+            <label class="pagination-page-input">
+                <span data-translation-key="page">Page</span>
+                <input type="number" min="1" step="1" inputmode="numeric" data-page-input>
+            </label>
+            <p class="hint pagination-total" data-page-total>of 1</p>
+            <button type="submit" class="quiet-button" data-page-action="go" data-translation-key="go">Go</button>
+            <div class="pagination-buttons">
+                <button type="button" class="quiet-button" data-page-action="next" aria-label="Next page" data-translation-aria-label-key="next-page">&gt;</button>
+                <button type="button" class="quiet-button" data-page-action="last" aria-label="Last page" data-translation-aria-label-key="last-page">&gt;&gt;</button>
+            </div>
+        </form>
     </section>
 </main>
 </div>

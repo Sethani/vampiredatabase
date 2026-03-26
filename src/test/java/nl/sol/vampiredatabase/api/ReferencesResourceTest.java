@@ -214,7 +214,70 @@ class ReferencesResourceTest {
         .statusCode(200)
         .body("displayName", equalTo("Domain Utrecht"))
         .body("notes", hasSize(1))
-        .body("notes[0].value", equalTo("The city domain."));
+        .body("notes[0].value", equalTo("The city domain."))
+        .body("notes[0].privacyInd", equalTo(false));
+  }
+
+  @Test
+  void tagEndpointIncludesPrivacyIndicatorOnPrivateNotes() {
+    UUID privateSecurityId = ensureSecurityTag("Private");
+    UUID userId = UUID.randomUUID();
+    UUID categoryId = UUID.randomUUID();
+    UUID tagId = UUID.randomUUID();
+
+    dsl.insertInto(table(name("users")))
+        .columns(
+            field(name("id")),
+            field(name("username")),
+            field(name("display_name")),
+            field(name("language_id")),
+            field(name("password_hash")),
+            field(name("active")))
+        .values(userId, "tag-private-user", "Tag Private User", "EN", passwordService.hash("secret123"), true)
+        .execute();
+
+    dsl.insertInto(table(name("user_data_security")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+        .values(UUID.randomUUID(), userId, privateSecurityId)
+        .execute();
+
+    dsl.insertInto(table(name("index_category")))
+        .columns(field(name("id")), field(name("name")))
+        .values(categoryId, "ref_cat_private_domain")
+        .execute();
+
+    dsl.insertInto(table(name("translations_category")))
+        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .values(UUID.randomUUID(), categoryId, "EN", "Private Domain")
+        .execute();
+
+    dsl.insertInto(table(name("index_tag")))
+        .columns(field(name("id")), field(name("name")), field(name("category_id")))
+        .values(tagId, "ref_tag_private_utrecht", categoryId)
+        .execute();
+
+    dsl.insertInto(table(name("translations_tags")))
+        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .values(UUID.randomUUID(), tagId, "EN", "Private Utrecht")
+        .execute();
+
+    noteService.create(
+        new AuthenticatedUser(userId, "tag-private-user", "Tag Private User", "EN", null, "business", true, Set.of()),
+        new NoteWriteRequest("index_tag", tagId, "Private city domain note.", privateSecurityId, true));
+
+    String accessToken = loginAndGetAccessToken("tag-private-user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .when()
+        .get("/api/references/tags/{id}", tagId)
+        .then()
+        .statusCode(200)
+        .body("notes", hasSize(1))
+        .body("notes[0].value", equalTo("Private city domain note."))
+        .body("notes[0].privacyInd", equalTo(true));
   }
 
   @Test
