@@ -102,27 +102,30 @@ public class IndexCategoryRepository {
 
   public IndexCategory insert(DSLContext dsl, IndexCategoryWriteRequest request) {
     UUID id = UUID.randomUUID();
-    dsl.insertInto(INDEX_CATEGORY)
-        .columns(
-            INDEX_CATEGORY.ID,
-            INDEX_CATEGORY.NAME,
-            INDEX_CATEGORY.INDEX_DATA_SECURITY_ID,
-            INDEX_CATEGORY_MENU)
-        .values(id, request.name(), request.indexDataSecurityId(), request.menu())
-        .execute();
+    var insert =
+        dsl.insertInto(INDEX_CATEGORY)
+            .set(INDEX_CATEGORY.ID, id)
+            .set(INDEX_CATEGORY.NAME, request.name())
+            .set(INDEX_CATEGORY.INDEX_DATA_SECURITY_ID, request.indexDataSecurityId())
+            .set(INDEX_CATEGORY_MENU, request.menu());
+    if (request.viewOrder() != null) {
+      insert.set(INDEX_CATEGORY.VIEW_ORDER, request.viewOrder());
+    }
+    insert.execute();
     upsertEnglishTranslation(dsl, id, request.name());
     return findById(dsl, id).orElseThrow();
   }
 
   public IndexCategory update(DSLContext dsl, UUID id, IndexCategoryWriteRequest request) {
-    boolean updated =
+    var update =
         dsl.update(INDEX_CATEGORY)
-                .set(INDEX_CATEGORY.NAME, request.name())
-                .set(INDEX_CATEGORY.INDEX_DATA_SECURITY_ID, request.indexDataSecurityId())
-                .set(INDEX_CATEGORY_MENU, request.menu())
-                .where(INDEX_CATEGORY.ID.eq(id))
-                .execute()
-            == 1;
+            .set(INDEX_CATEGORY.NAME, request.name())
+            .set(INDEX_CATEGORY.INDEX_DATA_SECURITY_ID, request.indexDataSecurityId())
+            .set(INDEX_CATEGORY_MENU, request.menu());
+    if (request.viewOrder() != null) {
+      update.set(INDEX_CATEGORY.VIEW_ORDER, request.viewOrder());
+    }
+    boolean updated = update.where(INDEX_CATEGORY.ID.eq(id)).execute() == 1;
 
     if (!updated) {
       return null;

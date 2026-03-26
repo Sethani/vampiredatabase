@@ -17,6 +17,9 @@ export function renderFields(root, fields, context = {}) {
         if (field.placeholder) {
             input.placeholder = field.placeholder;
         }
+        if (field.accept) {
+            input.accept = field.accept;
+        }
         if (field.required) {
             input.required = true;
         }
@@ -47,6 +50,11 @@ export function populateFields(root, fields, values = {}, context = {}) {
             continue;
         }
 
+        if (field.type === "file") {
+            input.value = "";
+            continue;
+        }
+
         input.value = normalizeValue(values[field.name]);
     }
 }
@@ -62,6 +70,11 @@ export function readFields(root, fields) {
 
         if (field.type === "checkbox") {
             payload[field.name] = input.checked;
+            continue;
+        }
+
+        if (field.type === "file") {
+            payload[field.name] = input.files && input.files.length > 0 ? input.files[0] : null;
             continue;
         }
 

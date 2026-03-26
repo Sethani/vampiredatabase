@@ -56,7 +56,7 @@ class IndexCategoryServiceTest {
     UUID securityTagId = insertSecurityTag("cat_test_security_private");
 
     IndexCategory created =
-        service.create(new IndexCategoryWriteRequest("cat_test_secret", securityTagId, false));
+        service.create(new IndexCategoryWriteRequest("cat_test_secret", securityTagId, false, 3));
 
     assertNotNull(created.id());
     assertEquals("cat_test_secret", created.name());
@@ -71,7 +71,7 @@ class IndexCategoryServiceTest {
             .fetchSingle(field(name("input"), String.class)));
 
     IndexCategory updated =
-        service.update(created.id(), new IndexCategoryWriteRequest("cat_test_open", null, true));
+        service.update(created.id(), new IndexCategoryWriteRequest("cat_test_open", null, true, 1));
 
     assertEquals(created.id(), updated.id());
     assertEquals("cat_test_open", updated.name());
@@ -97,8 +97,8 @@ class IndexCategoryServiceTest {
   void visibleListAppliesCategorySecurity() {
     UUID privateTagId = insertSecurityTag("cat_test_security_private");
     IndexCategory restricted =
-        service.create(new IndexCategoryWriteRequest("cat_test_private", privateTagId, true));
-    IndexCategory open = service.create(new IndexCategoryWriteRequest("cat_test_public", null, true));
+        service.create(new IndexCategoryWriteRequest("cat_test_private", privateTagId, true, 20));
+    IndexCategory open = service.create(new IndexCategoryWriteRequest("cat_test_public", null, true, 10));
 
     AuthenticatedUser allowed = insertUser("allowed", Set.of(privateTagId), Set.of());
     AuthenticatedUser denied = insertUser("denied", Set.of(), Set.of());
@@ -113,7 +113,7 @@ class IndexCategoryServiceTest {
   @Test
   void deletingCategoryRemovesRelatedIndexTags() {
     IndexCategory category =
-        service.create(new IndexCategoryWriteRequest("cat_test_delete", null, true));
+        service.create(new IndexCategoryWriteRequest("cat_test_delete", null, true, 5));
 
     dsl.insertInto(table(name("index_tag")))
         .columns(field(name("id")), field(name("name")), field(name("category_id")))

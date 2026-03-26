@@ -53,7 +53,8 @@ const configs = {
         fields: [
             { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("domain", "Domain") },
             { name: "menu", label: tr("menu", "Menu"), type: "checkbox" },
-            { name: "indexDataSecurityId", label: tr("security", "Security"), type: "select", options: (ctx) => asOptions(ctx.dataSecurity) }
+            { name: "indexDataSecurityId", label: tr("security", "Security"), type: "select", options: (ctx) => asOptions(ctx.dataSecurity) },
+            { name: "viewOrder", label: tr("order", "Order"), type: "number", step: 1 }
         ]
     },
     tags: {
@@ -73,6 +74,7 @@ const configs = {
         fields: [
             { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("citizen-to-domain", "Citizen to domain") },
             { name: "badgeFilename", label: tr("badge-file", "Badge File"), type: "text", placeholder: "Brujah.png" },
+            { name: "badgeUpload", label: tr("badge-upload", "Badge Upload"), type: "file", accept: ".png,.jpg,.jpeg,.gif,.webp" },
             { name: "categoryId", label: tr("category", "Category"), type: "select", required: true, options: (ctx) => asOptions(ctx.categories) },
             { name: "parentTagId", label: tr("parent", "Parent"), type: "select", options: (ctx) => asOptions(ctx.tags) },
             { name: "relatedIndexTagId", label: tr("related-tag", "Related Tag"), type: "select", options: (ctx) => asOptions(ctx.tags) },
@@ -137,13 +139,14 @@ editorForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const config = configs[currentType];
     const payload = normalizePayload(readFields(editorFields, config.fields));
+    const requestBody = buildRequestBody(currentType, payload);
 
     try {
         setEditorStatus(editingId ? tr("saving-changes", "Saving changes...") : tr("creating-entry", "Creating entry..."));
         if (editingId) {
-            await config.resource.replace(editingId, payload);
+            await config.resource.replace(editingId, requestBody);
         } else {
-            await config.resource.create(payload);
+            await config.resource.create(requestBody);
         }
         await loadAllDatasets();
         await switchType(currentType);
@@ -308,9 +311,41 @@ function asOptions(rows) {
 function normalizePayload(payload) {
     const normalized = {};
     for (const [key, value] of Object.entries(payload)) {
+        if (value instanceof File) {
+            normalized[key] = value;
+            continue;
+        }
         normalized[key] = typeof value === "boolean" ? value : value === "" ? null : value;
     }
     return normalized;
+}
+
+function buildRequestBody(type, payload) {
+    if (type !== "tags") {
+        return payload;
+    }
+
+    const hasBadgeUpload = payload.badgeUpload instanceof File;
+    if (!hasBadgeUpload) {
+        const jsonPayload = { ...payload };
+        delete jsonPayload.badgeUpload;
+        return jsonPayload;
+    }
+
+    const formData = new FormData();
+    for (const [key, value] of Object.entries(payload)) {
+        if (key === "badgeUpload") {
+            if (value instanceof File) {
+                formData.append("badgeFile", value);
+            }
+            continue;
+        }
+        if (value == null) {
+            continue;
+        }
+        formData.append(key, String(value));
+    }
+    return formData;
 }
 
 function setEditorStatus(message, error = false) {

@@ -1826,6 +1826,10 @@ components:
         menu:
           type: boolean
           default: true
+        viewOrder:
+          type: integer
+          format: int32
+          nullable: true
       additionalProperties: false
 
     AdminIndexCategoryResponse:

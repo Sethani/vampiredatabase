@@ -8,6 +8,7 @@ services:
       - "443:443"
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
+      - ./frontend/badges:/usr/share/nginx/html/badges
       - ./docker/nginx/active-prod.conf.template:/etc/nginx/templates/default.conf.template:ro
       - letsencrypt-conf:/etc/letsencrypt
       - letsencrypt-www:/var/www/certbot
@@ -28,6 +29,9 @@ services:
       REFRESH_COOKIE_SECURE: "true"
       HTTP_PORT: 8080
       CORS_ENABLED: "false"
+      BADGE_STORAGE_DIRECTORY: /badge-data
+    volumes:
+      - ./frontend/badges:/badge-data
 
   db:
     image: postgres:17-alpine

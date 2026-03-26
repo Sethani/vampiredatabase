@@ -10,11 +10,13 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.Objects;
 import java.util.UUID;
 import nl.sol.vampiredatabase.api.mapper.ApiModelMapper;
+import nl.sol.vampiredatabase.api.model.AdminIndexTagMultipartForm;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.generated.model.AdminIndexBoonRequest;
@@ -33,6 +35,7 @@ import nl.sol.vampiredatabase.indexinfo.model.IndexInfoWriteRequest;
 import nl.sol.vampiredatabase.indexinfo.service.IndexInfoService;
 import nl.sol.vampiredatabase.indexlanguage.service.IndexLanguageService;
 import nl.sol.vampiredatabase.indextag.model.IndexTagWriteRequest;
+import nl.sol.vampiredatabase.indextag.service.BadgeStorageService;
 import nl.sol.vampiredatabase.indextag.service.IndexTagService;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
@@ -49,6 +52,7 @@ public class AdminIndexResource {
   private final IndexInfoService indexInfoService;
   private final IndexCategoryService indexCategoryService;
   private final IndexTagService indexTagService;
+  private final BadgeStorageService badgeStorageService;
   private final IndexEventService indexEventService;
   private final IndexBoonService indexBoonService;
   private final IndexLanguageService indexLanguageService;
@@ -60,6 +64,7 @@ public class AdminIndexResource {
       IndexInfoService indexInfoService,
       IndexCategoryService indexCategoryService,
       IndexTagService indexTagService,
+      BadgeStorageService badgeStorageService,
       IndexEventService indexEventService,
       IndexBoonService indexBoonService,
       IndexLanguageService indexLanguageService) {
@@ -69,6 +74,7 @@ public class AdminIndexResource {
     this.indexInfoService = indexInfoService;
     this.indexCategoryService = indexCategoryService;
     this.indexTagService = indexTagService;
+    this.badgeStorageService = badgeStorageService;
     this.indexEventService = indexEventService;
     this.indexBoonService = indexBoonService;
     this.indexLanguageService = indexLanguageService;
@@ -207,6 +213,18 @@ public class AdminIndexResource {
         .build();
   }
 
+  @POST
+  @Path("/tags")
+  @Consumes(MediaType.MULTIPART_FORM_DATA)
+  @RolesAllowed("Admin")
+  @Tag(name = "Admin")
+  public Response createTagMultipart(AdminIndexTagMultipartForm form) {
+    requireAdminActor();
+    return Response.status(Response.Status.CREATED)
+        .entity(apiModelMapper.toAdminIndexTagResponse(indexTagService.create(toIndexTagWriteRequest(form))))
+        .build();
+  }
+
   @GET
   @Path("/tags/{id}")
   @RolesAllowed("Admin")
@@ -225,6 +243,19 @@ public class AdminIndexResource {
     return Response.ok(
             apiModelMapper.toAdminIndexTagResponse(
                 indexTagService.update(id, toIndexTagWriteRequest(request))))
+        .build();
+  }
+
+  @PUT
+  @Path("/tags/{id}")
+  @Consumes(MediaType.MULTIPART_FORM_DATA)
+  @RolesAllowed("Admin")
+  @Tag(name = "Admin")
+  public Response updateTagMultipart(@PathParam("id") UUID id, AdminIndexTagMultipartForm form) {
+    requireAdminActor();
+    return Response.ok(
+            apiModelMapper.toAdminIndexTagResponse(
+                indexTagService.update(id, toIndexTagWriteRequest(form))))
         .build();
   }
 
@@ -425,7 +456,8 @@ public class AdminIndexResource {
     return new IndexCategoryWriteRequest(
         request.getName(),
         request.getIndexDataSecurityId(),
-        request.getMenu() == null || Boolean.TRUE.equals(request.getMenu()));
+        request.getMenu() == null || Boolean.TRUE.equals(request.getMenu()),
+        request.getViewOrder());
   }
 
   private IndexTagWriteRequest toIndexTagWriteRequest(AdminIndexTagRequest request) {
@@ -438,6 +470,29 @@ public class AdminIndexResource {
         request.getCategoryId(),
         request.getIndexDataSecurityId(),
         request.getRankPoints().shortValue());
+  }
+
+  private IndexTagWriteRequest toIndexTagWriteRequest(AdminIndexTagMultipartForm form) {
+    String badgeFilename = form.badgeFilename;
+    if (form.badgeFile != null) {
+      badgeFilename = badgeStorageService.storeUploadedBadge(form.badgeFile);
+    }
+    Integer rankPoints = Objects.requireNonNull(form.rankPoints, "Rank points are required");
+    if (form.name == null || form.name.isBlank()) {
+      throw new WebApplicationException("Name is required", Response.Status.BAD_REQUEST);
+    }
+    if (form.categoryId == null) {
+      throw new WebApplicationException("Category id is required", Response.Status.BAD_REQUEST);
+    }
+    return new IndexTagWriteRequest(
+        form.name,
+        badgeFilename == null || badgeFilename.isBlank() ? null : badgeFilename,
+        form.parentTagId,
+        form.relatedIndexTagId,
+        form.relatedCategoryId,
+        form.categoryId,
+        form.indexDataSecurityId,
+        rankPoints.shortValue());
   }
 
   private IndexEventWriteRequest toIndexEventWriteRequest(AdminIndexEventRequest request) {

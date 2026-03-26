@@ -11,6 +11,8 @@ import static org.jooq.impl.DSL.table;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 import nl.sol.vampiredatabase.testing.PostgresTestResource;
 import org.jooq.DSLContext;
@@ -61,7 +63,7 @@ class AdminIndexResourceTest {
             .auth()
             .oauth2(accessToken)
             .contentType(ContentType.JSON)
-            .body("{\"name\":\"admin_idx_category\"}")
+            .body("{\"name\":\"admin_idx_category\",\"viewOrder\":4}")
             .when()
             .post("/api/admin/index/categories")
             .then()
@@ -69,6 +71,7 @@ class AdminIndexResourceTest {
             .body("id", notNullValue())
             .body("name", equalTo("admin_idx_category"))
             .body("menu", equalTo(true))
+            .body("viewOrder", equalTo(4))
             .extract()
             .path("id");
 
@@ -142,12 +145,24 @@ class AdminIndexResourceTest {
     given()
         .auth()
         .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"name\":\"admin_idx_category\",\"menu\":true,\"viewOrder\":2}")
+        .when()
+        .put("/api/admin/index/categories/{id}", categoryId)
+        .then()
+        .statusCode(200)
+        .body("viewOrder", equalTo(2));
+
+    given()
+        .auth()
+        .oauth2(accessToken)
             .when()
             .get("/api/admin/index/categories")
             .then()
             .statusCode(200)
             .body("name", hasItem("admin_idx_category"))
-            .body("find { it.id == '%s' }.menu".formatted(categoryId), equalTo(true));
+            .body("find { it.id == '%s' }.menu".formatted(categoryId), equalTo(true))
+            .body("find { it.id == '%s' }.viewOrder".formatted(categoryId), equalTo(2));
 
     given().auth().oauth2(accessToken).when().delete("/api/admin/index/tags/{id}", tagId).then().statusCode(204);
     given()
@@ -164,6 +179,113 @@ class AdminIndexResourceTest {
         .delete("/api/admin/index/categories/{id}", categoryId)
         .then()
         .statusCode(204);
+  }
+
+  @Test
+  void adminCanUploadBadgeForTagIndex() throws Exception {
+    registerBootstrapAdmin();
+    String accessToken = loginAndGetAccessToken("bootstrap_admin", ADMIN_PASSWORD);
+
+    String categoryId =
+        given()
+            .auth()
+            .oauth2(accessToken)
+            .contentType(ContentType.JSON)
+            .body("{\"name\":\"badge_category\"}")
+            .when()
+            .post("/api/admin/index/categories")
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("id");
+
+    Path badgeFile = Files.createTempFile("badge-upload", ".png");
+    Files.writeString(badgeFile, "png-test-content");
+
+    String generatedFilename =
+        given()
+            .auth()
+            .oauth2(accessToken)
+            .multiPart("name", "badge_tag")
+            .multiPart("categoryId", categoryId)
+            .multiPart("rankPoints", "5")
+            .multiPart("badgeFile", badgeFile.toFile(), "image/png")
+            .when()
+            .post("/api/admin/index/tags")
+            .then()
+            .statusCode(201)
+            .body("name", equalTo("badge_tag"))
+            .body("categoryId", equalTo(categoryId))
+            .body("badgeFilename", notNullValue())
+            .extract()
+            .path("badgeFilename");
+
+    Path storedBadge = PostgresTestResource.activeBadgeDirectory().resolve(generatedFilename);
+    org.junit.jupiter.api.Assertions.assertTrue(Files.exists(storedBadge));
+    org.junit.jupiter.api.Assertions.assertTrue(generatedFilename.endsWith(".png"));
+  }
+
+  @Test
+  void adminCanUpdateTagBadgeWithMultipart() throws Exception {
+    registerBootstrapAdmin();
+    String accessToken = loginAndGetAccessToken("bootstrap_admin", ADMIN_PASSWORD);
+
+    String categoryId =
+        given()
+            .auth()
+            .oauth2(accessToken)
+            .contentType(ContentType.JSON)
+            .body("{\"name\":\"badge_update_category\"}")
+            .when()
+            .post("/api/admin/index/categories")
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("id");
+
+    String tagId =
+        given()
+            .auth()
+            .oauth2(accessToken)
+            .contentType(ContentType.JSON)
+            .body(
+                """
+                {
+                  "name": "badge_update_tag",
+                  "categoryId": "%s",
+                  "rankPoints": 1
+                }
+                """
+                    .formatted(categoryId))
+            .when()
+            .post("/api/admin/index/tags")
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("id");
+
+    Path badgeFile = Files.createTempFile("badge-update", ".png");
+    Files.writeString(badgeFile, "png-update-content");
+
+    String generatedFilename =
+        given()
+            .auth()
+            .oauth2(accessToken)
+            .multiPart("name", "badge_update_tag")
+            .multiPart("badgeFilename", "ignored.png")
+            .multiPart("categoryId", categoryId)
+            .multiPart("rankPoints", "1")
+            .multiPart("badgeFile", badgeFile.toFile(), "image/png")
+            .when()
+            .put("/api/admin/index/tags/{id}", tagId)
+            .then()
+            .statusCode(200)
+            .body("badgeFilename", notNullValue())
+            .extract()
+            .path("badgeFilename");
+
+    org.junit.jupiter.api.Assertions.assertTrue(
+        Files.exists(PostgresTestResource.activeBadgeDirectory().resolve(generatedFilename)));
   }
 
   @Test
