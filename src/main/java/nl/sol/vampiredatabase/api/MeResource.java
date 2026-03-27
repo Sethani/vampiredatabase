@@ -63,8 +63,9 @@ public class MeResource implements MeApi {
   @Tag(name = "Me")
   @Override
   public Response listCurrentUserPersonSearchLayouts() {
+    var actor = authService.authenticatedUser(jsonWebToken);
     return Response.ok(
-            personSearchLayoutService.listForUser(authService.authenticatedUser(jsonWebToken).id()).stream()
+            personSearchLayoutService.listForUser(actor).stream()
                 .map(apiModelMapper::toPersonSearchLayoutResponse)
                 .toList())
         .build();
@@ -75,11 +76,11 @@ public class MeResource implements MeApi {
   @Override
   public Response createCurrentUserPersonSearchLayout(
       PersonSearchLayoutRequest personSearchLayoutRequest) {
+    var actor = authService.authenticatedUser(jsonWebToken);
     return Response.status(Response.Status.CREATED)
         .entity(
             apiModelMapper.toPersonSearchLayoutResponse(
-                personSearchLayoutService.create(
-                    authService.authenticatedUser(jsonWebToken).id(), personSearchLayoutRequest)))
+                personSearchLayoutService.create(actor, personSearchLayoutRequest)))
         .build();
   }
 
@@ -88,10 +89,10 @@ public class MeResource implements MeApi {
   @Override
   public Response getCurrentUserDefaultPersonSearchLayout() {
     try {
+      var actor = authService.authenticatedUser(jsonWebToken);
       return Response.ok(
               apiModelMapper.toPersonSearchLayoutResponse(
-                  personSearchLayoutService.getDefault(
-                      authService.authenticatedUser(jsonWebToken).id())))
+                  personSearchLayoutService.getDefault(actor)))
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
@@ -103,10 +104,10 @@ public class MeResource implements MeApi {
   @Override
   public Response getCurrentUserPersonSearchLayoutById(UUID id) {
     try {
+      var actor = authService.authenticatedUser(jsonWebToken);
       return Response.ok(
               apiModelMapper.toPersonSearchLayoutResponse(
-                  personSearchLayoutService.getById(
-                      authService.authenticatedUser(jsonWebToken).id(), id)))
+                  personSearchLayoutService.getById(actor, id)))
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
@@ -119,12 +120,10 @@ public class MeResource implements MeApi {
   public Response replaceCurrentUserPersonSearchLayout(
       UUID id, PersonSearchLayoutRequest personSearchLayoutRequest) {
     try {
+      var actor = authService.authenticatedUser(jsonWebToken);
       return Response.ok(
               apiModelMapper.toPersonSearchLayoutResponse(
-                  personSearchLayoutService.update(
-                      authService.authenticatedUser(jsonWebToken).id(),
-                      id,
-                      personSearchLayoutRequest)))
+                  personSearchLayoutService.update(actor, id, personSearchLayoutRequest)))
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
@@ -136,7 +135,7 @@ public class MeResource implements MeApi {
   @Override
   public Response deleteCurrentUserPersonSearchLayout(UUID id) {
     try {
-      personSearchLayoutService.delete(authService.authenticatedUser(jsonWebToken).id(), id);
+      personSearchLayoutService.delete(authService.authenticatedUser(jsonWebToken), id);
       return Response.noContent().build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());

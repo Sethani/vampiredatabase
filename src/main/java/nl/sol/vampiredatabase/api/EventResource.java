@@ -12,6 +12,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -20,6 +21,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 import nl.sol.vampiredatabase.auth.service.AuthService;
+import nl.sol.vampiredatabase.common.model.PageResult;
 import nl.sol.vampiredatabase.event.model.EnrichedEventParticipant;
 import nl.sol.vampiredatabase.event.model.EventParticipantsWriteRequest;
 import nl.sol.vampiredatabase.event.model.EventWriteRequest;
@@ -70,9 +72,12 @@ public class EventResource {
   @GET
   @Authenticated
   @Tag(name = "Event")
-  public Response listEvents() {
+  public Response listEvents(@QueryParam("page") Integer page, @QueryParam("size") Integer size) {
     try {
       var actor = authService.activeAuthenticatedUser(jsonWebToken);
+      if (page != null || size != null) {
+        return Response.ok(listVisiblePage(actor, page, size)).build();
+      }
       return Response.ok(
               eventService.listVisible(actor).stream()
                   .map(event -> enrichedEventService.getCurrent(actor, event.entityId()))
@@ -245,6 +250,34 @@ public class EventResource {
     if (!exists) {
       throw new NoSuchElementException("Person not found");
     }
+  }
+
+  private PageResult<nl.sol.vampiredatabase.event.model.EnrichedEvent> listVisiblePage(
+      nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor, Integer page, Integer size) {
+    int effectivePage = page == null ? 0 : page;
+    int effectiveSize = size == null ? 25 : size;
+    if (effectivePage < 0) {
+      throw new BadRequestException("Page must be 0 or greater");
+    }
+    if (effectiveSize < 1 || effectiveSize > 100) {
+      throw new BadRequestException("Size must be between 1 and 100");
+    }
+
+    List<nl.sol.vampiredatabase.event.model.EnrichedEvent> events =
+        eventService.listVisible(actor).stream()
+            .map(event -> enrichedEventService.getCurrent(actor, event.entityId()))
+            .toList();
+
+    int totalElements = events.size();
+    int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / effectiveSize);
+    int fromIndex = Math.min(effectivePage * effectiveSize, totalElements);
+    int toIndex = Math.min(fromIndex + effectiveSize, totalElements);
+    return new PageResult<>(
+        events.subList(fromIndex, toIndex),
+        effectivePage,
+        effectiveSize,
+        totalElements,
+        totalPages);
   }
 
   @POST

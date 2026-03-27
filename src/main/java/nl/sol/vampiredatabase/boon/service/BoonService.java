@@ -1,7 +1,9 @@
 package nl.sol.vampiredatabase.boon.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.BadRequestException;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +17,7 @@ import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.boon.model.Boon;
 import nl.sol.vampiredatabase.boon.model.BoonWriteRequest;
 import nl.sol.vampiredatabase.boon.model.EnrichedBoon;
+import nl.sol.vampiredatabase.common.model.PageResult;
 import nl.sol.vampiredatabase.boon.repository.BoonRepository;
 import nl.sol.vampiredatabase.common.metadata.AggregateTarget;
 import nl.sol.vampiredatabase.common.metadata.ChangeSetRepository;
@@ -107,6 +110,17 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
         .filter(boon -> canAccess(actor, boon, grantedTags))
         .map(boon -> enrich(actor, boon))
         .toList();
+  }
+
+  public List<EnrichedBoon> listVisible(AuthenticatedUser actor, String sortMode) {
+    return listVisible(actor).stream().sorted(comparatorFor(sortMode)).toList();
+  }
+
+  public PageResult<EnrichedBoon> listVisiblePage(
+      AuthenticatedUser actor, int page, int size, String sortMode) {
+    validatePageRequest(page, size);
+    List<EnrichedBoon> sorted = listVisible(actor, sortMode);
+    return page(sorted, page, size);
   }
 
   public List<EnrichedBoon> listVersionsBetweenEnriched(
@@ -247,7 +261,7 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
   }
 
   private EnrichedBoon enrich(AuthenticatedUser actor, Boon boon) {
-    IndexBoon indexBoon = indexBoonService.getById(boon.indexId());
+    IndexBoon indexBoon = indexBoonService.getById(boon.indexId(), languageId(actor));
     return new EnrichedBoon(
         boon,
         indexBoon,
@@ -316,5 +330,161 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
     if (request.fulfilledAt() != null && request.fulfilledAt().isBefore(request.grantedAt())) {
       throw new IllegalArgumentException("Fulfilled time cannot be before granted time");
     }
+  }
+
+  private void validatePageRequest(int page, int size) {
+    if (page < 0) {
+      throw new BadRequestException("Page must be 0 or greater");
+    }
+    if (size < 1 || size > 100) {
+      throw new BadRequestException("Size must be between 1 and 100");
+    }
+  }
+
+  private PageResult<EnrichedBoon> page(List<EnrichedBoon> items, int page, int size) {
+    int totalElements = items.size();
+    int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / size);
+    int fromIndex = Math.min(page * size, totalElements);
+    int toIndex = Math.min(fromIndex + size, totalElements);
+    return new PageResult<>(items.subList(fromIndex, toIndex), page, size, totalElements, totalPages);
+  }
+
+  private Comparator<EnrichedBoon> comparatorFor(String sortMode) {
+    String effectiveSort = (sortMode == null || sortMode.isBlank()) ? "open-size-date" : sortMode;
+    return switch (effectiveSort) {
+      case "granted-newest" ->
+          compareChain(this::compareGrantedAtDesc, this::compareTypeAsc, this::comparePeopleAsc);
+      case "granted-oldest" ->
+          compareChain(this::compareGrantedAtAsc, this::compareTypeAsc, this::comparePeopleAsc);
+      case "size-largest" ->
+          compareChain(
+              this::compareSizeDesc,
+              this::compareTypeAsc,
+              this::compareGrantedAtDesc,
+              this::comparePeopleAsc);
+      case "size-smallest" ->
+          compareChain(
+              this::compareSizeAsc,
+              this::compareTypeAsc,
+              this::compareGrantedAtDesc,
+              this::comparePeopleAsc);
+      case "type-za" ->
+          compareChain(
+              this::compareTypeDesc,
+              this::compareSizeDesc,
+              this::compareGrantedAtDesc,
+              this::comparePeopleAsc);
+      case "fulfilled-recent" ->
+          compareChain(
+              this::compareFulfillmentRecent,
+              this::compareSizeDesc,
+              this::compareGrantedAtDesc,
+              this::compareTypeAsc,
+              this::comparePeopleAsc);
+      case "type-az" ->
+          compareChain(
+              this::compareTypeAsc,
+              this::compareSizeDesc,
+              this::compareGrantedAtDesc,
+              this::comparePeopleAsc);
+      case "open-size-date" ->
+          compareChain(
+              this::compareOpenFirst,
+              this::compareSizeDesc,
+              this::compareTypeAsc,
+              this::compareGrantedAtDesc,
+              this::comparePeopleAsc);
+      default -> throw new BadRequestException("Unsupported boon sort mode");
+    };
+  }
+
+  @SafeVarargs
+  private Comparator<EnrichedBoon> compareChain(Comparator<EnrichedBoon>... comparators) {
+    return (left, right) -> {
+      for (Comparator<EnrichedBoon> comparator : comparators) {
+        int result = comparator.compare(left, right);
+        if (result != 0) {
+          return result;
+        }
+      }
+      return 0;
+    };
+  }
+
+  private int compareOpenFirst(EnrichedBoon left, EnrichedBoon right) {
+    return Integer.compare(fulfillmentRank(left), fulfillmentRank(right));
+  }
+
+  private int compareFulfillmentRecent(EnrichedBoon left, EnrichedBoon right) {
+    int fulfilledComparison = Integer.compare(fulfillmentRank(right), fulfillmentRank(left));
+    if (fulfilledComparison != 0) {
+      return fulfilledComparison;
+    }
+    return compareDateDesc(
+        left.boon().fulfilledAt(), right.boon().fulfilledAt());
+  }
+
+  private int compareSizeDesc(EnrichedBoon left, EnrichedBoon right) {
+    return Integer.compare(numberValue(right), numberValue(left));
+  }
+
+  private int compareSizeAsc(EnrichedBoon left, EnrichedBoon right) {
+    return Integer.compare(numberValue(left), numberValue(right));
+  }
+
+  private int compareTypeAsc(EnrichedBoon left, EnrichedBoon right) {
+    return typeLabel(left).compareToIgnoreCase(typeLabel(right));
+  }
+
+  private int compareTypeDesc(EnrichedBoon left, EnrichedBoon right) {
+    return typeLabel(right).compareToIgnoreCase(typeLabel(left));
+  }
+
+  private int compareGrantedAtDesc(EnrichedBoon left, EnrichedBoon right) {
+    return compareDateDesc(left.boon().grantedAt(), right.boon().grantedAt());
+  }
+
+  private int compareGrantedAtAsc(EnrichedBoon left, EnrichedBoon right) {
+    return compareDateAsc(left.boon().grantedAt(), right.boon().grantedAt());
+  }
+
+  private int comparePeopleAsc(EnrichedBoon left, EnrichedBoon right) {
+    int debtorComparison = personLabel(left.debtor()).compareToIgnoreCase(personLabel(right.debtor()));
+    if (debtorComparison != 0) {
+      return debtorComparison;
+    }
+    return personLabel(left.creditor()).compareToIgnoreCase(personLabel(right.creditor()));
+  }
+
+  private int compareDateDesc(OffsetDateTime left, OffsetDateTime right) {
+    return Long.compare(epochValue(right), epochValue(left));
+  }
+
+  private int compareDateAsc(OffsetDateTime left, OffsetDateTime right) {
+    return Long.compare(epochValue(left), epochValue(right));
+  }
+
+  private int fulfillmentRank(EnrichedBoon boon) {
+    return boon.boon().fulfilledAt() == null ? 0 : 1;
+  }
+
+  private int numberValue(EnrichedBoon boon) {
+    return boon.indexBoon().size() == null ? 0 : boon.indexBoon().size();
+  }
+
+  private long epochValue(OffsetDateTime value) {
+    return value == null ? 0L : value.toInstant().toEpochMilli();
+  }
+
+  private String typeLabel(EnrichedBoon boon) {
+    return boon.indexBoon().name() == null ? "" : boon.indexBoon().name();
+  }
+
+  private String personLabel(Optional<PersonView> person) {
+    return person.map(personDisplayNameService::displayName).orElse("Person");
+  }
+
+  private String languageId(AuthenticatedUser actor) {
+    return actor.languageId() == null ? "EN" : actor.languageId();
   }
 }

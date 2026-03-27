@@ -51,6 +51,8 @@ Flyway schema migrations run automatically on API startup.
   - used only for development fake data
   - enabled by `APP_FLYWAY_DEV_SEED_MIGRATE_AT_START`
   - person count controlled by `APP_FLYWAY_DEV_SEED_PERSON_COUNT` and defaults to `40`
+  - boon count controlled by `APP_FLYWAY_DEV_SEED_BOON_COUNT` and defaults to `14`
+  - event count controlled by `APP_FLYWAY_DEV_SEED_EVENT_COUNT` and defaults to `16`
 - `db/migration/seed`
   - used only for production legacy import
   - enabled only when production is started without the `docker-compose.prod.nolegacy.yml` override
@@ -72,14 +74,32 @@ After startup:
 - the PostgreSQL container listens on `localhost:5433` on the host
 - inside the container network, PostgreSQL is still on `db:5432`
 - the dev database is recreated on each forced rebuild
-- fake seeded people default to `40`; override with `APP_FLYWAY_DEV_SEED_PERSON_COUNT`
+- fake seeded people default to `40`
+- fake seeded boons default to `14`
+- fake seeded events default to `16`
+- all three can be overridden from `.env` or the shell
+- because the dev seed runs only during destructive rebuilds, changing counts requires a fresh rebuild, not just an API restart
 
-Example with 120 fake people:
+Example `.env` overrides:
+
+```dotenv
+APP_FLYWAY_DEV_SEED_PERSON_COUNT=120
+APP_FLYWAY_DEV_SEED_BOON_COUNT=60
+APP_FLYWAY_DEV_SEED_EVENT_COUNT=40
+```
+
+Shell override example:
 
 ```text
 $env:APP_FLYWAY_DEV_SEED_PERSON_COUNT=120
+$env:APP_FLYWAY_DEV_SEED_BOON_COUNT=60
+$env:APP_FLYWAY_DEV_SEED_EVENT_COUNT=40
 docker compose -p vampiredatabase-dev -f docker-compose.dev.yml up -d --build --force-recreate
 ```
+
+Compatibility note:
+
+- the project now tolerates the common typo `APP_FLYAWAY_DEV_SEED_*` in dev config, but `APP_FLYWAY_DEV_SEED_*` is the canonical spelling and should be preferred
 
 Useful follow-up checks:
 
@@ -310,9 +330,14 @@ Use those only when you intentionally want to wipe the database volume.
 
 ## Pending Work
 
-- Search layout/template editing still needs admin-managed defaults beyond personal saved layouts.
 - `current_ind` still needs to become an explicit current/former toggle in editing and display.
 - Admin pages still need cleaner user/person permission assignment workflows where needed.
-- Admin person history is currently broken and needs to work before the rollback workflow can be improved.
 - Boon history should be polished further if the current first pass needs UX improvement.
-- Workbench should be rebuilt to behave more like the mobile-friendly search editor instead of using large multi-select forms.
+
+## Likely Stale TODOs
+
+These older TODOs appear to be implemented already and should be treated as verification items rather than open work:
+
+- Admin-managed home-page layouts now appear to support general-use layouts plus shared and personal defaults.
+- Admin person history and rollback now have a dedicated page and frontend flow, so the old “currently broken” note looks stale.
+- Workbench is no longer a live frontend page, so the old “rebuild workbench” note is stale unless a replacement page is planned.

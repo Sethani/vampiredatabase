@@ -32,6 +32,7 @@ class AdminIndexResourceTest {
 
   @BeforeEach
   void setUp() {
+    dsl.deleteFrom(table(name("translations_boon"))).execute();
     dsl.deleteFrom(table(name("translations_tags"))).execute();
     dsl.deleteFrom(table(name("translations_category"))).execute();
     dsl.deleteFrom(table(name("translations_info"))).execute();
@@ -356,6 +357,35 @@ class AdminIndexResourceTest {
         .delete("/api/admin/index/event-templates/{id}", eventId)
         .then()
         .statusCode(204);
+  }
+
+  @Test
+  void boonTypesAppearInTranslationManagement() {
+    registerBootstrapAdmin();
+    String accessToken = loginAndGetAccessToken("bootstrap_admin", ADMIN_PASSWORD);
+
+    String boonId =
+        given()
+            .auth()
+            .oauth2(accessToken)
+            .contentType(ContentType.JSON)
+            .body("{\"name\":\"translation_boon\",\"size\":2}")
+            .when()
+            .post("/api/admin/index/boon-types")
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("id");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .when()
+        .get("/api/admin/translations")
+        .then()
+        .statusCode(200)
+        .body("find { it.sourceType == 'boon' && it.sourceId == '%s' }.systemName".formatted(boonId), equalTo("translation_boon"))
+        .body("find { it.sourceType == 'boon' && it.sourceId == '%s' }.translations.EN".formatted(boonId), equalTo("translation_boon"));
   }
 
   @Test

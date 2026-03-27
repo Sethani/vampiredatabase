@@ -18,10 +18,13 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("PersonSearchLayoutRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T20:56:48.159672700+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T16:05:34.450893300+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class PersonSearchLayoutRequest   {
   private String name;
+  private Boolean sharedLayout = false;
   private Boolean defaultLayout = false;
+  private Boolean globalDefaultLayout = false;
+  private Boolean showBadges = false;
   private @Valid List<UUID> infoIndexIds = new ArrayList<>();
   private @Valid List<UUID> tagCategoryIds = new ArrayList<>();
   private PersonSort sort;
@@ -57,6 +60,25 @@ public class PersonSearchLayoutRequest   {
 
   /**
    **/
+  public PersonSearchLayoutRequest sharedLayout(Boolean sharedLayout) {
+    this.sharedLayout = sharedLayout;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("sharedLayout")
+  public Boolean getSharedLayout() {
+    return sharedLayout;
+  }
+
+  @JsonProperty("sharedLayout")
+  public void setSharedLayout(Boolean sharedLayout) {
+    this.sharedLayout = sharedLayout;
+  }
+
+  /**
+   **/
   public PersonSearchLayoutRequest defaultLayout(Boolean defaultLayout) {
     this.defaultLayout = defaultLayout;
     return this;
@@ -72,6 +94,44 @@ public class PersonSearchLayoutRequest   {
   @JsonProperty("defaultLayout")
   public void setDefaultLayout(Boolean defaultLayout) {
     this.defaultLayout = defaultLayout;
+  }
+
+  /**
+   **/
+  public PersonSearchLayoutRequest globalDefaultLayout(Boolean globalDefaultLayout) {
+    this.globalDefaultLayout = globalDefaultLayout;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("globalDefaultLayout")
+  public Boolean getGlobalDefaultLayout() {
+    return globalDefaultLayout;
+  }
+
+  @JsonProperty("globalDefaultLayout")
+  public void setGlobalDefaultLayout(Boolean globalDefaultLayout) {
+    this.globalDefaultLayout = globalDefaultLayout;
+  }
+
+  /**
+   **/
+  public PersonSearchLayoutRequest showBadges(Boolean showBadges) {
+    this.showBadges = showBadges;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("showBadges")
+  public Boolean getShowBadges() {
+    return showBadges;
+  }
+
+  @JsonProperty("showBadges")
+  public void setShowBadges(Boolean showBadges) {
+    this.showBadges = showBadges;
   }
 
   /**
@@ -174,7 +234,10 @@ public class PersonSearchLayoutRequest   {
     }
     PersonSearchLayoutRequest personSearchLayoutRequest = (PersonSearchLayoutRequest) o;
     return Objects.equals(this.name, personSearchLayoutRequest.name) &&
+        Objects.equals(this.sharedLayout, personSearchLayoutRequest.sharedLayout) &&
         Objects.equals(this.defaultLayout, personSearchLayoutRequest.defaultLayout) &&
+        Objects.equals(this.globalDefaultLayout, personSearchLayoutRequest.globalDefaultLayout) &&
+        Objects.equals(this.showBadges, personSearchLayoutRequest.showBadges) &&
         Objects.equals(this.infoIndexIds, personSearchLayoutRequest.infoIndexIds) &&
         Objects.equals(this.tagCategoryIds, personSearchLayoutRequest.tagCategoryIds) &&
         Objects.equals(this.sort, personSearchLayoutRequest.sort);
@@ -182,7 +245,7 @@ public class PersonSearchLayoutRequest   {
 
   @Override
   public int hashCode() {
-    return Objects.hash(name, defaultLayout, infoIndexIds, tagCategoryIds, sort);
+    return Objects.hash(name, sharedLayout, defaultLayout, globalDefaultLayout, showBadges, infoIndexIds, tagCategoryIds, sort);
   }
 
   @Override
@@ -191,7 +254,10 @@ public class PersonSearchLayoutRequest   {
     sb.append("class PersonSearchLayoutRequest {\n");
     
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
+    sb.append("    sharedLayout: ").append(toIndentedString(sharedLayout)).append("\n");
     sb.append("    defaultLayout: ").append(toIndentedString(defaultLayout)).append("\n");
+    sb.append("    globalDefaultLayout: ").append(toIndentedString(globalDefaultLayout)).append("\n");
+    sb.append("    showBadges: ").append(toIndentedString(showBadges)).append("\n");
     sb.append("    infoIndexIds: ").append(toIndentedString(infoIndexIds)).append("\n");
     sb.append("    tagCategoryIds: ").append(toIndentedString(tagCategoryIds)).append("\n");
     sb.append("    sort: ").append(toIndentedString(sort)).append("\n");

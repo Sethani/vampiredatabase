@@ -18,11 +18,14 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("PersonSearchLayoutResponse")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-26T20:56:48.159672700+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T16:05:34.450893300+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class PersonSearchLayoutResponse   {
   private UUID id;
   private String name;
+  private Boolean sharedLayout;
   private Boolean defaultLayout;
+  private Boolean globalDefaultLayout;
+  private Boolean showBadges;
   private @Valid List<UUID> infoIndexIds = new ArrayList<>();
   private @Valid List<UUID> tagCategoryIds = new ArrayList<>();
   private PersonSort sort;
@@ -34,13 +37,19 @@ public class PersonSearchLayoutResponse   {
   public PersonSearchLayoutResponse(
     @JsonProperty(required = true, value = "id") UUID id,
     @JsonProperty(required = true, value = "name") String name,
+    @JsonProperty(required = true, value = "sharedLayout") Boolean sharedLayout,
     @JsonProperty(required = true, value = "defaultLayout") Boolean defaultLayout,
+    @JsonProperty(required = true, value = "globalDefaultLayout") Boolean globalDefaultLayout,
+    @JsonProperty(required = true, value = "showBadges") Boolean showBadges,
     @JsonProperty(required = true, value = "infoIndexIds") List<UUID> infoIndexIds,
     @JsonProperty(required = true, value = "tagCategoryIds") List<UUID> tagCategoryIds
   ) {
     this.id = id;
     this.name = name;
+    this.sharedLayout = sharedLayout;
     this.defaultLayout = defaultLayout;
+    this.globalDefaultLayout = globalDefaultLayout;
+    this.showBadges = showBadges;
     this.infoIndexIds = infoIndexIds;
     this.tagCategoryIds = tagCategoryIds;
   }
@@ -85,6 +94,25 @@ public class PersonSearchLayoutResponse   {
 
   /**
    **/
+  public PersonSearchLayoutResponse sharedLayout(Boolean sharedLayout) {
+    this.sharedLayout = sharedLayout;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "sharedLayout")
+  @NotNull public Boolean getSharedLayout() {
+    return sharedLayout;
+  }
+
+  @JsonProperty(required = true, value = "sharedLayout")
+  public void setSharedLayout(Boolean sharedLayout) {
+    this.sharedLayout = sharedLayout;
+  }
+
+  /**
+   **/
   public PersonSearchLayoutResponse defaultLayout(Boolean defaultLayout) {
     this.defaultLayout = defaultLayout;
     return this;
@@ -100,6 +128,44 @@ public class PersonSearchLayoutResponse   {
   @JsonProperty(required = true, value = "defaultLayout")
   public void setDefaultLayout(Boolean defaultLayout) {
     this.defaultLayout = defaultLayout;
+  }
+
+  /**
+   **/
+  public PersonSearchLayoutResponse globalDefaultLayout(Boolean globalDefaultLayout) {
+    this.globalDefaultLayout = globalDefaultLayout;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "globalDefaultLayout")
+  @NotNull public Boolean getGlobalDefaultLayout() {
+    return globalDefaultLayout;
+  }
+
+  @JsonProperty(required = true, value = "globalDefaultLayout")
+  public void setGlobalDefaultLayout(Boolean globalDefaultLayout) {
+    this.globalDefaultLayout = globalDefaultLayout;
+  }
+
+  /**
+   **/
+  public PersonSearchLayoutResponse showBadges(Boolean showBadges) {
+    this.showBadges = showBadges;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "showBadges")
+  @NotNull public Boolean getShowBadges() {
+    return showBadges;
+  }
+
+  @JsonProperty(required = true, value = "showBadges")
+  public void setShowBadges(Boolean showBadges) {
+    this.showBadges = showBadges;
   }
 
   /**
@@ -203,7 +269,10 @@ public class PersonSearchLayoutResponse   {
     PersonSearchLayoutResponse personSearchLayoutResponse = (PersonSearchLayoutResponse) o;
     return Objects.equals(this.id, personSearchLayoutResponse.id) &&
         Objects.equals(this.name, personSearchLayoutResponse.name) &&
+        Objects.equals(this.sharedLayout, personSearchLayoutResponse.sharedLayout) &&
         Objects.equals(this.defaultLayout, personSearchLayoutResponse.defaultLayout) &&
+        Objects.equals(this.globalDefaultLayout, personSearchLayoutResponse.globalDefaultLayout) &&
+        Objects.equals(this.showBadges, personSearchLayoutResponse.showBadges) &&
         Objects.equals(this.infoIndexIds, personSearchLayoutResponse.infoIndexIds) &&
         Objects.equals(this.tagCategoryIds, personSearchLayoutResponse.tagCategoryIds) &&
         Objects.equals(this.sort, personSearchLayoutResponse.sort);
@@ -211,7 +280,7 @@ public class PersonSearchLayoutResponse   {
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, name, defaultLayout, infoIndexIds, tagCategoryIds, sort);
+    return Objects.hash(id, name, sharedLayout, defaultLayout, globalDefaultLayout, showBadges, infoIndexIds, tagCategoryIds, sort);
   }
 
   @Override
@@ -221,7 +290,10 @@ public class PersonSearchLayoutResponse   {
     
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
+    sb.append("    sharedLayout: ").append(toIndentedString(sharedLayout)).append("\n");
     sb.append("    defaultLayout: ").append(toIndentedString(defaultLayout)).append("\n");
+    sb.append("    globalDefaultLayout: ").append(toIndentedString(globalDefaultLayout)).append("\n");
+    sb.append("    showBadges: ").append(toIndentedString(showBadges)).append("\n");
     sb.append("    infoIndexIds: ").append(toIndentedString(infoIndexIds)).append("\n");
     sb.append("    tagCategoryIds: ").append(toIndentedString(tagCategoryIds)).append("\n");
     sb.append("    sort: ").append(toIndentedString(sort)).append("\n");

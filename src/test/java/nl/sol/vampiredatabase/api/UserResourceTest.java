@@ -8,6 +8,7 @@ import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -44,6 +45,10 @@ class UserResourceTest {
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
     dsl.deleteFrom(table(name("person"))).execute();
+    dsl.deleteFrom(table(name("translations_site_elements"))).execute();
+    dsl.deleteFrom(table(name("translations_tags"))).execute();
+    dsl.deleteFrom(table(name("translations_category"))).execute();
+    dsl.deleteFrom(table(name("translations_info"))).execute();
     dsl.deleteFrom(table(name("index_user_permission"))).where(field(name("name")).eq("Admin")).execute();
     dsl.deleteFrom(table(name("index_user_permission"))).where(field(name("name")).eq("Read")).execute();
     dsl.deleteFrom(table(name("index_language"))).where(field(name("id")).in("EN", "FR")).execute();
@@ -60,7 +65,7 @@ class UserResourceTest {
             """
             {
               "username": "new_user",
-              "password": "secret123",
+              "password": "Secret123!",
               "displayName": "New User",
               "email": "new@example.com",
               "languageId": "FR",
@@ -83,7 +88,7 @@ class UserResourceTest {
 
     given()
         .contentType(ContentType.JSON)
-        .body("{\"username\":\"new_user\",\"password\":\"secret123\"}")
+        .body("{\"username\":\"new_user\",\"password\":\"Secret123!\"}")
         .when()
         .post("/api/auth/login")
         .then()
@@ -95,9 +100,9 @@ class UserResourceTest {
 
   @Test
   void inactiveUserCanUseSelfServiceEndpoints() {
-    registerUser("bootstrap_admin", "secret123");
-    String userId = registerUser("self_user", "secret123");
-    String accessToken = loginAndGetAccessToken("self_user", "secret123");
+    registerUser("bootstrap_admin", "Secret123!");
+    String userId = registerUser("self_user", "Secret123!");
+    String accessToken = loginAndGetAccessToken("self_user", "Secret123!");
 
     given()
         .auth()
@@ -120,7 +125,8 @@ class UserResourceTest {
             """
             {
               "username": "self_user_renamed",
-              "password": "new_secret123",
+              "oldPassword": "Secret123!",
+              "password": "New_secret123!",
               "displayName": "Self Renamed",
               "email": "self@example.com",
               "languageId": "FR",
@@ -141,13 +147,13 @@ class UserResourceTest {
 
     given()
         .contentType(ContentType.JSON)
-        .body("{\"username\":\"self_user\",\"password\":\"secret123\"}")
+        .body("{\"username\":\"self_user\",\"password\":\"Secret123!\"}")
         .when()
         .post("/api/auth/login")
         .then()
         .statusCode(401);
 
-    String updatedAccessToken = loginAndGetAccessToken("self_user_renamed", "new_secret123");
+    String updatedAccessToken = loginAndGetAccessToken("self_user_renamed", "New_secret123!");
 
     given()
         .auth()
@@ -164,12 +170,12 @@ class UserResourceTest {
 
   @Test
   void onlyAdminCanManageAnotherUsersAccount() {
-    registerUser("bootstrap_admin", "secret123");
-    UUID targetUserId = UUID.fromString(registerUser("target_user", "secret123"));
-    UUID otherUserId = insertUser("other_user", "secret123", null);
+    registerUser("bootstrap_admin", "Secret123!");
+    UUID targetUserId = UUID.fromString(registerUser("target_user", "Secret123!"));
+    UUID otherUserId = insertUser("other_user", "Secret123!", null);
 
-    String otherAccessToken = loginAndGetAccessToken("other_user", "secret123");
-    String adminAccessToken = loginAndGetAccessToken("bootstrap_admin", "secret123");
+    String otherAccessToken = loginAndGetAccessToken("other_user", "Secret123!");
+    String adminAccessToken = loginAndGetAccessToken("bootstrap_admin", "Secret123!");
 
     given()
         .auth()
@@ -200,9 +206,9 @@ class UserResourceTest {
 
   @Test
   void adminCanAssignPersonPermissionsDataSecurityAndActivation() {
-    String adminUserId = registerUser("bootstrap_admin", "secret123");
-    String pendingUserId = registerUser("pending_user", "secret123");
-    String adminAccessToken = loginAndGetAccessToken("bootstrap_admin", "secret123");
+    String adminUserId = registerUser("bootstrap_admin", "Secret123!");
+    String pendingUserId = registerUser("pending_user", "Secret123!");
+    String adminAccessToken = loginAndGetAccessToken("bootstrap_admin", "Secret123!");
     UUID personEntityId = insertCurrentPerson();
     UUID privateSecurityId = ensureSecurityTag("Private");
     insertPermission("Read");
@@ -245,7 +251,7 @@ class UserResourceTest {
 
     given()
         .contentType(ContentType.JSON)
-        .body("{\"username\":\"pending_user\",\"password\":\"secret123\"}")
+        .body("{\"username\":\"pending_user\",\"password\":\"Secret123!\"}")
         .when()
         .post("/api/auth/login")
         .then()
@@ -254,6 +260,57 @@ class UserResourceTest {
         .body("user.personEntityId", equalTo(personEntityId.toString()))
         .body("user.active", equalTo(true))
         .body("user.permissions", hasItems("Admin", "Read"));
+  }
+
+  @Test
+  void deletingUserCascadesAccessRowsAndNullsAuditReferences() {
+    registerUser("bootstrap_admin", "Secret123!");
+    UUID doomedUserId = insertUser("doomed_user", "Secret123!", "Read");
+    UUID refreshTokenId = UUID.randomUUID();
+    UUID securityId = ensureSecurityTag("Private");
+    UUID metadataId = UUID.randomUUID();
+
+    dsl.insertInto(table(name("user_data_security")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+        .values(UUID.randomUUID(), doomedUserId, securityId)
+        .execute();
+
+    dsl.insertInto(table(name("refresh_tokens")))
+        .columns(
+            field(name("id")),
+            field(name("user_id")),
+            field(name("token_hash")),
+            field(name("expires_at")))
+        .values(refreshTokenId, doomedUserId, "hash-" + refreshTokenId, java.time.OffsetDateTime.now().plusDays(1))
+        .execute();
+
+    dsl.insertInto(table(name("metadata")))
+        .columns(field(name("id")), field(name("item_type")), field(name("item_id")), field(name("created_by")))
+        .values(metadataId, "user-test", UUID.randomUUID(), doomedUserId)
+        .execute();
+
+    String adminAccessToken = loginAndGetAccessToken("bootstrap_admin", "Secret123!");
+
+    given()
+        .auth()
+        .oauth2(adminAccessToken)
+        .when()
+        .delete("/api/users/{id}", doomedUserId)
+        .then()
+        .statusCode(204);
+
+    assertFalse(dsl.fetchExists(table(name("users")), field(name("id"), UUID.class).eq(doomedUserId)));
+    assertFalse(
+        dsl.fetchExists(table(name("user_permission")), field(name("user_id"), UUID.class).eq(doomedUserId)));
+    assertFalse(
+        dsl.fetchExists(table(name("user_data_security")), field(name("user_id"), UUID.class).eq(doomedUserId)));
+    assertFalse(
+        dsl.fetchExists(table(name("refresh_tokens")), field(name("user_id"), UUID.class).eq(doomedUserId)));
+    assertNull(
+        dsl.select(field(name("created_by"), UUID.class))
+            .from(table(name("metadata")))
+            .where(field(name("id"), UUID.class).eq(metadataId))
+            .fetchOne(field(name("created_by"), UUID.class)));
   }
 
   private UUID insertUser(String username, String password, String permissionName) {

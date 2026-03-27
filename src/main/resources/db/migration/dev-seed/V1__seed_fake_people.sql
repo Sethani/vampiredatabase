@@ -1,21 +1,29 @@
 -- Development-only fake data seed.
 --
 -- Inserts ${person_count} visible fake people with linked status/title tags, lineage and
--- blood-bond relationships, plus boons and events so the dev environment has
--- realistic data after each destructive rebuild.
+-- blood-bond relationships, plus up to ${boon_count} boons and up to ${event_count}
+-- events so the dev environment has realistic data after each destructive rebuild.
 
 CREATE TEMP TABLE dev_people AS
 SELECT
     gs.i,
     gen_random_uuid() AS person_entity_id,
     (ARRAY[
-        'Ada', 'Bram', 'Cleo', 'Dorian', 'Elara',
-        'Felix', 'Gideon', 'Helena', 'Iris', 'Julian'
-    ])[1 + ((gs.i - 1) % 10)] AS first_name,
+        'Ada', 'Alaric', 'Anika', 'Bram', 'Cassian',
+        'Cleo', 'Dorian', 'Elara', 'Felix', 'Gideon',
+        'Helena', 'Iris', 'Jasper', 'Julian', 'Kaia',
+        'Leander', 'Liora', 'Lucian', 'Mara', 'Nico',
+        'Octavia', 'Orion', 'Petra', 'Quentin', 'Rhea',
+        'Sabine', 'Silas', 'Thalia', 'Valen', 'Yvette'
+    ])[1 + ((gs.i - 1) % 30)] AS first_name,
     (ARRAY[
-        'Ashdown', 'Blackwell', 'Crowhurst', 'Dahl', 'Everen',
-        'Falk', 'Graves', 'Hollow', 'Iverson', 'Vale'
-    ])[1 + (((gs.i - 1) / 2) % 10)] AS last_name,
+        'Ashdown', 'Blackwell', 'Crowhurst', 'Dahl', 'Draven',
+        'Everen', 'Falk', 'Galloway', 'Graves', 'Hollow',
+        'Iverson', 'Kettering', 'Locke', 'Mornay', 'Nightingale',
+        'Orsini', 'Pell', 'Quill', 'Roth', 'Severin',
+        'Thorne', 'Ulbrecht', 'Vale', 'Voss', 'Wren',
+        'Xavier', 'Yorke', 'Zorin', 'Mercier', 'Vandermeer'
+    ])[1 + (((gs.i - 1) / 2) % 30)] AS last_name,
     (ARRAY[
         'the Quiet', 'Velvet Knife', 'Noonday', 'Glass Saint', 'Ash Bloom',
         'Cold Mercury', 'Night Lantern', 'Soft Static', 'Silver Wake', 'Marrow Song'
@@ -42,23 +50,9 @@ SELECT
         WHEN ((gs.i - 1) % 5) = 2 THEN 'claimant'
         ELSE 'guest'
     END AS citizen_status,
-    CASE gs.i
-        WHEN 1 THEN 'prince'
-        WHEN 2 THEN 'seneschal'
-        WHEN 6 THEN 'keeper'
-        WHEN 7 THEN 'sheriff'
-        WHEN 11 THEN 'prince'
-        WHEN 12 THEN 'herold'
-        WHEN 16 THEN 'keeper'
-        WHEN 17 THEN 'scourge'
-        WHEN 21 THEN 'prince'
-        WHEN 22 THEN 'seneschal'
-        WHEN 26 THEN 'keeper'
-        WHEN 27 THEN 'sheriff'
-        WHEN 31 THEN 'prince'
-        WHEN 32 THEN 'herold'
-        WHEN 36 THEN 'keeper'
-        WHEN 37 THEN 'scourge'
+    CASE
+        WHEN ((gs.i - 1) % 3) = 0 THEN
+            (ARRAY['prince', 'seneschal', 'keeper', 'sheriff', 'herold', 'scourge'])[1 + (((gs.i - 1) / 3) % 6)]
         ELSE NULL
     END AS title_name
 FROM generate_series(1, ${person_count}) AS gs(i);
@@ -303,7 +297,7 @@ WITH boon_source AS (
         gen_random_uuid() AS boon_entity_id,
         child_entity_id AS debtor_entity_id,
         sire_entity_id AS creditor_entity_id,
-        (ARRAY['Minor', 'Medium', 'Mayor'])[1 + ((row_number() OVER (ORDER BY child_entity_id)) - 1) % 3] AS boon_name,
+        (ARRAY['minor', 'medium', 'major', 'life'])[1 + ((row_number() OVER (ORDER BY child_entity_id)) - 1) % 4] AS boon_name,
         ('2025-01-01T20:00:00+00'::timestamptz + (((row_number() OVER (ORDER BY child_entity_id)) - 1) * INTERVAL '9 days')) AS granted_at
     FROM dev_lineage_pairs
     UNION ALL
@@ -311,7 +305,7 @@ WITH boon_source AS (
         gen_random_uuid(),
         ghoul_entity_id,
         domitor_entity_id,
-        'Minor',
+        'minor',
         ('2025-02-01T20:00:00+00'::timestamptz + (((row_number() OVER (ORDER BY ghoul_entity_id)) - 1) * INTERVAL '11 days'))
     FROM dev_blood_bond_pairs
 ),
@@ -319,7 +313,7 @@ limited AS (
     SELECT *
     FROM boon_source
     ORDER BY granted_at
-    LIMIT 14
+    LIMIT ${boon_count}
 ),
 inserted AS (
     INSERT INTO boon (entity_id, debtor_entity_id, creditor_entity_id, index_id, granted_at, fulfilled_at, created_by, index_data_security_id, privacy_ind, current_ind)
@@ -344,7 +338,8 @@ SELECT
     title_name,
     row_number() OVER (ORDER BY i) AS rn
 FROM dev_person_versions
-WHERE title_name IS NOT NULL;
+WHERE title_name IS NOT NULL
+LIMIT ${event_count};
 
 CREATE TEMP TABLE dev_event_records AS
 WITH event_source AS (
@@ -445,6 +440,33 @@ FROM inserted;
 INSERT INTO metadata (item_type, item_id)
 SELECT 'event_participant', id
 FROM dev_event_participant_versions;
+
+WITH seeded_user AS (
+    INSERT INTO users (username, display_name, password_hash, email, language_id, active)
+    SELECT
+        '${seeded_username}',
+        '${seeded_username}',
+        '${seeded_password_hash}',
+        NULLIF('${seeded_email}', ''),
+        'EN',
+        TRUE
+    WHERE NULLIF('${seeded_username}', '') IS NOT NULL
+      AND NULLIF('${seeded_password_hash}', '') IS NOT NULL
+    ON CONFLICT (username) DO UPDATE
+        SET display_name = EXCLUDED.display_name,
+            password_hash = EXCLUDED.password_hash,
+            email = EXCLUDED.email,
+            language_id = EXCLUDED.language_id,
+            active = EXCLUDED.active,
+            updated_at = NOW()
+    RETURNING id
+)
+INSERT INTO user_permission (id, user_id, index_user_permission_id)
+SELECT gen_random_uuid(), seeded_user.id, index_user_permission.id
+FROM seeded_user
+JOIN index_user_permission
+    ON index_user_permission.name = 'Admin'
+ON CONFLICT (user_id, index_user_permission_id) DO NOTHING;
 
 DROP TABLE IF EXISTS dev_event_participant_versions;
 DROP TABLE IF EXISTS dev_event_records;

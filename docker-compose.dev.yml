@@ -23,12 +23,17 @@ services:
       APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START: "false"
       APP_FLYWAY_DEV_SEED_MIGRATE_AT_START: "true"
       APP_FLYWAY_DEV_SEED_PERSON_COUNT: ${APP_FLYWAY_DEV_SEED_PERSON_COUNT:-40}
+      APP_FLYWAY_DEV_SEED_BOON_COUNT: ${APP_FLYWAY_DEV_SEED_BOON_COUNT:-14}
+      APP_FLYWAY_DEV_SEED_EVENT_COUNT: ${APP_FLYWAY_DEV_SEED_EVENT_COUNT:-16}
+      DEV_SEEDED_USER: ${DEV_SEEDED_USER:-}
+      DEV_SEEDED_PASSWORD: ${DEV_SEEDED_PASSWORD:-}
+      DEV_SEEDED_EMAIL: ${DEV_SEEDED_EMAIL:-}
       REFRESH_COOKIE_SECURE: "false"
       HTTP_PORT: 8080
       CORS_ENABLED: "false"
-      BADGE_STORAGE_DIRECTORY: /badge-data
+      BADGE_STORAGE_DIRECTORY: frontend/badges
     volumes:
-      - ./frontend/badges:/badge-data
+      - ./frontend/badges:/app/frontend/badges
 
   db:
     image: postgres:17-alpine

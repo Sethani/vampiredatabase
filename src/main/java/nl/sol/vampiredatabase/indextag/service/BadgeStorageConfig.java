@@ -8,4 +8,6 @@ public interface BadgeStorageConfig {
   String directory();
 
   long maxSizeBytes();
+
+  boolean allowExternalDirectory();
 }

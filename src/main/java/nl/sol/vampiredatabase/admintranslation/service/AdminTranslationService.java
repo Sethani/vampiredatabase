@@ -1,6 +1,7 @@
 package nl.sol.vampiredatabase.admintranslation.service;
 
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_CATEGORY;
+import static nl.sol.vampiredatabase.jooq.Tables.INDEX_BOON;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_INFO;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_TAG;
 import static nl.sol.vampiredatabase.jooq.Tables.SITE_ELEMENTS;
@@ -29,11 +30,13 @@ import org.jooq.impl.SQLDataType;
 public class AdminTranslationService {
 
   private static final String GLOBAL_PAGE = "global";
+  private static final String BOON = "boon";
   private static final String INFO = "info";
   private static final String CATEGORY = "category";
   private static final String TAG = "tag";
   private static final String SITE_ELEMENT = "site-element";
 
+  private static final Table<?> TRANSLATIONS_BOON = DSL.table(DSL.name("translations_boon"));
   private static final Table<?> TRANSLATIONS_INFO = DSL.table(DSL.name("translations_info"));
   private static final Table<?> TRANSLATIONS_CATEGORY = DSL.table(DSL.name("translations_category"));
   private static final Table<?> TRANSLATIONS_TAGS = DSL.table(DSL.name("translations_tags"));
@@ -68,6 +71,18 @@ public class AdminTranslationService {
                     record.get(INDEX_INFO.NAME),
                     GLOBAL_PAGE));
 
+    dsl.select(INDEX_BOON.ID, INDEX_BOON.NAME)
+        .from(INDEX_BOON)
+        .fetch()
+        .forEach(
+            record ->
+                addRow(
+                    rows,
+                    BOON,
+                    record.get(INDEX_BOON.ID),
+                    record.get(INDEX_BOON.NAME),
+                    GLOBAL_PAGE));
+
     dsl.select(INDEX_CATEGORY.ID, INDEX_CATEGORY.NAME)
         .from(INDEX_CATEGORY)
         .fetch()
@@ -100,6 +115,7 @@ public class AdminTranslationService {
                     record.get(SITE_ELEMENTS.TRANSLATION_KEY),
                     record.get(SITE_ELEMENTS.PAGE)));
 
+    attachIndexTranslations(rows, BOON, TRANSLATIONS_BOON);
     attachIndexTranslations(rows, INFO, TRANSLATIONS_INFO);
     attachIndexTranslations(rows, CATEGORY, TRANSLATIONS_CATEGORY);
     attachIndexTranslations(rows, TAG, TRANSLATIONS_TAGS);
@@ -143,6 +159,7 @@ public class AdminTranslationService {
       String language = normalizeLanguage(entry.getKey());
       String translation = entry.getValue() == null ? "" : entry.getValue();
       switch (normalized.sourceType()) {
+        case BOON -> upsertIndexTranslation(TRANSLATIONS_BOON, sourceId, language, translation);
         case INFO -> upsertIndexTranslation(TRANSLATIONS_INFO, sourceId, language, translation);
         case CATEGORY -> upsertIndexTranslation(TRANSLATIONS_CATEGORY, sourceId, language, translation);
         case TAG -> upsertIndexTranslation(TRANSLATIONS_TAGS, sourceId, language, translation);
@@ -239,6 +256,7 @@ public class AdminTranslationService {
   private void requireExisting(String sourceType, UUID sourceId) {
     boolean exists =
         switch (sourceType) {
+          case BOON -> exists(INDEX_BOON.ID, INDEX_BOON, sourceId);
           case INFO -> exists(INDEX_INFO.ID, INDEX_INFO, sourceId);
           case CATEGORY -> exists(INDEX_CATEGORY.ID, INDEX_CATEGORY, sourceId);
           case TAG -> exists(INDEX_TAG.ID, INDEX_TAG, sourceId);
@@ -282,7 +300,7 @@ public class AdminTranslationService {
   private String normalizeSourceType(String sourceType) {
     String normalized = Objects.requireNonNull(sourceType, "Source type is required").trim().toLowerCase(Locale.ROOT);
     return switch (normalized) {
-      case INFO, CATEGORY, TAG, SITE_ELEMENT -> normalized;
+      case BOON, INFO, CATEGORY, TAG, SITE_ELEMENT -> normalized;
       default -> throw new BadRequestException("Unsupported translation source type");
     };
   }

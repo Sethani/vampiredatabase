@@ -26,12 +26,18 @@ public class IndexBoonService {
     return repository.findAll(dsl);
   }
 
-  public List<IndexBoonReference> listReferences() {
-    return repository.findAllReferences(dsl);
+  public List<IndexBoonReference> listReferences(String languageId) {
+    return repository.findAllReferences(dsl, languageId);
   }
 
   public IndexBoon getById(UUID id) {
     return repository.findById(dsl, id).orElseThrow(() -> new NoSuchElementException("Boon type not found"));
+  }
+
+  public IndexBoon getById(UUID id, String languageId) {
+    return repository
+        .findById(dsl, id, languageId)
+        .orElseThrow(() -> new NoSuchElementException("Boon type not found"));
   }
 
   @Transactional

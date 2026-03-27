@@ -30,9 +30,9 @@ services:
       REFRESH_COOKIE_SECURE: "true"
       HTTP_PORT: 8080
       CORS_ENABLED: "false"
-      BADGE_STORAGE_DIRECTORY: /badge-data
+      BADGE_STORAGE_DIRECTORY: frontend/badges
     volumes:
-      - ./frontend/badges:/badge-data
+      - ./frontend/badges:/app/frontend/badges
 
   db:
     image: postgres:17-alpine

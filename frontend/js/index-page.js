@@ -21,6 +21,7 @@ const user = await initializeShell();
 if (!user) {
     window.location.replace("/login.html");
 }
+const isAdmin = Array.isArray(user?.permissions) && user.permissions.includes("Admin");
 
 const t = await loadTranslationsMap(PAGE, true);
 
@@ -32,6 +33,10 @@ const lockedTagIndexId = routeParams.get("tagIndexId");
 const searchForm = document.getElementById("search-form");
 const searchText = document.getElementById("search-text");
 const layoutSelect = document.getElementById("layout-select");
+const layoutNameInput = document.getElementById("layout-name-input");
+const layoutGeneralUseField = document.getElementById("layout-general-use-field");
+const layoutGeneralUseCheckbox = document.getElementById("layout-general-use");
+const layoutDefaultCheckbox = document.getElementById("layout-default");
 const layoutSaveButton = document.getElementById("layout-save");
 const layoutUpdateButton = document.getElementById("layout-update");
 const layoutDeleteButton = document.getElementById("layout-delete");
@@ -136,6 +141,7 @@ let selectedTagDetails = await loadSelectedTagContext();
 await reloadLayouts();
 let selectedLayoutId = resolveInitialLayoutId();
 let currentState = resolveInitialState();
+prefillLayoutEditor(layoutById.get(selectedLayoutId) || null);
 
 renderAll();
 renderResultActions();
@@ -158,6 +164,7 @@ layoutSelect.addEventListener("change", async () => {
 
     selectedLayoutId = layoutSelect.value || "";
     currentState = profileStateFor(selectedLayoutId);
+    prefillLayoutEditor(layoutById.get(selectedLayoutId) || null);
     renderAll();
     await runSearch();
 });
@@ -181,7 +188,11 @@ resetButton.addEventListener("click", async () => {
 });
 
 searchAdvancedToggle?.addEventListener("click", () => {
-    advancedFiltersOpen = !advancedFiltersOpen;
+    if (advancedFiltersOpen || openPanel !== null) {
+        closeAdvancedControls();
+        return;
+    }
+    advancedFiltersOpen = true;
     renderAdvancedControls();
 });
 
@@ -198,7 +209,7 @@ badgesToggle?.addEventListener("click", () => {
 panelCloseButtons.forEach((button) => {
     button.addEventListener("click", () => {
         openPanel = null;
-        renderPanelVisibility();
+        renderAll();
     });
 });
 
@@ -347,6 +358,7 @@ function profileStateFor(layoutId) {
     return normalizeEditableState({
         page: 0,
         size: 25,
+        showBadges: Boolean(layout.showBadges),
         filters: {},
         projection: {
             infoIndexIds: [...(layout.infoIndexIds || [])],
@@ -523,6 +535,10 @@ function sanitizeLayout(layout) {
 
     return {
         ...layout,
+        sharedLayout: Boolean(layout.sharedLayout),
+        defaultLayout: Boolean(layout.defaultLayout),
+        globalDefaultLayout: Boolean(layout.globalDefaultLayout),
+        showBadges: Boolean(layout.showBadges),
         infoIndexIds: sanitizeProjection(layout).infoIndexIds,
         tagCategoryIds: sanitizeProjection(layout).tagCategoryIds,
         sort: sanitizeSort(layout.sort ? [layout.sort] : [])[0] || null
@@ -539,11 +555,20 @@ function commitAnyData() {
 }
 
 function togglePanel(panel) {
-    openPanel = openPanel === panel ? null : panel;
+    const closingCurrentPanel = openPanel === panel;
+    openPanel = closingCurrentPanel ? null : panel;
     if (openPanel) {
         advancedFiltersOpen = true;
+    } else if (closingCurrentPanel) {
+        advancedFiltersOpen = false;
     }
-    renderPanelToggles();
+    renderAll();
+}
+
+function closeAdvancedControls() {
+    advancedFiltersOpen = false;
+    openPanel = null;
+    renderAll();
 }
 
 function renderAll() {
@@ -572,14 +597,7 @@ function renderLayoutSelect() {
     layoutSelect.appendChild(createOption("", translateLabel(t, "no-saved-profile", "No saved profile")));
 
     for (const layout of layouts) {
-        layoutSelect.appendChild(
-            createOption(
-                layout.id,
-                layout.defaultLayout
-                    ? `${layout.name} (${translateLabel(t, "default", "Default")})`
-                    : layout.name
-            )
-        );
+        layoutSelect.appendChild(createOption(layout.id, formatLayoutLabel(layout)));
     }
 
     layoutSelect.value = currentValue || "";
@@ -588,10 +606,16 @@ function renderLayoutSelect() {
 function renderLayoutActions() {
     const selectedLayout = layoutById.get(selectedLayoutId);
     if (layoutUpdateButton) {
-        layoutUpdateButton.disabled = !selectedLayout;
+        layoutUpdateButton.disabled = !canManageLayout(selectedLayout);
     }
     if (layoutDeleteButton) {
-        layoutDeleteButton.disabled = !selectedLayout;
+        layoutDeleteButton.disabled = !canManageLayout(selectedLayout);
+    }
+    if (layoutGeneralUseField) {
+        layoutGeneralUseField.hidden = !isAdmin;
+    }
+    if (layoutGeneralUseCheckbox) {
+        layoutGeneralUseCheckbox.disabled = !isAdmin;
     }
 }
 
@@ -642,6 +666,32 @@ function setPressedState(button, pressed) {
     }
     button.classList.toggle("is-open", pressed);
     button.setAttribute("aria-pressed", String(pressed));
+}
+
+function canManageLayout(layout) {
+    if (!layout) {
+        return false;
+    }
+    if (!layout.sharedLayout) {
+        return true;
+    }
+    return isAdmin;
+}
+
+function formatLayoutLabel(layout) {
+    const markers = [];
+    if (layout.sharedLayout) {
+        markers.push(translateLabel(t, "general-use-layout", "General use"));
+    }
+    if (layout.globalDefaultLayout) {
+        markers.push(translateLabel(t, "general-use-default-layout", "General-use default"));
+    } else if (layout.defaultLayout) {
+        markers.push(translateLabel(t, "default", "Default"));
+    }
+    if (markers.length === 0) {
+        return layout.name;
+    }
+    return `${layout.name} (${markers.join(", ")})`;
 }
 
 function renderFieldsPanel() {
@@ -1097,25 +1147,42 @@ function setLayoutStatus(message, error = false) {
     layoutStatus.classList.toggle("error", Boolean(error));
 }
 
-function promptLayoutName(initialValue = "") {
-    const message = translateLabel(t, "layout-name-prompt", "Enter a name for this layout.");
-    const value = window.prompt(message, initialValue);
-    return value ? value.trim() : "";
-}
-
-function confirmDefaultLayout(initialValue = false) {
-    const prompt = translateLabel(t, "make-default-layout", "Make this your default layout?");
-    if (initialValue) {
-        return true;
+function prefillLayoutEditor(layout) {
+    if (layoutNameInput) {
+        layoutNameInput.value = layout?.name || "";
     }
-    return window.confirm(prompt);
+    if (layoutGeneralUseCheckbox) {
+        layoutGeneralUseCheckbox.checked = Boolean(layout?.sharedLayout);
+    }
+    if (layoutDefaultCheckbox) {
+        layoutDefaultCheckbox.checked = layout
+            ? Boolean(layout.sharedLayout ? layout.globalDefaultLayout : layout.defaultLayout)
+            : false;
+    }
 }
 
-function buildLayoutPayload(name, defaultLayoutInd) {
+function readLayoutName() {
+    return layoutNameInput?.value.trim() || "";
+}
+
+function readLayoutOptions(overrides = {}) {
+    const sharedLayout = overrides.sharedLayout ?? (isAdmin && Boolean(layoutGeneralUseCheckbox?.checked));
+    const markedDefault = Boolean(layoutDefaultCheckbox?.checked);
+    return {
+        sharedLayout,
+        defaultLayout: !sharedLayout && markedDefault,
+        globalDefaultLayout: sharedLayout && markedDefault
+    };
+}
+
+function buildLayoutPayload(name, options = {}) {
     const projection = projectionFromDisplayColumns(currentState.displayColumns);
     return {
         name,
-        defaultLayout: defaultLayoutInd,
+        sharedLayout: Boolean(options.sharedLayout),
+        defaultLayout: Boolean(options.defaultLayout),
+        globalDefaultLayout: Boolean(options.globalDefaultLayout),
+        showBadges: Boolean(currentState.showBadges),
         infoIndexIds: projection.infoIndexIds,
         tagCategoryIds: projection.tagCategoryIds,
         sort: currentState.sort[0] ? { ...currentState.sort[0] } : null
@@ -1124,18 +1191,20 @@ function buildLayoutPayload(name, defaultLayoutInd) {
 
 async function saveCurrentLayout() {
     commitAnyData();
-    const name = promptLayoutName(layoutById.get(selectedLayoutId)?.name || "");
+    const name = readLayoutName();
     if (!name) {
+        setLayoutStatus(translateLabel(t, "layout-name-prompt", "Enter a name for this layout."), true);
         return;
     }
 
     setLayoutStatus(translateLabel(t, "saving-layout", "Saving layout..."));
     try {
         const created = await personSearchLayoutApi.create(
-            buildLayoutPayload(name, confirmDefaultLayout(false))
+            buildLayoutPayload(name, readLayoutOptions())
         );
         await reloadLayouts();
         selectedLayoutId = created.id;
+        prefillLayoutEditor(layoutById.get(selectedLayoutId) || null);
         renderAll();
         setLayoutStatus(translateLabel(t, "layout-saved", "Layout saved."));
         await runSearch();
@@ -1152,8 +1221,24 @@ async function updateSelectedLayout() {
     }
 
     commitAnyData();
-    const name = promptLayoutName(selectedLayout.name);
+    const name = readLayoutName();
     if (!name) {
+        setLayoutStatus(translateLabel(t, "layout-name-prompt", "Enter a name for this layout."), true);
+        return;
+    }
+    if (!canManageLayout(selectedLayout)) {
+        setLayoutStatus(translateLabel(t, "layout-update-failed", "Layout could not be updated."), true);
+        return;
+    }
+    if (isAdmin && Boolean(layoutGeneralUseCheckbox?.checked) !== Boolean(selectedLayout.sharedLayout)) {
+        setLayoutStatus(
+            translateLabel(
+                t,
+                "save-layout-to-change-general-use",
+                "Use Save layout to create a new personal or general-use layout."
+            ),
+            true
+        );
         return;
     }
 
@@ -1161,10 +1246,11 @@ async function updateSelectedLayout() {
     try {
         await personSearchLayoutApi.replace(
             selectedLayout.id,
-            buildLayoutPayload(name, confirmDefaultLayout(selectedLayout.defaultLayout))
+            buildLayoutPayload(name, readLayoutOptions({ sharedLayout: selectedLayout.sharedLayout }))
         );
         await reloadLayouts();
         selectedLayoutId = selectedLayout.id;
+        prefillLayoutEditor(layoutById.get(selectedLayoutId) || null);
         renderAll();
         setLayoutStatus(translateLabel(t, "layout-updated", "Layout updated."));
         await runSearch();
@@ -1179,6 +1265,10 @@ async function deleteSelectedLayout() {
         setLayoutStatus(translateLabel(t, "select-layout-to-delete", "Select a saved layout to delete."), true);
         return;
     }
+    if (!canManageLayout(selectedLayout)) {
+        setLayoutStatus(translateLabel(t, "layout-delete-failed", "Layout could not be deleted."), true);
+        return;
+    }
 
     if (!window.confirm(`${translateLabel(t, "delete-layout", "Delete layout")} "${selectedLayout.name}"?`)) {
         return;
@@ -1190,6 +1280,7 @@ async function deleteSelectedLayout() {
         await reloadLayouts();
         selectedLayoutId = resolveInitialLayoutId();
         currentState = profileStateFor(selectedLayoutId);
+        prefillLayoutEditor(layoutById.get(selectedLayoutId) || null);
         renderAll();
         setLayoutStatus(translateLabel(t, "layout-deleted", "Layout deleted."));
         await runSearch();

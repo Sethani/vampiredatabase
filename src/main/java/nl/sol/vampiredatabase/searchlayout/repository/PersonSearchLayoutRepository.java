@@ -35,6 +35,12 @@ public class PersonSearchLayoutRepository {
       DSL.field(DSL.name("user_person_search_layout", "name"), SQLDataType.CLOB);
   private static final Field<Boolean> LAYOUT_IS_DEFAULT =
       DSL.field(DSL.name("user_person_search_layout", "is_default"), SQLDataType.BOOLEAN);
+  private static final Field<Boolean> LAYOUT_IS_SHARED =
+      DSL.field(DSL.name("user_person_search_layout", "is_shared"), SQLDataType.BOOLEAN);
+  private static final Field<Boolean> LAYOUT_IS_GLOBAL_DEFAULT =
+      DSL.field(DSL.name("user_person_search_layout", "is_global_default"), SQLDataType.BOOLEAN);
+  private static final Field<Boolean> LAYOUT_SHOW_BADGES =
+      DSL.field(DSL.name("user_person_search_layout", "show_badges"), SQLDataType.BOOLEAN);
   private static final Field<String> LAYOUT_SORT_DIRECTION =
       DSL.field(DSL.name("user_person_search_layout", "sort_direction"), SQLDataType.CLOB);
   private static final Field<String> LAYOUT_SORT_PERSON_FIELD =
@@ -67,35 +73,41 @@ public class PersonSearchLayoutRepository {
   private static final Field<UUID> INDEX_CATEGORY_ID =
       DSL.field(DSL.name("index_category", "id"), SQLDataType.UUID);
 
-  public List<PersonSearchLayout> findAllByUserId(DSLContext dsl, UUID userId) {
+  public List<PersonSearchLayout> findAllAccessibleByUserId(DSLContext dsl, UUID userId) {
     var records =
         dsl.select(
                 LAYOUT_ID,
                 LAYOUT_NAME,
+                LAYOUT_IS_SHARED,
                 LAYOUT_IS_DEFAULT,
+                LAYOUT_IS_GLOBAL_DEFAULT,
+                LAYOUT_SHOW_BADGES,
                 LAYOUT_SORT_DIRECTION,
                 LAYOUT_SORT_PERSON_FIELD,
                 LAYOUT_SORT_INFO_INDEX_ID,
                 LAYOUT_SORT_TAG_CATEGORY_ID)
             .from(LAYOUT)
-            .where(LAYOUT_USER_ID.eq(userId))
-            .orderBy(LAYOUT_IS_DEFAULT.desc(), LAYOUT_NAME.asc())
+            .where(LAYOUT_USER_ID.eq(userId).or(LAYOUT_IS_SHARED.eq(true)))
+            .orderBy(LAYOUT_IS_GLOBAL_DEFAULT.desc(), LAYOUT_IS_DEFAULT.desc(), LAYOUT_IS_SHARED.desc(), LAYOUT_NAME.asc())
             .fetch();
     return hydrateLayouts(dsl, records);
   }
 
-  public Optional<PersonSearchLayout> findById(DSLContext dsl, UUID userId, UUID layoutId) {
+  public Optional<PersonSearchLayout> findAccessibleById(DSLContext dsl, UUID userId, UUID layoutId) {
     Record record =
         dsl.select(
                 LAYOUT_ID,
                 LAYOUT_NAME,
+                LAYOUT_IS_SHARED,
                 LAYOUT_IS_DEFAULT,
+                LAYOUT_IS_GLOBAL_DEFAULT,
+                LAYOUT_SHOW_BADGES,
                 LAYOUT_SORT_DIRECTION,
                 LAYOUT_SORT_PERSON_FIELD,
                 LAYOUT_SORT_INFO_INDEX_ID,
                 LAYOUT_SORT_TAG_CATEGORY_ID)
             .from(LAYOUT)
-            .where(LAYOUT_USER_ID.eq(userId))
+            .where(LAYOUT_USER_ID.eq(userId).or(LAYOUT_IS_SHARED.eq(true)))
             .and(LAYOUT_ID.eq(layoutId))
             .fetchOne();
     if (record == null) {
@@ -109,14 +121,40 @@ public class PersonSearchLayoutRepository {
         dsl.select(
                 LAYOUT_ID,
                 LAYOUT_NAME,
+                LAYOUT_IS_SHARED,
                 LAYOUT_IS_DEFAULT,
+                LAYOUT_IS_GLOBAL_DEFAULT,
+                LAYOUT_SHOW_BADGES,
                 LAYOUT_SORT_DIRECTION,
                 LAYOUT_SORT_PERSON_FIELD,
                 LAYOUT_SORT_INFO_INDEX_ID,
                 LAYOUT_SORT_TAG_CATEGORY_ID)
             .from(LAYOUT)
             .where(LAYOUT_USER_ID.eq(userId))
+            .and(LAYOUT_IS_SHARED.eq(false))
             .and(LAYOUT_IS_DEFAULT.eq(true))
+            .fetchOne();
+    if (record == null) {
+      return Optional.empty();
+    }
+    return Optional.of(hydrateLayouts(dsl, List.of(record)).getFirst());
+  }
+
+  public Optional<PersonSearchLayout> findGlobalDefault(DSLContext dsl) {
+    Record record =
+        dsl.select(
+                LAYOUT_ID,
+                LAYOUT_NAME,
+                LAYOUT_IS_SHARED,
+                LAYOUT_IS_DEFAULT,
+                LAYOUT_IS_GLOBAL_DEFAULT,
+                LAYOUT_SHOW_BADGES,
+                LAYOUT_SORT_DIRECTION,
+                LAYOUT_SORT_PERSON_FIELD,
+                LAYOUT_SORT_INFO_INDEX_ID,
+                LAYOUT_SORT_TAG_CATEGORY_ID)
+            .from(LAYOUT)
+            .where(LAYOUT_IS_GLOBAL_DEFAULT.eq(true))
             .fetchOne();
     if (record == null) {
       return Optional.empty();
@@ -131,7 +169,10 @@ public class PersonSearchLayoutRepository {
             LAYOUT_ID,
             LAYOUT_USER_ID,
             LAYOUT_NAME,
+            LAYOUT_IS_SHARED,
             LAYOUT_IS_DEFAULT,
+            LAYOUT_IS_GLOBAL_DEFAULT,
+            LAYOUT_SHOW_BADGES,
             LAYOUT_SORT_DIRECTION,
             LAYOUT_SORT_PERSON_FIELD,
             LAYOUT_SORT_INFO_INDEX_ID,
@@ -140,7 +181,10 @@ public class PersonSearchLayoutRepository {
             id,
             userId,
             command.name(),
+            command.sharedLayout(),
             command.defaultLayout(),
+            command.globalDefaultLayout(),
+            command.showBadges(),
             command.sort() == null ? null : command.sort().direction(),
             command.sort() == null ? null : command.sort().personField(),
             command.sort() == null ? null : command.sort().infoIndexId(),
@@ -151,11 +195,14 @@ public class PersonSearchLayoutRepository {
     return id;
   }
 
-  public boolean update(DSLContext dsl, UUID userId, UUID layoutId, PersonSearchLayoutCommand command) {
+  public boolean update(DSLContext dsl, UUID layoutId, PersonSearchLayoutCommand command) {
     boolean updated =
         dsl.update(LAYOUT)
                 .set(LAYOUT_NAME, command.name())
+                .set(LAYOUT_IS_SHARED, command.sharedLayout())
                 .set(LAYOUT_IS_DEFAULT, command.defaultLayout())
+                .set(LAYOUT_IS_GLOBAL_DEFAULT, command.globalDefaultLayout())
+                .set(LAYOUT_SHOW_BADGES, command.showBadges())
                 .set(LAYOUT_SORT_DIRECTION, command.sort() == null ? null : command.sort().direction())
                 .set(LAYOUT_SORT_PERSON_FIELD, command.sort() == null ? null : command.sort().personField())
                 .set(LAYOUT_SORT_INFO_INDEX_ID, command.sort() == null ? null : command.sort().infoIndexId())
@@ -163,7 +210,6 @@ public class PersonSearchLayoutRepository {
                     LAYOUT_SORT_TAG_CATEGORY_ID,
                     command.sort() == null ? null : command.sort().tagCategoryId())
                 .where(LAYOUT_ID.eq(layoutId))
-                .and(LAYOUT_USER_ID.eq(userId))
                 .execute()
             == 1;
     if (!updated) {
@@ -174,16 +220,24 @@ public class PersonSearchLayoutRepository {
     return true;
   }
 
-  public boolean delete(DSLContext dsl, UUID userId, UUID layoutId) {
-    return dsl.deleteFrom(LAYOUT).where(LAYOUT_ID.eq(layoutId)).and(LAYOUT_USER_ID.eq(userId)).execute() == 1;
+  public boolean delete(DSLContext dsl, UUID layoutId) {
+    return dsl.deleteFrom(LAYOUT).where(LAYOUT_ID.eq(layoutId)).execute() == 1;
   }
 
-  public long countByUserId(DSLContext dsl, UUID userId) {
-    return dsl.fetchCount(LAYOUT, LAYOUT_USER_ID.eq(userId));
+  public long countPersonalByUserId(DSLContext dsl, UUID userId) {
+    return dsl.fetchCount(LAYOUT, LAYOUT_USER_ID.eq(userId).and(LAYOUT_IS_SHARED.eq(false)));
   }
 
   public void clearDefaultForUser(DSLContext dsl, UUID userId) {
-    dsl.update(LAYOUT).set(LAYOUT_IS_DEFAULT, false).where(LAYOUT_USER_ID.eq(userId)).execute();
+    dsl.update(LAYOUT)
+        .set(LAYOUT_IS_DEFAULT, false)
+        .where(LAYOUT_USER_ID.eq(userId))
+        .and(LAYOUT_IS_SHARED.eq(false))
+        .execute();
+  }
+
+  public void clearGlobalDefault(DSLContext dsl) {
+    dsl.update(LAYOUT).set(LAYOUT_IS_GLOBAL_DEFAULT, false).where(LAYOUT_IS_GLOBAL_DEFAULT.eq(true)).execute();
   }
 
   public int countExistingInfoIndexIds(DSLContext dsl, List<UUID> indexIds) {
@@ -248,7 +302,10 @@ public class PersonSearchLayoutRepository {
                 new PersonSearchLayout(
                     record.get(LAYOUT_ID),
                     record.get(LAYOUT_NAME),
+                    Boolean.TRUE.equals(record.get(LAYOUT_IS_SHARED)),
                     Boolean.TRUE.equals(record.get(LAYOUT_IS_DEFAULT)),
+                    Boolean.TRUE.equals(record.get(LAYOUT_IS_GLOBAL_DEFAULT)),
+                    Boolean.TRUE.equals(record.get(LAYOUT_SHOW_BADGES)),
                     infoIdsByLayout.getOrDefault(record.get(LAYOUT_ID), List.of()),
                     tagCategoryIdsByLayout.getOrDefault(record.get(LAYOUT_ID), List.of()),
                     mapSort(record)))

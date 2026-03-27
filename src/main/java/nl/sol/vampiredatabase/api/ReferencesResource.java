@@ -199,9 +199,9 @@ public class ReferencesResource {
   @Authenticated
   @Tag(name = "References")
   public Response getBoonTypes() {
-    authService.activeAuthenticatedUser(jsonWebToken);
+    var actor = authService.activeAuthenticatedUser(jsonWebToken);
     List<ReferenceOption> options =
-        indexBoonService.listReferences().stream()
+        indexBoonService.listReferences(getChosenLanguage(actor, null)).stream()
             .map(indexBoon -> apiModelMapper.toReferenceOption(indexBoon.id(), indexBoon.displayName()))
             .toList();
 

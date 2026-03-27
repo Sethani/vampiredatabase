@@ -60,11 +60,21 @@ public class BoonResource {
   @GET
   @Authenticated
   @Tag(name = "Boon")
-  public Response listVisibleBoons() {
+  public Response listVisibleBoons(
+      @QueryParam("page") Integer page,
+      @QueryParam("size") Integer size,
+      @QueryParam("sort") String sort) {
     try {
-      return Response.ok(boonService.listVisible(authService.activeAuthenticatedUser(jsonWebToken))).build();
+      var actor = authService.activeAuthenticatedUser(jsonWebToken);
+      if (page != null || size != null) {
+        return Response.ok(boonService.listVisiblePage(actor, page == null ? 0 : page, size == null ? 25 : size, sort))
+            .build();
+      }
+      return Response.ok(boonService.listVisible(actor, sort)).build();
     } catch (SecurityException exception) {
       throw new ForbiddenException(exception.getMessage());
+    } catch (BadRequestException exception) {
+      throw exception;
     }
   }
 

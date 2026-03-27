@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
@@ -63,6 +64,7 @@ class MeResourceTest {
                 {
                   "name": "Default layout",
                   "defaultLayout": true,
+                  "showBadges": true,
                   "infoIndexIds": ["%s", "%s"],
                   "tagCategoryIds": ["%s"],
                   "sort": {
@@ -77,7 +79,10 @@ class MeResourceTest {
             .then()
             .statusCode(201)
             .body("name", equalTo("Default layout"))
+            .body("sharedLayout", equalTo(false))
             .body("defaultLayout", equalTo(true))
+            .body("globalDefaultLayout", equalTo(false))
+            .body("showBadges", equalTo(true))
             .body("infoIndexIds", hasSize(2))
             .body("infoIndexIds[0]", equalTo(infoIndexB.toString()))
             .body("infoIndexIds[1]", equalTo(infoIndexA.toString()))
@@ -97,6 +102,7 @@ class MeResourceTest {
                 {
                   "name": "Compact layout",
                   "defaultLayout": false,
+                  "showBadges": false,
                   "infoIndexIds": ["%s"],
                   "tagCategoryIds": ["%s"],
                   "sort": {
@@ -143,6 +149,7 @@ class MeResourceTest {
             {
               "name": "Compact layout",
               "defaultLayout": true,
+              "showBadges": true,
               "infoIndexIds": ["%s", "%s"],
               "tagCategoryIds": ["%s", "%s"],
               "sort": {
@@ -157,6 +164,7 @@ class MeResourceTest {
         .then()
         .statusCode(200)
         .body("id", equalTo(secondLayoutId))
+        .body("showBadges", equalTo(true))
         .body("defaultLayout", equalTo(true))
         .body("infoIndexIds[0]", equalTo(infoIndexA.toString()))
         .body("tagCategoryIds[0]", equalTo(categoryB.toString()))
@@ -190,6 +198,163 @@ class MeResourceTest {
         .statusCode(404);
   }
 
+  @Test
+  void adminSharedLayoutCanBeUsedAsGeneralDefaultWhenUserHasNoPersonalDefault() {
+    insertUser("admin_user", "secret123");
+    insertPermission("admin_user", "Admin");
+    insertUser("fresh_user", "secret123");
+    UUID infoIndex = insertInfoIndex("status");
+    UUID category = insertCategory("sect");
+
+    String adminAccessToken = loginAndGetAccessToken("admin_user", "secret123");
+    String freshAccessToken = loginAndGetAccessToken("fresh_user", "secret123");
+
+    String sharedLayoutId =
+        given()
+            .auth()
+            .oauth2(adminAccessToken)
+            .contentType(ContentType.JSON)
+            .body(
+                """
+                {
+                  "name": "Starter layout",
+                  "sharedLayout": true,
+                  "globalDefaultLayout": true,
+                  "showBadges": true,
+                  "infoIndexIds": ["%s"],
+                  "tagCategoryIds": ["%s"]
+                }
+                """
+                    .formatted(infoIndex, category))
+            .when()
+            .post("/api/me/person-search-layouts")
+            .then()
+            .statusCode(201)
+            .body("id", notNullValue())
+            .body("sharedLayout", equalTo(true))
+            .body("defaultLayout", equalTo(false))
+            .body("globalDefaultLayout", equalTo(true))
+            .body("showBadges", equalTo(true))
+            .extract()
+            .path("id");
+
+    given()
+        .auth()
+        .oauth2(freshAccessToken)
+        .when()
+        .get("/api/me/person-search-layouts")
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(1))
+        .body("[0].id", equalTo(sharedLayoutId))
+        .body("[0].sharedLayout", equalTo(true))
+        .body("[0].globalDefaultLayout", equalTo(true))
+        .body("[0].showBadges", equalTo(true));
+
+    given()
+        .auth()
+        .oauth2(freshAccessToken)
+        .when()
+        .get("/api/me/person-search-layouts/default")
+        .then()
+        .statusCode(200)
+        .body("id", equalTo(sharedLayoutId))
+        .body("sharedLayout", equalTo(true))
+        .body("globalDefaultLayout", equalTo(true));
+  }
+
+  @Test
+  void generalDefaultIsUsedWhenUserHasPersonalLayoutsButNoPersonalDefault() {
+    insertUser("admin_user", "secret123");
+    insertPermission("admin_user", "Admin");
+    insertUser("member_user", "secret123");
+    UUID infoIndex = insertInfoIndex("status");
+    UUID category = insertCategory("sect");
+
+    String adminAccessToken = loginAndGetAccessToken("admin_user", "secret123");
+    String memberAccessToken = loginAndGetAccessToken("member_user", "secret123");
+
+    String sharedLayoutId =
+        given()
+            .auth()
+            .oauth2(adminAccessToken)
+            .contentType(ContentType.JSON)
+            .body(
+                """
+                {
+                  "name": "General starter layout",
+                  "sharedLayout": true,
+                  "globalDefaultLayout": true,
+                  "showBadges": true,
+                  "infoIndexIds": ["%s"],
+                  "tagCategoryIds": ["%s"]
+                }
+                """
+                    .formatted(infoIndex, category))
+            .when()
+            .post("/api/me/person-search-layouts")
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("id");
+
+    String personalLayoutId =
+        given()
+            .auth()
+            .oauth2(memberAccessToken)
+            .contentType(ContentType.JSON)
+            .body(
+                """
+                {
+                  "name": "Personal layout",
+                  "defaultLayout": false,
+                  "showBadges": false,
+                  "infoIndexIds": ["%s"]
+                }
+                """
+                    .formatted(infoIndex))
+            .when()
+            .post("/api/me/person-search-layouts")
+            .then()
+            .statusCode(201)
+            .body("sharedLayout", equalTo(false))
+            .body("defaultLayout", equalTo(true))
+            .extract()
+            .path("id");
+
+    given()
+        .auth()
+        .oauth2(memberAccessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "name": "Personal layout",
+              "defaultLayout": false,
+              "showBadges": false,
+              "infoIndexIds": ["%s"]
+            }
+            """
+                .formatted(infoIndex))
+        .when()
+        .put("/api/me/person-search-layouts/{id}", personalLayoutId)
+        .then()
+        .statusCode(200)
+        .body("sharedLayout", equalTo(false))
+        .body("defaultLayout", equalTo(false));
+
+    given()
+        .auth()
+        .oauth2(memberAccessToken)
+        .when()
+        .get("/api/me/person-search-layouts/default")
+        .then()
+        .statusCode(200)
+        .body("id", equalTo(sharedLayoutId))
+        .body("sharedLayout", equalTo(true))
+        .body("globalDefaultLayout", equalTo(true));
+  }
+
   private void insertLanguage(String languageId, String displayName) {
     dsl.insertInto(table(name("index_language")))
         .columns(field(name("id")), field(name("name")))
@@ -210,6 +375,31 @@ class MeResourceTest {
             field(name("password_hash")),
             field(name("active")))
         .values(UUID.randomUUID(), username, username, "EN", passwordService.hash(password), true)
+        .execute();
+  }
+
+  private void insertPermission(String username, String permissionName) {
+    UUID userId =
+        dsl.select(field(name("id"), UUID.class))
+            .from(table(name("users")))
+            .where(field(name("username"), String.class).eq(username))
+            .fetchOne(field(name("id"), UUID.class));
+    UUID permissionId = UUID.randomUUID();
+    dsl.insertInto(table(name("index_user_permission")))
+        .columns(field(name("id")), field(name("name")))
+        .values(permissionId, permissionName)
+        .onConflict(field(name("name")))
+        .doUpdate()
+        .set(field(name("name")), permissionName)
+        .execute();
+    UUID resolvedPermissionId =
+        dsl.select(field(name("id"), UUID.class))
+            .from(table(name("index_user_permission")))
+            .where(field(name("name"), String.class).eq(permissionName))
+            .fetchOne(field(name("id"), UUID.class));
+    dsl.insertInto(table(name("user_permission")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+        .values(UUID.randomUUID(), userId, resolvedPermissionId)
         .execute();
   }
 

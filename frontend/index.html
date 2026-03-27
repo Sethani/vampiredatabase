@@ -51,6 +51,18 @@
                         <span data-translation-key="layout">Layout</span>
                         <select id="layout-select" name="layout"></select>
                     </label>
+                    <label class="layout-input">
+                        <span data-translation-key="layout-name">Layout name</span>
+                        <input id="layout-name-input" type="text" name="layoutName" autocomplete="off" placeholder="Enter a name for this layout" data-translation-placeholder-key="layout-name-prompt">
+                    </label>
+                    <label id="layout-general-use-field" class="layout-input" hidden>
+                        <span data-translation-key="for-general-use">For general use</span>
+                        <input id="layout-general-use" type="checkbox" name="layoutGeneralUse">
+                    </label>
+                    <label class="layout-input">
+                        <span data-translation-key="use-as-default-layout">Use as default layout</span>
+                        <input id="layout-default" type="checkbox" name="layoutDefault">
+                    </label>
                     <div class="toolbar search-advanced-actions">
                         <button id="layout-save" type="button" class="quiet-button" data-translation-key="save-layout">Save layout</button>
                         <button id="layout-update" type="button" class="quiet-button" data-translation-key="update-layout">Update layout</button>

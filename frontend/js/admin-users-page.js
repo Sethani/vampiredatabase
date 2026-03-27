@@ -1,6 +1,6 @@
 import { initializeShell } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
-import { adminApi, referenceApi } from "/js/resources.js";
+import { adminApi, referenceApi, userApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 import { formatDisplayLabel } from "/js/labels.js";
 
@@ -16,11 +16,15 @@ const title = document.getElementById("admin-users-title");
 const subtitle = document.getElementById("admin-users-subtitle");
 const form = document.getElementById("admin-user-form");
 const status = document.getElementById("admin-user-status");
+const usernameInput = document.getElementById("admin-user-username");
+const displayNameInput = document.getElementById("admin-user-display-name");
+const emailInput = document.getElementById("admin-user-email");
 const personSearch = document.getElementById("admin-user-person-search");
 const personSelect = document.getElementById("admin-user-person");
 const activeCheckbox = document.getElementById("admin-user-active");
 const permissionsRoot = document.getElementById("admin-user-permissions");
 const securityRoot = document.getElementById("admin-user-security");
+const deleteButton = document.getElementById("admin-user-delete");
 
 const state = {
     users: [],
@@ -34,6 +38,7 @@ const state = {
 await Promise.all([loadReferences(), loadUsers()]);
 form.addEventListener("submit", handleSave);
 personSearch.addEventListener("input", handlePersonSearch);
+deleteButton?.addEventListener("click", handleDeleteUser);
 
 async function loadReferences() {
     const [permissionOptions, securityOptions, peopleOptions] = await Promise.all([
@@ -70,7 +75,7 @@ function renderUserList() {
     state.users.forEach((entry) => {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = entry.displayName || entry.username;
+        button.textContent = formatUserListLabel(entry);
         button.classList.toggle("active", entry.id === state.selectedUserId);
         button.addEventListener("click", async () => {
             await selectUser(entry.id);
@@ -101,6 +106,9 @@ function renderForm() {
 
     title.textContent = access.user.displayName || access.user.username || translateLabel(t, "admin-user-editor", "Access editor");
     subtitle.textContent = access.user.username || "";
+    usernameInput.value = access.user.username || "";
+    displayNameInput.value = access.user.displayName || "";
+    emailInput.value = access.user.email || "";
     activeCheckbox.checked = Boolean(access.user.active);
     renderPersonOptions(access.user.personEntityId);
     renderChecklist(
@@ -115,6 +123,14 @@ function renderForm() {
         new Set(access.dataSecurityIds || []),
         "security"
     );
+}
+
+function formatUserListLabel(entry) {
+    const parts = [entry.username || ""];
+    if (entry.displayName) {
+        parts.push(entry.displayName);
+    }
+    return parts.filter(Boolean).join(" | ");
 }
 
 function renderPersonOptions(selectedId) {
@@ -182,6 +198,57 @@ async function handleSave(event) {
     } catch (error) {
         setStatus(error.message || translateLabel(t, "user-access-save-failed", "User access could not be saved."), true);
     }
+}
+
+async function handleDeleteUser() {
+    if (!state.selectedUserId || !state.selectedAccess?.user) {
+        return;
+    }
+
+    const label = state.selectedAccess.user.username || translateLabel(t, "user", "User");
+    const confirmed = window.confirm(
+        `${translateLabel(t, "delete-user-confirmation", "Delete this user account?")} ${label}`
+    );
+    if (!confirmed) {
+        return;
+    }
+
+    setStatus(translateLabel(t, "deleting-user", "Deleting user..."), false);
+
+    try {
+        await userApi.remove(state.selectedUserId);
+        state.users = state.users.filter((entry) => entry.id !== state.selectedUserId);
+        state.selectedAccess = null;
+        const nextUserId = state.users[0]?.id || null;
+        state.selectedUserId = nextUserId;
+        renderUserList();
+        if (nextUserId) {
+            await selectUser(nextUserId);
+            setStatus(translateLabel(t, "user-deleted", "User deleted."), false);
+        } else {
+            clearForm();
+            setStatus(translateLabel(t, "user-deleted", "User deleted."), false);
+        }
+    } catch (error) {
+        setStatus(error.message || translateLabel(t, "user-delete-failed", "User could not be deleted."), true);
+    }
+}
+
+function clearForm() {
+    title.textContent = translateLabel(t, "admin-user-editor", "Access editor");
+    subtitle.textContent = translateLabel(
+        t,
+        "admin-user-editor-hint",
+        "Permissions, data security, active state, and linked person are all managed here."
+    );
+    usernameInput.value = "";
+    displayNameInput.value = "";
+    emailInput.value = "";
+    personSearch.value = "";
+    personSelect.replaceChildren();
+    activeCheckbox.checked = false;
+    permissionsRoot.replaceChildren();
+    securityRoot.replaceChildren();
 }
 
 function setStatus(message, isError) {

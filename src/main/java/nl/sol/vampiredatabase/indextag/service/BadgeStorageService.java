@@ -49,7 +49,7 @@ public class BadgeStorageService {
         throw new BadRequestException("Badge upload exceeds the maximum allowed size");
       }
 
-      Path directory = Path.of(config.directory());
+      Path directory = resolveStorageDirectory();
       Files.createDirectories(directory);
 
       String generatedFilename = UUID.randomUUID() + extension;
@@ -60,6 +60,24 @@ public class BadgeStorageService {
     } catch (IOException exception) {
       throw new InternalServerErrorException("Failed to store badge upload", exception);
     }
+  }
+
+  private Path resolveStorageDirectory() {
+    Path configuredDirectory = Path.of(config.directory()).normalize();
+    if (config.allowExternalDirectory()) {
+      return configuredDirectory;
+    }
+
+    Path projectRoot = Path.of("").toAbsolutePath().normalize();
+    Path resolvedDirectory =
+        configuredDirectory.isAbsolute()
+            ? configuredDirectory
+            : projectRoot.resolve(configuredDirectory).normalize();
+    if (!resolvedDirectory.startsWith(projectRoot)) {
+      throw new InternalServerErrorException(
+          "Badge storage directory must stay inside the project root");
+    }
+    return resolvedDirectory;
   }
 
   private String extractExtension(String filename) {

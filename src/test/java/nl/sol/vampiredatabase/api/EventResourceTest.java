@@ -67,6 +67,7 @@ class EventResourceTest {
     dsl.deleteFrom(table(name("event_participant"))).execute();
     dsl.deleteFrom(table(name("event"))).execute();
     dsl.deleteFrom(table(name("tag"))).execute();
+    dsl.deleteFrom(table(name("translations_boon"))).execute();
     dsl.deleteFrom(table(name("translations_info"))).execute();
     dsl.deleteFrom(table(name("translations_tags"))).execute();
     dsl.deleteFrom(table(name("translations_category"))).execute();
@@ -227,6 +228,107 @@ class EventResourceTest {
         .statusCode(200)
         .body("event.entityId", hasSize(1))
         .body("event.entityId[0]", equalTo(openEventId.toString()));
+  }
+
+  @Test
+  void visibleEventsEndpointSupportsPagination() {
+    UUID domainId = insertDomainTag();
+    UUID hostEntityId = insertPerson();
+    UUID keeperUserId = UUID.randomUUID();
+    insertUser(keeperUserId, "event-keeper", "secret123", null, Set.of("Keeper"), Set.of());
+
+    AuthenticatedUser keeperActor =
+        new AuthenticatedUser(
+            keeperUserId, "event-keeper", "event-keeper", "EN", null, "business", true, Set.of("Keeper"));
+    UUID oldestEventId =
+        eventService.create(
+            keeperActor,
+            new EventWriteRequest(
+                "Old Court",
+                null,
+                LocalDate.of(2026, 3, 24),
+                null,
+                null,
+                domainId,
+                hostEntityId,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false))
+            .entityId();
+    UUID middleEventId =
+        eventService.create(
+            keeperActor,
+            new EventWriteRequest(
+                "Middle Court",
+                null,
+                LocalDate.of(2026, 3, 25),
+                null,
+                null,
+                domainId,
+                hostEntityId,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false))
+            .entityId();
+    UUID newestEventId =
+        eventService.create(
+            keeperActor,
+            new EventWriteRequest(
+                "New Court",
+                null,
+                LocalDate.of(2026, 3, 26),
+                null,
+                null,
+                domainId,
+                hostEntityId,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false))
+            .entityId();
+
+    UUID viewerUserId = UUID.randomUUID();
+    insertUser(viewerUserId, "viewer", "secret123", null, Set.of(), Set.of());
+    String accessToken = loginAndGetAccessToken("viewer", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .queryParam("page", 0)
+        .queryParam("size", 2)
+        .when()
+        .get("/api/event")
+        .then()
+        .statusCode(200)
+        .body("page", equalTo(0))
+        .body("size", equalTo(2))
+        .body("totalElements", equalTo(3))
+        .body("totalPages", equalTo(2))
+        .body("content", hasSize(2))
+        .body("content[0].event.entityId", equalTo(newestEventId.toString()))
+        .body("content[1].event.entityId", equalTo(middleEventId.toString()));
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .accept(ContentType.JSON)
+        .queryParam("page", 1)
+        .queryParam("size", 2)
+        .when()
+        .get("/api/event")
+        .then()
+        .statusCode(200)
+        .body("content", hasSize(1))
+        .body("content[0].event.entityId", equalTo(oldestEventId.toString()));
   }
 
   @Test

@@ -2,11 +2,14 @@ package nl.sol.vampiredatabase.searchlayout.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ForbiddenException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
+import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
+import nl.sol.vampiredatabase.auth.service.AuthConfig;
 import nl.sol.vampiredatabase.generated.model.PersonSearchLayoutRequest;
 import nl.sol.vampiredatabase.generated.model.PersonSort;
 import nl.sol.vampiredatabase.searchlayout.model.PersonSearchLayout;
@@ -21,84 +24,108 @@ public class PersonSearchLayoutService {
 
   private final DSLContext dsl;
   private final PersonSearchLayoutRepository repository;
+  private final AuthConfig authConfig;
 
-  public PersonSearchLayoutService(DSLContext dsl, PersonSearchLayoutRepository repository) {
+  public PersonSearchLayoutService(
+      DSLContext dsl, PersonSearchLayoutRepository repository, AuthConfig authConfig) {
     this.dsl = dsl;
     this.repository = repository;
+    this.authConfig = authConfig;
   }
 
-  public List<PersonSearchLayout> listForUser(UUID userId) {
-    return repository.findAllByUserId(dsl, userId);
+  public List<PersonSearchLayout> listForUser(AuthenticatedUser actor) {
+    return repository.findAllAccessibleByUserId(dsl, actor.id());
   }
 
-  public PersonSearchLayout getById(UUID userId, UUID layoutId) {
+  public PersonSearchLayout getById(AuthenticatedUser actor, UUID layoutId) {
     return repository
-        .findById(dsl, userId, layoutId)
+        .findAccessibleById(dsl, actor.id(), layoutId)
         .orElseThrow(() -> new NoSuchElementException("Search layout not found"));
   }
 
-  public PersonSearchLayout getDefault(UUID userId) {
+  public PersonSearchLayout getDefault(AuthenticatedUser actor) {
     return repository
-        .findDefaultByUserId(dsl, userId)
+        .findDefaultByUserId(dsl, actor.id())
+        .or(() -> repository.findGlobalDefault(dsl))
         .orElseThrow(() -> new NoSuchElementException("Default search layout not found"));
   }
 
-  public PersonSearchLayout create(UUID userId, PersonSearchLayoutRequest request) {
-    PersonSearchLayoutCommand command = validate(request);
+  public PersonSearchLayout create(AuthenticatedUser actor, PersonSearchLayoutRequest request) {
+    PersonSearchLayoutCommand command = validate(actor, request);
     return dsl.transactionResult(
         configuration -> {
           DSLContext tx = configuration.dsl();
           boolean defaultLayout =
-              command.defaultLayout() || repository.countByUserId(tx, userId) == 0;
+              !command.sharedLayout()
+                  && (command.defaultLayout() || repository.countPersonalByUserId(tx, actor.id()) == 0);
           PersonSearchLayoutCommand normalized =
               new PersonSearchLayoutCommand(
                   command.name(),
+                  command.sharedLayout(),
                   defaultLayout,
+                  command.globalDefaultLayout(),
+                  command.showBadges(),
                   command.infoIndexIds(),
                   command.tagCategoryIds(),
                   command.sort());
           try {
             if (normalized.defaultLayout()) {
-              repository.clearDefaultForUser(tx, userId);
+              repository.clearDefaultForUser(tx, actor.id());
             }
-            UUID layoutId = repository.insert(tx, userId, normalized);
-            return repository.findById(tx, userId, layoutId).orElseThrow();
+            if (normalized.globalDefaultLayout()) {
+              repository.clearGlobalDefault(tx);
+            }
+            UUID layoutId = repository.insert(tx, actor.id(), normalized);
+            return repository.findAccessibleById(tx, actor.id(), layoutId).orElseThrow();
           } catch (DataAccessException exception) {
             throw new BadRequestException("Invalid or duplicate search layout");
           }
         });
   }
 
-  public PersonSearchLayout update(UUID userId, UUID layoutId, PersonSearchLayoutRequest request) {
-    PersonSearchLayoutCommand command = validate(request);
+  public PersonSearchLayout update(AuthenticatedUser actor, UUID layoutId, PersonSearchLayoutRequest request) {
+    PersonSearchLayoutCommand command = validate(actor, request);
     return dsl.transactionResult(
         configuration -> {
           DSLContext tx = configuration.dsl();
-          repository
-              .findById(tx, userId, layoutId)
-              .orElseThrow(() -> new NoSuchElementException("Search layout not found"));
+          PersonSearchLayout existing =
+              repository
+                  .findAccessibleById(tx, actor.id(), layoutId)
+                  .orElseThrow(() -> new NoSuchElementException("Search layout not found"));
+          requireCanManage(actor, existing);
+          if (existing.sharedLayout() != command.sharedLayout()) {
+            throw new BadRequestException("Search layout sharing cannot be changed");
+          }
           try {
             if (command.defaultLayout()) {
-              repository.clearDefaultForUser(tx, userId);
+              repository.clearDefaultForUser(tx, actor.id());
             }
-            boolean updated = repository.update(tx, userId, layoutId, command);
+            if (command.globalDefaultLayout()) {
+              repository.clearGlobalDefault(tx);
+            }
+            boolean updated = repository.update(tx, layoutId, command);
             if (!updated) {
               throw new NoSuchElementException("Search layout not found");
             }
-            return repository.findById(tx, userId, layoutId).orElseThrow();
+            return repository.findAccessibleById(tx, actor.id(), layoutId).orElseThrow();
           } catch (DataAccessException exception) {
             throw new BadRequestException("Invalid or duplicate search layout");
           }
         });
   }
 
-  public void delete(UUID userId, UUID layoutId) {
-    if (!repository.delete(dsl, userId, layoutId)) {
+  public void delete(AuthenticatedUser actor, UUID layoutId) {
+    PersonSearchLayout existing =
+        repository
+            .findAccessibleById(dsl, actor.id(), layoutId)
+            .orElseThrow(() -> new NoSuchElementException("Search layout not found"));
+    requireCanManage(actor, existing);
+    if (!repository.delete(dsl, layoutId)) {
       throw new NoSuchElementException("Search layout not found");
     }
   }
 
-  private PersonSearchLayoutCommand validate(PersonSearchLayoutRequest request) {
+  private PersonSearchLayoutCommand validate(AuthenticatedUser actor, PersonSearchLayoutRequest request) {
     if (request == null) {
       throw new BadRequestException("Search layout payload is required");
     }
@@ -111,6 +138,20 @@ public class PersonSearchLayoutService {
     List<UUID> infoIndexIds = normalizeIds(request.getInfoIndexIds());
     List<UUID> tagCategoryIds = normalizeIds(request.getTagCategoryIds());
     PersonSearchLayoutSort sort = normalizeSort(request.getSort());
+    boolean sharedLayout = Boolean.TRUE.equals(request.getSharedLayout());
+    boolean defaultLayout = Boolean.TRUE.equals(request.getDefaultLayout());
+    boolean globalDefaultLayout = Boolean.TRUE.equals(request.getGlobalDefaultLayout());
+    boolean showBadges = Boolean.TRUE.equals(request.getShowBadges());
+
+    if (sharedLayout && !isAdmin(actor)) {
+      throw new ForbiddenException("Admin permission required for shared search layouts");
+    }
+    if (globalDefaultLayout && !sharedLayout) {
+      throw new BadRequestException("Global default search layout must be shared");
+    }
+    if (sharedLayout && defaultLayout) {
+      throw new BadRequestException("Shared search layouts cannot be personal defaults");
+    }
 
     if (repository.countExistingInfoIndexIds(dsl, infoIndexIds) != infoIndexIds.size()) {
       throw new BadRequestException("One or more info index ids do not exist");
@@ -131,10 +172,26 @@ public class PersonSearchLayoutService {
 
     return new PersonSearchLayoutCommand(
         name,
-        Boolean.TRUE.equals(request.getDefaultLayout()),
+        sharedLayout,
+        defaultLayout,
+        globalDefaultLayout,
+        showBadges,
         infoIndexIds,
         tagCategoryIds,
         sort);
+  }
+
+  private void requireCanManage(AuthenticatedUser actor, PersonSearchLayout layout) {
+    if (!layout.sharedLayout()) {
+      return;
+    }
+    if (!isAdmin(actor)) {
+      throw new ForbiddenException("Admin permission required for shared search layouts");
+    }
+  }
+
+  private boolean isAdmin(AuthenticatedUser actor) {
+    return actor.permissions().contains(authConfig.adminRole());
   }
 
   private List<UUID> normalizeIds(List<UUID> ids) {

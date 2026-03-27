@@ -47,6 +47,18 @@
 
         <form id="admin-user-form" class="stack">
             <label>
+                <span data-translation-key="username">Username</span>
+                <input id="admin-user-username" type="text" readonly>
+            </label>
+            <label>
+                <span data-translation-key="display-name">Display name</span>
+                <input id="admin-user-display-name" type="text" readonly>
+            </label>
+            <label>
+                <span data-translation-key="email">Email</span>
+                <input id="admin-user-email" type="email" readonly>
+            </label>
+            <label>
                 <span data-translation-key="linked-person-search">Linked person search</span>
                 <input id="admin-user-person-search" type="search" placeholder="Search people">
             </label>
@@ -71,6 +83,7 @@
 
             <div class="toolbar">
                 <button type="submit" data-translation-key="save-user-access">Save access</button>
+                <button id="admin-user-delete" type="button" class="quiet-button" data-translation-key="delete-user">Delete user</button>
             </div>
             <p id="admin-user-status" class="status" role="status" aria-live="polite"></p>
         </form>

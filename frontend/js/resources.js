@@ -76,6 +76,9 @@ export const boonApi = {
 
 export const eventApi = {
     ...createRestResource("/api/event"),
+    list(options = {}) {
+        return apiGet("/api/event", options);
+    },
     listByHost(personId, options = {}) {
         return apiGet(`/api/event/host/${encodeURIComponent(personId)}`, options);
     },

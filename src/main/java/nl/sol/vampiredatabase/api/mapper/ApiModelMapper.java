@@ -173,7 +173,10 @@ public class ApiModelMapper {
     return new PersonSearchLayoutResponse()
         .id(layout.id())
         .name(layout.name())
+        .sharedLayout(layout.sharedLayout())
         .defaultLayout(layout.defaultLayout())
+        .globalDefaultLayout(layout.globalDefaultLayout())
+        .showBadges(layout.showBadges())
         .infoIndexIds(layout.infoIndexIds())
         .tagCategoryIds(layout.tagCategoryIds())
         .sort(toPersonSort(layout.sort()));

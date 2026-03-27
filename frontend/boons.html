@@ -45,7 +45,47 @@
             </div>
             <div id="boons-actions" class="toolbar"></div>
         </div>
+        <form class="pagination-controls pagination-controls-compact js-pagination-controls" novalidate>
+            <div class="pagination-buttons">
+                <button type="button" class="quiet-button" data-page-action="first" aria-label="First page">&lt;&lt;</button>
+                <button type="button" class="quiet-button" data-page-action="previous" aria-label="Previous page">&lt;</button>
+            </div>
+            <label class="pagination-page-input">
+                <span>Page</span>
+                <input type="number" min="1" step="1" inputmode="numeric" data-page-input>
+            </label>
+            <label class="pagination-size-input">
+                <span>Per page</span>
+                <input type="number" min="10" max="100" step="1" inputmode="numeric" data-page-size-input>
+            </label>
+            <p class="hint pagination-total" data-page-total>of 1</p>
+            <button type="submit" class="quiet-button" data-page-action="go">Go</button>
+            <div class="pagination-buttons">
+                <button type="button" class="quiet-button" data-page-action="next" aria-label="Next page">&gt;</button>
+                <button type="button" class="quiet-button" data-page-action="last" aria-label="Last page">&gt;&gt;</button>
+            </div>
+        </form>
         <div id="boons-list" class="stack"></div>
+        <form class="pagination-controls pagination-controls-compact pagination-controls-bottom js-pagination-controls" novalidate>
+            <div class="pagination-buttons">
+                <button type="button" class="quiet-button" data-page-action="first" aria-label="First page">&lt;&lt;</button>
+                <button type="button" class="quiet-button" data-page-action="previous" aria-label="Previous page">&lt;</button>
+            </div>
+            <label class="pagination-page-input">
+                <span>Page</span>
+                <input type="number" min="1" step="1" inputmode="numeric" data-page-input>
+            </label>
+            <label class="pagination-size-input">
+                <span>Per page</span>
+                <input type="number" min="10" max="100" step="1" inputmode="numeric" data-page-size-input>
+            </label>
+            <p class="hint pagination-total" data-page-total>of 1</p>
+            <button type="submit" class="quiet-button" data-page-action="go">Go</button>
+            <div class="pagination-buttons">
+                <button type="button" class="quiet-button" data-page-action="next" aria-label="Next page">&gt;</button>
+                <button type="button" class="quiet-button" data-page-action="last" aria-label="Last page">&gt;&gt;</button>
+            </div>
+        </form>
     </section>
 </main>
 </div>

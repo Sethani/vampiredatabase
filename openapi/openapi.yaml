@@ -2581,7 +2581,16 @@ components:
       properties:
         name:
           type: string
+        sharedLayout:
+          type: boolean
+          default: false
         defaultLayout:
+          type: boolean
+          default: false
+        globalDefaultLayout:
+          type: boolean
+          default: false
+        showBadges:
           type: boolean
           default: false
         infoIndexIds:
@@ -2602,14 +2611,20 @@ components:
 
     PersonSearchLayoutResponse:
       type: object
-      required: [id, name, defaultLayout, infoIndexIds, tagCategoryIds]
+      required: [id, name, sharedLayout, defaultLayout, globalDefaultLayout, showBadges, infoIndexIds, tagCategoryIds]
       properties:
         id:
           type: string
           format: uuid
         name:
           type: string
+        sharedLayout:
+          type: boolean
         defaultLayout:
+          type: boolean
+        globalDefaultLayout:
+          type: boolean
+        showBadges:
           type: boolean
         infoIndexIds:
           type: array
