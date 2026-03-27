@@ -6,6 +6,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import javax.sql.DataSource;
 import nl.sol.vampiredatabase.auth.service.PasswordService;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -22,9 +23,9 @@ public class DevSeedFlywayRunner {
   private final int personCount;
   private final int boonCount;
   private final int eventCount;
-  private final String seededUsername;
-  private final String seededPassword;
-  private final String seededEmail;
+  private final Optional<String> seededUsername;
+  private final Optional<String> seededPassword;
+  private final Optional<String> seededEmail;
   private final PasswordService passwordService;
 
   @Inject
@@ -45,9 +46,9 @@ public class DevSeedFlywayRunner {
           int boonCount,
       @ConfigProperty(name = "app.flyway.dev-seed.event-count", defaultValue = "16")
           int eventCount,
-      @ConfigProperty(name = "dev.seeded.user", defaultValue = "") String seededUsername,
-      @ConfigProperty(name = "dev.seeded.password", defaultValue = "") String seededPassword,
-      @ConfigProperty(name = "dev.seeded.email", defaultValue = "") String seededEmail) {
+      @ConfigProperty(name = "dev.seeded.user") Optional<String> seededUsername,
+      @ConfigProperty(name = "dev.seeded.password") Optional<String> seededPassword,
+      @ConfigProperty(name = "dev.seeded.email") Optional<String> seededEmail) {
     this.dataSource = dataSource;
     this.passwordService = passwordService;
     this.migrateAtStart = migrateAtStart;
@@ -66,20 +67,21 @@ public class DevSeedFlywayRunner {
       return;
     }
 
+    String normalizedSeededUsername = seededUsername.map(String::trim).orElse("");
+    String normalizedSeededPassword = seededPassword.orElse("");
+    String normalizedSeededEmail = seededEmail.map(String::trim).orElse("");
+
     Map<String, String> placeholders = new HashMap<>();
     placeholders.put("person_count", Integer.toString(personCount));
     placeholders.put("boon_count", Integer.toString(boonCount));
     placeholders.put("event_count", Integer.toString(eventCount));
-    placeholders.put("seeded_username", seededUsername == null ? "" : seededUsername.trim());
-    placeholders.put("seeded_email", seededEmail == null ? "" : seededEmail.trim());
+    placeholders.put("seeded_username", normalizedSeededUsername);
+    placeholders.put("seeded_email", normalizedSeededEmail);
     placeholders.put(
         "seeded_password_hash",
-        seededUsername == null
-                || seededUsername.isBlank()
-                || seededPassword == null
-                || seededPassword.isBlank()
+        normalizedSeededUsername.isBlank() || normalizedSeededPassword.isBlank()
             ? ""
-            : passwordService.hash(seededPassword));
+            : passwordService.hash(normalizedSeededPassword));
 
     Flyway.configure()
         .dataSource(dataSource)
