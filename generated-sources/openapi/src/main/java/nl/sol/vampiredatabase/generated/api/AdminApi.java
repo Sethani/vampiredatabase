@@ -13,6 +13,7 @@ import nl.sol.vampiredatabase.generated.model.AdminIndexLanguageResponse;
 import nl.sol.vampiredatabase.generated.model.AdminIndexTagRequest;
 import nl.sol.vampiredatabase.generated.model.AdminIndexTagResponse;
 import nl.sol.vampiredatabase.generated.model.AdminPingResponse;
+import nl.sol.vampiredatabase.generated.model.AdminReorderRequest;
 import nl.sol.vampiredatabase.generated.model.AdminUserAccessRequest;
 import nl.sol.vampiredatabase.generated.model.AdminUserAccessResponse;
 import nl.sol.vampiredatabase.generated.model.ErrorResponse;
@@ -48,7 +49,7 @@ import jakarta.validation.Valid;
     )
 })
 @Path("/api/admin")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T16:26:17.543884300+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T17:21:37.771709200+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public interface AdminApi {
 
     @GET
@@ -510,6 +511,38 @@ public interface AdminApi {
         })
     })
     Response listAdminIndexTags();
+
+    @PUT
+    @Path("/index/categories/reorder")
+    @Consumes({ "application/json" })
+    @Produces({ "application/json" })
+    @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
+             @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
+    })
+    @org.eclipse.microprofile.openapi.annotations.Operation(operationId = "reorderAdminIndexCategories", summary = "Reorder category index definitions", description = "")
+    @org.eclipse.microprofile.openapi.annotations.tags.Tag(name="Admin")
+    @org.eclipse.microprofile.openapi.annotations.responses.APIResponses(value = { 
+        @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "200", description = "Reordered category index definitions",  content = { 
+               @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexCategoryResponse.class, type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.ARRAY ))
+        })
+    })
+    Response reorderAdminIndexCategories(@Valid @NotNull AdminReorderRequest adminReorderRequest);
+
+    @PUT
+    @Path("/index/info-types/reorder")
+    @Consumes({ "application/json" })
+    @Produces({ "application/json" })
+    @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
+             @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
+    })
+    @org.eclipse.microprofile.openapi.annotations.Operation(operationId = "reorderAdminIndexInfos", summary = "Reorder info index definitions", description = "")
+    @org.eclipse.microprofile.openapi.annotations.tags.Tag(name="Admin")
+    @org.eclipse.microprofile.openapi.annotations.responses.APIResponses(value = { 
+        @org.eclipse.microprofile.openapi.annotations.responses.APIResponse(responseCode = "200", description = "Reordered info index definitions",  content = { 
+               @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexInfoResponse.class, type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.ARRAY ))
+        })
+    })
+    Response reorderAdminIndexInfos(@Valid @NotNull AdminReorderRequest adminReorderRequest);
 
     @PUT
     @Path("/users/{id}/access")

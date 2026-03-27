@@ -151,6 +151,20 @@ public class IndexCategoryRepository {
             .fetch(USER_DATA_SECURITY.INDEX_DATA_SECURITY_ID));
   }
 
+  public int nextViewOrder(DSLContext dsl) {
+    Integer maxViewOrder =
+        dsl.select(DSL.max(INDEX_CATEGORY.VIEW_ORDER)).from(INDEX_CATEGORY).fetchOne(0, Integer.class);
+    return maxViewOrder == null ? 1 : maxViewOrder + 1;
+  }
+
+  public boolean updateViewOrder(DSLContext dsl, UUID id, int viewOrder) {
+    return dsl.update(INDEX_CATEGORY)
+            .set(INDEX_CATEGORY.VIEW_ORDER, viewOrder)
+            .where(INDEX_CATEGORY.ID.eq(id))
+            .execute()
+        == 1;
+  }
+
   private IndexCategory mapRecord(org.jooq.Record record) {
     return new IndexCategory(
         record.get(INDEX_CATEGORY.ID),

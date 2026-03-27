@@ -14,11 +14,12 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("AdminIndexInfoRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T16:26:17.543884300+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T17:21:37.771709200+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class AdminIndexInfoRequest   {
   private String name;
   private UUID indexDataSecurityId;
   private Boolean baseInfo;
+  private Integer viewOrder;
 
   public AdminIndexInfoRequest() {
   }
@@ -87,6 +88,25 @@ public class AdminIndexInfoRequest   {
     this.baseInfo = baseInfo;
   }
 
+  /**
+   **/
+  public AdminIndexInfoRequest viewOrder(Integer viewOrder) {
+    this.viewOrder = viewOrder;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("viewOrder")
+  public Integer getViewOrder() {
+    return viewOrder;
+  }
+
+  @JsonProperty("viewOrder")
+  public void setViewOrder(Integer viewOrder) {
+    this.viewOrder = viewOrder;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -99,12 +119,13 @@ public class AdminIndexInfoRequest   {
     AdminIndexInfoRequest adminIndexInfoRequest = (AdminIndexInfoRequest) o;
     return Objects.equals(this.name, adminIndexInfoRequest.name) &&
         Objects.equals(this.indexDataSecurityId, adminIndexInfoRequest.indexDataSecurityId) &&
-        Objects.equals(this.baseInfo, adminIndexInfoRequest.baseInfo);
+        Objects.equals(this.baseInfo, adminIndexInfoRequest.baseInfo) &&
+        Objects.equals(this.viewOrder, adminIndexInfoRequest.viewOrder);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(name, indexDataSecurityId, baseInfo);
+    return Objects.hash(name, indexDataSecurityId, baseInfo, viewOrder);
   }
 
   @Override
@@ -115,6 +136,7 @@ public class AdminIndexInfoRequest   {
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
     sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
     sb.append("    baseInfo: ").append(toIndentedString(baseInfo)).append("\n");
+    sb.append("    viewOrder: ").append(toIndentedString(viewOrder)).append("\n");
     sb.append("}");
     return sb.toString();
   }

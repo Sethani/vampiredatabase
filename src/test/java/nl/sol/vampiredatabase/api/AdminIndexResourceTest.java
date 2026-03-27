@@ -3,6 +3,7 @@ package nl.sol.vampiredatabase.api;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
@@ -183,6 +184,82 @@ class AdminIndexResourceTest {
   }
 
   @Test
+  void adminCanReorderInfoTypesAndNormalizeLegacyDuplicateOrderValues() {
+    registerBootstrapAdmin();
+    String accessToken = loginAndGetAccessToken("bootstrap_admin", ADMIN_PASSWORD);
+
+    String firstInfoId = insertIndexInfo("alpha_info", 7, false).toString();
+    String secondInfoId = insertIndexInfo("beta_info", 7, true).toString();
+    String thirdInfoId = insertIndexInfo("gamma_info", 11, false).toString();
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"ids\":[\"%s\",\"%s\",\"%s\"]}".formatted(thirdInfoId, firstInfoId, secondInfoId))
+        .when()
+        .put("/api/admin/index/info-types/reorder")
+        .then()
+        .statusCode(200)
+        .body("", hasSize(3))
+        .body("[0].id", equalTo(thirdInfoId))
+        .body("[0].viewOrder", equalTo(1))
+        .body("[1].id", equalTo(firstInfoId))
+        .body("[1].viewOrder", equalTo(2))
+        .body("[2].id", equalTo(secondInfoId))
+        .body("[2].viewOrder", equalTo(3));
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"name\":\"delta_info\"}")
+        .when()
+        .post("/api/admin/index/info-types")
+        .then()
+        .statusCode(201)
+        .body("viewOrder", equalTo(4));
+  }
+
+  @Test
+  void adminCanReorderCategoriesAndNormalizeLegacyDuplicateOrderValues() {
+    registerBootstrapAdmin();
+    String accessToken = loginAndGetAccessToken("bootstrap_admin", ADMIN_PASSWORD);
+
+    String firstCategoryId = insertIndexCategory("alpha_category", 4, true).toString();
+    String secondCategoryId = insertIndexCategory("beta_category", 4, true).toString();
+    String thirdCategoryId = insertIndexCategory("gamma_category", 9, false).toString();
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"ids\":[\"%s\",\"%s\",\"%s\"]}".formatted(secondCategoryId, thirdCategoryId, firstCategoryId))
+        .when()
+        .put("/api/admin/index/categories/reorder")
+        .then()
+        .statusCode(200)
+        .body("", hasSize(3))
+        .body("[0].id", equalTo(secondCategoryId))
+        .body("[0].viewOrder", equalTo(1))
+        .body("[1].id", equalTo(thirdCategoryId))
+        .body("[1].viewOrder", equalTo(2))
+        .body("[2].id", equalTo(firstCategoryId))
+        .body("[2].viewOrder", equalTo(3));
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"name\":\"delta_category\"}")
+        .when()
+        .post("/api/admin/index/categories")
+        .then()
+        .statusCode(201)
+        .body("viewOrder", equalTo(4));
+  }
+
+  @Test
   void adminCanUploadBadgeForTagIndex() throws Exception {
     registerBootstrapAdmin();
     String accessToken = loginAndGetAccessToken("bootstrap_admin", ADMIN_PASSWORD);
@@ -287,6 +364,42 @@ class AdminIndexResourceTest {
 
     org.junit.jupiter.api.Assertions.assertTrue(
         Files.exists(PostgresTestResource.activeBadgeDirectory().resolve(generatedFilename)));
+  }
+
+  private UUID insertIndexInfo(String nameValue, int viewOrder, boolean baseInfo) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_info")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("index_data_security_id")),
+            field(name("view_order")),
+            field(name("base_info")))
+        .values(id, nameValue, null, viewOrder, baseInfo)
+        .execute();
+    return id;
+  }
+
+  private UUID insertIndexCategory(String nameValue, int viewOrder, boolean menu) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_category")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("index_data_security_id")),
+            field(name("view_order")),
+            field(name("menu")))
+        .values(id, nameValue, null, viewOrder, menu)
+        .execute();
+    dsl.insertInto(table(name("translations_category")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
+        .values(UUID.randomUUID(), id, "EN", nameValue)
+        .execute();
+    return id;
   }
 
   @Test

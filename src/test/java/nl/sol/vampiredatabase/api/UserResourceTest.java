@@ -46,6 +46,7 @@ class UserResourceTest {
     dsl.deleteFrom(table(name("users"))).execute();
     dsl.deleteFrom(table(name("person"))).execute();
     dsl.deleteFrom(table(name("translations_site_elements"))).execute();
+    dsl.deleteFrom(table(name("translations_boon"))).execute();
     dsl.deleteFrom(table(name("translations_tags"))).execute();
     dsl.deleteFrom(table(name("translations_category"))).execute();
     dsl.deleteFrom(table(name("translations_info"))).execute();
@@ -311,6 +312,24 @@ class UserResourceTest {
             .from(table(name("metadata")))
             .where(field(name("id"), UUID.class).eq(metadataId))
             .fetchOne(field(name("created_by"), UUID.class)));
+  }
+
+  @Test
+  void cannotDeleteUserWhenThatWouldLeaveZeroAdmins() {
+    String adminUserId = registerUser("bootstrap_admin", "Secret123!");
+    String adminAccessToken = loginAndGetAccessToken("bootstrap_admin", "Secret123!");
+
+    given()
+        .auth()
+        .oauth2(adminAccessToken)
+        .when()
+        .delete("/api/users/{id}", adminUserId)
+        .then()
+        .statusCode(400);
+
+    org.junit.jupiter.api.Assertions.assertTrue(
+        dsl.fetchExists(
+            table(name("users")), field(name("id"), UUID.class).eq(UUID.fromString(adminUserId))));
   }
 
   private UUID insertUser(String username, String password, String permissionName) {

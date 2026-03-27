@@ -89,22 +89,29 @@ public class IndexInfoRepository {
 
   public IndexInfo insert(DSLContext dsl, IndexInfoWriteRequest request) {
     UUID id = UUID.randomUUID();
-    dsl.insertInto(INDEX_INFO)
-        .columns(INDEX_INFO.ID, INDEX_INFO.NAME, INDEX_INFO.INDEX_DATA_SECURITY_ID, INDEX_INFO_BASE_INFO)
-        .values(id, request.name(), request.indexDataSecurityId(), request.baseInfo())
-        .execute();
+    var insert =
+        dsl.insertInto(INDEX_INFO)
+            .set(INDEX_INFO.ID, id)
+            .set(INDEX_INFO.NAME, request.name())
+            .set(INDEX_INFO.INDEX_DATA_SECURITY_ID, request.indexDataSecurityId())
+            .set(INDEX_INFO_BASE_INFO, request.baseInfo());
+    if (request.viewOrder() != null) {
+      insert.set(INDEX_INFO.VIEW_ORDER, request.viewOrder());
+    }
+    insert.execute();
     return findById(dsl, id).orElseThrow();
   }
 
   public IndexInfo update(DSLContext dsl, UUID id, IndexInfoWriteRequest request) {
-    boolean updated =
+    var update =
         dsl.update(INDEX_INFO)
-                .set(INDEX_INFO.NAME, request.name())
-                .set(INDEX_INFO.INDEX_DATA_SECURITY_ID, request.indexDataSecurityId())
-                .set(INDEX_INFO_BASE_INFO, request.baseInfo())
-                .where(INDEX_INFO.ID.eq(id))
-                .execute()
-            == 1;
+            .set(INDEX_INFO.NAME, request.name())
+            .set(INDEX_INFO.INDEX_DATA_SECURITY_ID, request.indexDataSecurityId())
+            .set(INDEX_INFO_BASE_INFO, request.baseInfo());
+    if (request.viewOrder() != null) {
+      update.set(INDEX_INFO.VIEW_ORDER, request.viewOrder());
+    }
+    boolean updated = update.where(INDEX_INFO.ID.eq(id)).execute() == 1;
 
     if (!updated) {
       return null;
@@ -137,6 +144,15 @@ public class IndexInfoRepository {
             .from(USER_DATA_SECURITY)
             .where(USER_DATA_SECURITY.USER_ID.eq(userId))
             .fetch(USER_DATA_SECURITY.INDEX_DATA_SECURITY_ID));
+  }
+
+  public int nextViewOrder(DSLContext dsl) {
+    Integer maxViewOrder = dsl.select(DSL.max(INDEX_INFO.VIEW_ORDER)).from(INDEX_INFO).fetchOne(0, Integer.class);
+    return maxViewOrder == null ? 1 : maxViewOrder + 1;
+  }
+
+  public boolean updateViewOrder(DSLContext dsl, UUID id, int viewOrder) {
+    return dsl.update(INDEX_INFO).set(INDEX_INFO.VIEW_ORDER, viewOrder).where(INDEX_INFO.ID.eq(id)).execute() == 1;
   }
 
   private IndexInfo mapRecord(org.jooq.Record record) {

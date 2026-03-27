@@ -1,6 +1,7 @@
 import { initializeShell } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
 import { adminIndexApi, referenceApi } from "/js/resources.js";
+import { createVerticalReorderController } from "/js/ui/reorderable.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 import { renderFields, populateFields, readFields } from "/js/ui/form.js";
 import { renderTable } from "/js/ui/table.js";
@@ -22,17 +23,20 @@ const t = await loadTranslationsMap("admin-indexes", true);
 const datasets = {};
 let currentType = "infoTypes";
 let editingId = null;
+const reorderController = createVerticalReorderController({
+    itemSelector: ".admin-index-row"
+});
 
 const configs = {
     infoTypes: {
         label: () => tr("info-types", "Info Types"),
         hint: () => tr("info-types-hint", "Defines the info fields users can fill on person records."),
         resource: adminIndexApi.infoTypes,
+        reorderEnabled: true,
         columns: [
             { header: () => tr("name", "Name"), key: "name" },
             { header: () => tr("base-info", "Base Info"), render: (row) => row.baseInfo ? tr("yes", "Yes") : "" },
-            { header: () => tr("security", "Security"), render: (row) => labelFor("dataSecurity", row.indexDataSecurityId) },
-            { header: () => tr("order", "Order"), render: (row) => row.viewOrder ?? "" }
+            { header: () => tr("security", "Security"), render: (row) => labelFor("dataSecurity", row.indexDataSecurityId) }
         ],
         fields: [
             { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("apparent-age", "Apparent age") },
@@ -44,17 +48,16 @@ const configs = {
         label: () => tr("tag-categories", "Tag Categories"),
         hint: () => tr("tag-categories-hint", "Defines the groups shown in menus and person search projections."),
         resource: adminIndexApi.categories,
+        reorderEnabled: true,
         columns: [
             { header: () => tr("name", "Name"), key: "name" },
             { header: () => tr("menu", "Menu"), render: (row) => row.menu ? tr("yes", "Yes") : "" },
-            { header: () => tr("security", "Security"), render: (row) => labelFor("dataSecurity", row.indexDataSecurityId) },
-            { header: () => tr("order", "Order"), render: (row) => row.viewOrder ?? "" }
+            { header: () => tr("security", "Security"), render: (row) => labelFor("dataSecurity", row.indexDataSecurityId) }
         ],
         fields: [
             { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("domain", "Domain") },
             { name: "menu", label: tr("menu", "Menu"), type: "checkbox" },
-            { name: "indexDataSecurityId", label: tr("security", "Security"), type: "select", options: (ctx) => asOptions(ctx.dataSecurity) },
-            { name: "viewOrder", label: tr("order", "Order"), type: "number", step: 1 }
+            { name: "indexDataSecurityId", label: tr("security", "Security"), type: "select", options: (ctx) => asOptions(ctx.dataSecurity) }
         ]
     },
     tags: {
@@ -230,6 +233,10 @@ function renderRows() {
     const config = configs[currentType];
     const rows = datasets[currentType] || [];
     setTableStatus(tr("entries-loaded", `${rows.length} entries loaded.`).replace("{count}", String(rows.length)));
+    if (config.reorderEnabled) {
+        renderReorderableRows(rows);
+        return;
+    }
     renderTable(tableRoot, {
         emptyMessage: tr("no-entries-yet", "No entries yet."),
         columns: [
@@ -246,17 +253,128 @@ function renderRows() {
     });
 }
 
+function renderReorderableRows(rows) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "stack";
+
+    if (rows.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "status";
+        empty.textContent = tr("no-entries-yet", "No entries yet.");
+        wrapper.appendChild(empty);
+        tableRoot.replaceChildren(wrapper);
+        return;
+    }
+
+    for (const row of rows) {
+        wrapper.appendChild(createReorderableRow(row));
+    }
+
+    tableRoot.replaceChildren(wrapper);
+}
+
+function createReorderableRow(row) {
+    const item = document.createElement("div");
+    item.className = "editor-row admin-index-row";
+
+    const leading = document.createElement("div");
+    leading.className = "editor-row-leading";
+
+    const dragHandle = document.createElement("button");
+    dragHandle.type = "button";
+    dragHandle.className = "drag-handle";
+    dragHandle.textContent = "⋮⋮";
+    dragHandle.setAttribute("aria-label", `${tr("reorder", "Reorder")} ${row.name}`);
+    leading.appendChild(dragHandle);
+    item.appendChild(leading);
+
+    const content = document.createElement("div");
+    content.className = "editor-row-label";
+
+    const title = document.createElement("div");
+    title.textContent = row.name || row.id;
+    content.appendChild(title);
+
+    const meta = buildReorderRowMeta(row);
+    if (meta) {
+        const detail = document.createElement("div");
+        detail.className = "editor-row-meta";
+        detail.textContent = meta;
+        content.appendChild(detail);
+    }
+
+    item.appendChild(content);
+    item.appendChild(renderActions(row));
+
+    reorderController.bind({
+        item,
+        handle: dragHandle,
+        id: row[configs[currentType].idField || "id"],
+        onMove: (targetId, placement, sourceId) => reorderRows(String(sourceId), String(targetId), placement)
+    });
+
+    return item;
+}
+
+function buildReorderRowMeta(row) {
+    const details = [];
+    if (currentType === "infoTypes") {
+        details.push(`${tr("base-info", "Base Info")}: ${row.baseInfo ? tr("yes", "Yes") : tr("no", "No")}`);
+    }
+    if (currentType === "categories") {
+        details.push(`${tr("menu", "Menu")}: ${row.menu ? tr("yes", "Yes") : tr("no", "No")}`);
+    }
+    if (row.indexDataSecurityId) {
+        details.push(`${tr("security", "Security")}: ${labelFor("dataSecurity", row.indexDataSecurityId)}`);
+    }
+    return details.join(" · ");
+}
+
+async function reorderRows(sourceId, targetId, placement) {
+    const config = configs[currentType];
+    const rows = [...(datasets[currentType] || [])];
+    const sourceIndex = rows.findIndex((row) => String(row[config.idField || "id"]) === sourceId);
+    const targetIndex = rows.findIndex((row) => String(row[config.idField || "id"]) === targetId);
+    if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) {
+        return;
+    }
+
+    const [movedRow] = rows.splice(sourceIndex, 1);
+    let insertIndex = targetIndex;
+    if (sourceIndex < targetIndex) {
+        insertIndex -= 1;
+    }
+    if (placement === "after") {
+        insertIndex += 1;
+    }
+    rows.splice(insertIndex, 0, movedRow);
+
+    try {
+        setTableStatus(tr("saving-order", "Saving order..."));
+        const reorderedRows = await config.resource.reorder(rows.map((row) => row[config.idField || "id"]));
+        datasets[currentType] = reorderedRows;
+        renderRows();
+        setTableStatus(tr("order-saved", "Order saved."));
+    } catch (error) {
+        setTableStatus(error.message || tr("save-failed", "Save failed."), true);
+        await loadAllDatasets();
+        renderRows();
+    }
+}
+
 function renderActions(row) {
     const wrapper = document.createElement("div");
-    wrapper.className = "toolbar";
+    wrapper.className = "editor-row-actions";
 
     const editButton = document.createElement("button");
     editButton.type = "button";
+    editButton.className = "quiet-button";
     editButton.textContent = tr("edit", "Edit");
     editButton.addEventListener("click", () => {
         editingId = row[configs[currentType].idField || "id"];
         renderEditor();
         setEditorStatus(tr("editing-entry", "Editing entry."));
+        scrollEditorIntoView();
     });
 
     const deleteButton = document.createElement("button");
@@ -281,6 +399,10 @@ function renderActions(row) {
 
     wrapper.append(editButton, deleteButton);
     return wrapper;
+}
+
+function scrollEditorIntoView() {
+    editorForm.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function findRecord(type, id) {

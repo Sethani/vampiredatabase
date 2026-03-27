@@ -342,11 +342,4 @@ Use those only when you intentionally want to wipe the database volume.
 - `current_ind` still needs to become an explicit current/former toggle in editing and display.
 - Admin pages still need cleaner user/person permission assignment workflows where needed.
 - Boon history should be polished further if the current first pass needs UX improvement.
-
-## Likely Stale TODOs
-
-These older TODOs appear to be implemented already and should be treated as verification items rather than open work:
-
-- Admin-managed home-page layouts now appear to support general-use layouts plus shared and personal defaults.
-- Admin person history and rollback now have a dedicated page and frontend flow, so the old “currently broken” note looks stale.
-- Workbench is no longer a live frontend page, so the old “rebuild workbench” note is stale unless a replacement page is planned.
+- Fix broken admin person history and rollback

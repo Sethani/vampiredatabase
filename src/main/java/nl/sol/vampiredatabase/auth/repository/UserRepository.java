@@ -121,6 +121,18 @@ public class UserRepository {
     return dsl.deleteFrom(USERS).where(USERS.ID.eq(id)).execute() == 1;
   }
 
+  public int countAdminUsersExcluding(UUID userId, String adminPermissionName) {
+    return dsl.fetchCount(
+        dsl.select(USERS.ID)
+            .from(USERS)
+            .leftJoin(USER_PERMISSION)
+            .on(USERS.ID.eq(USER_PERMISSION.USER_ID))
+            .leftJoin(INDEX_USER_PERMISSION)
+            .on(USER_PERMISSION.INDEX_USER_PERMISSION_ID.eq(INDEX_USER_PERMISSION.ID))
+            .where(INDEX_USER_PERMISSION.NAME.eq(adminPermissionName))
+            .and(USERS.ID.ne(userId)));
+  }
+
   public Optional<String> findPasswordHashById(UUID id) {
     return dsl.select(USERS.PASSWORD_HASH).from(USERS).where(USERS.ID.eq(id)).fetchOptional(USERS.PASSWORD_HASH);
   }

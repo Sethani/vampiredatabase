@@ -143,6 +143,9 @@ public class UserService {
 
   public void delete(AuthenticatedUser actor, UUID targetUserId) {
     requireSelfOrAdmin(actor, targetUserId);
+    if (userRepository.countAdminUsersExcluding(targetUserId, authConfig.adminRole()) == 0) {
+      throw new BadRequestException("Cannot delete the last remaining admin user");
+    }
     if (!userRepository.delete(targetUserId)) {
       throw new NoSuchElementException("User not found");
     }

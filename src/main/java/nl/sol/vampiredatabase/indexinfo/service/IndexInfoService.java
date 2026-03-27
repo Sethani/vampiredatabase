@@ -1,6 +1,7 @@
 package nl.sol.vampiredatabase.indexinfo.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.transaction.Transactional;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -62,12 +63,26 @@ public class IndexInfoService {
 
   @Transactional
   public IndexInfo create(IndexInfoWriteRequest request) {
-    return repository.insert(dsl, request);
+    Integer requestedViewOrder = request.viewOrder();
+    int resolvedViewOrder = requestedViewOrder == null ? repository.nextViewOrder(dsl) : requestedViewOrder;
+    return repository.insert(
+        dsl,
+        new IndexInfoWriteRequest(
+            request.name(), request.indexDataSecurityId(), request.baseInfo(), resolvedViewOrder));
   }
 
   @Transactional
   public IndexInfo update(UUID id, IndexInfoWriteRequest request) {
-    IndexInfo updated = repository.update(dsl, id, request);
+    IndexInfo existing = getById(id);
+    IndexInfo updated =
+        repository.update(
+            dsl,
+            id,
+            new IndexInfoWriteRequest(
+                request.name(),
+                request.indexDataSecurityId(),
+                request.baseInfo(),
+                request.viewOrder() == null ? existing.viewOrder() : request.viewOrder()));
     if (updated == null) {
       throw new NoSuchElementException("Index info not found");
     }
@@ -75,10 +90,31 @@ public class IndexInfoService {
   }
 
   @Transactional
+  public List<IndexInfo> reorder(List<UUID> orderedIds) {
+    List<IndexInfo> existing = repository.findAll(dsl);
+    validateReorderRequest(
+        orderedIds, existing.stream().map(IndexInfo::id).toList(), "Index info reorder request is incomplete");
+    for (int i = 0; i < orderedIds.size(); i++) {
+      repository.updateViewOrder(dsl, orderedIds.get(i), i + 1);
+    }
+    return repository.findAll(dsl);
+  }
+
+  @Transactional
   public void delete(UUID id) {
     repository.deleteInfoRowsByIndexId(dsl, id);
     if (!repository.deleteIndexInfo(dsl, id)) {
       throw new NoSuchElementException("Index info not found");
+    }
+  }
+
+  private void validateReorderRequest(List<UUID> orderedIds, List<UUID> existingIds, String message) {
+    if (orderedIds == null
+        || orderedIds.size() != existingIds.size()
+        || orderedIds.stream().distinct().count() != orderedIds.size()
+        || !existingIds.containsAll(orderedIds)
+        || !orderedIds.containsAll(existingIds)) {
+      throw new BadRequestException(message);
     }
   }
 }

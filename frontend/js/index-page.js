@@ -4,6 +4,7 @@ import { buildTagDefinitionMap, categoryHasBadgeSupport, collectBadgeMatchesFrom
 import { formatDisplayLabel } from "/js/labels.js";
 import { noteApi, personSearchApi, personSearchLayoutApi, referenceApi } from "/js/resources.js";
 import { renderTable } from "/js/ui/table.js";
+import { createVerticalReorderController } from "/js/ui/reorderable.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 
 const STORAGE_KEY = "vd.personSearch.state.v2";
@@ -135,13 +136,14 @@ let layoutById = new Map();
 
 let openPanel = null;
 let advancedFiltersOpen = false;
-let activeDragState = null;
-let activeTouchDragState = null;
 let lastSearchResponse = null;
 let selectedTagDetails = await loadSelectedTagContext();
 await reloadLayouts();
 let selectedLayoutId = resolveInitialLayoutId();
 let currentState = resolveInitialState();
+const editorRowReorder = createVerticalReorderController({
+    itemSelector: ".editor-row"
+});
 prefillLayoutEditor(layoutById.get(selectedLayoutId) || null);
 
 renderAll();
@@ -1699,74 +1701,10 @@ function createLockedFilterChip(label) {
     return chip;
 }
 
-function clearEditorRowDropIndicators() {
-    document.querySelectorAll(".editor-row.drop-before, .editor-row.drop-after").forEach((element) => {
-        element.classList.remove("drop-before", "drop-after");
-    });
-}
-
-function clearTouchDragState() {
-    if (!activeTouchDragState) {
-        return;
-    }
-    activeTouchDragState.row.classList.remove("dragging");
-    clearEditorRowDropIndicators();
-    activeTouchDragState = null;
-}
-
-function findTouchDropTarget(clientX, clientY, draggedIndex) {
-    const target = document.elementFromPoint(clientX, clientY)?.closest(".editor-row");
-    if (!target) {
-        return null;
-    }
-
-    const targetIndex = Number.parseInt(target.dataset.index || "", 10);
-    if (!Number.isInteger(targetIndex) || targetIndex === draggedIndex) {
-        return null;
-    }
-
-    return {
-        row: target,
-        index: targetIndex,
-        placement: dragPlacement(target, clientY)
-    };
-}
-
-function updateTouchDragTarget(clientX, clientY) {
-    if (!activeTouchDragState) {
-        return;
-    }
-
-    clearEditorRowDropIndicators();
-
-    const target = findTouchDropTarget(clientX, clientY, activeTouchDragState.index);
-    activeTouchDragState.target = target;
-    if (!target) {
-        return;
-    }
-
-    target.row.classList.toggle("drop-before", target.placement === "before");
-    target.row.classList.toggle("drop-after", target.placement === "after");
-}
-
-function maybeAutoScrollTouchDrag(clientY) {
-    const edgeSize = 72;
-    const scrollStep = 18;
-    if (clientY < edgeSize) {
-        window.scrollBy(0, -scrollStep);
-        return;
-    }
-    if (clientY > window.innerHeight - edgeSize) {
-        window.scrollBy(0, scrollStep);
-    }
-}
-
 function createDraggableEditorRow({ label, meta, leadingControl = null, index, onMove, onRemove }) {
     const row = document.createElement("div");
     row.className = "editor-row";
-    row.draggable = true;
     row.dataset.index = String(index);
-    let dragArmed = false;
 
     const leading = document.createElement("div");
     leading.className = "editor-row-leading";
@@ -1776,80 +1714,6 @@ function createDraggableEditorRow({ label, meta, leadingControl = null, index, o
     dragHandle.className = "drag-handle";
     dragHandle.textContent = "⋮⋮";
     dragHandle.setAttribute("aria-label", `${translateLabel(t, "reorder", "Reorder")} ${label}`);
-    dragHandle.addEventListener("pointerdown", (event) => {
-        if (event.pointerType === "touch" || event.pointerType === "pen") {
-            dragArmed = false;
-            clearTouchDragState();
-            dragHandle.setPointerCapture(event.pointerId);
-            row.classList.add("dragging");
-            activeTouchDragState = {
-                pointerId: event.pointerId,
-                handle: dragHandle,
-                row,
-                index,
-                onMove,
-                target: null
-            };
-            updateTouchDragTarget(event.clientX, event.clientY);
-            return;
-        }
-        dragArmed = true;
-    });
-    dragHandle.addEventListener("pointermove", (event) => {
-        if (!activeTouchDragState || activeTouchDragState.pointerId !== event.pointerId) {
-            return;
-        }
-        event.preventDefault();
-        maybeAutoScrollTouchDrag(event.clientY);
-        updateTouchDragTarget(event.clientX, event.clientY);
-    });
-    dragHandle.addEventListener("pointerup", (event) => {
-        if (!activeTouchDragState || activeTouchDragState.pointerId !== event.pointerId) {
-            dragArmed = false;
-            return;
-        }
-        event.preventDefault();
-        updateTouchDragTarget(event.clientX, event.clientY);
-        const touchDragState = activeTouchDragState;
-        const target = touchDragState.target;
-        clearTouchDragState();
-        dragArmed = false;
-        if (!target) {
-            return;
-        }
-        void touchDragState.onMove(target.index, target.placement, touchDragState.index);
-    });
-    dragHandle.addEventListener("pointercancel", (event) => {
-        if (!activeTouchDragState || activeTouchDragState.pointerId !== event.pointerId) {
-            dragArmed = false;
-            return;
-        }
-        clearTouchDragState();
-        dragArmed = false;
-    });
-    dragHandle.addEventListener("lostpointercapture", () => {
-        if (!activeTouchDragState || activeTouchDragState.handle !== dragHandle) {
-            return;
-        }
-        clearTouchDragState();
-        dragArmed = false;
-    });
-    row.addEventListener("dragstart", (event) => {
-        if (!dragArmed) {
-            event.preventDefault();
-            return;
-        }
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", String(index));
-        row.classList.add("dragging");
-        activeDragState = { index };
-    });
-    row.addEventListener("dragend", () => {
-        dragArmed = false;
-        row.classList.remove("dragging");
-        row.classList.remove("drop-before", "drop-after");
-        activeDragState = null;
-    });
 
     if (leadingControl) {
         leading.appendChild(leadingControl);
@@ -1887,40 +1751,15 @@ function createDraggableEditorRow({ label, meta, leadingControl = null, index, o
     actions.appendChild(removeButton);
     row.appendChild(actions);
 
-    row.addEventListener("dragover", (event) => {
-        if (!activeDragState || activeDragState.index === index) {
-            return;
-        }
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "move";
-        const placement = dragPlacement(row, event.clientY);
-        row.classList.toggle("drop-before", placement === "before");
-        row.classList.toggle("drop-after", placement === "after");
-    });
-
-    row.addEventListener("dragleave", (event) => {
-        if (event.currentTarget !== event.target) {
-            return;
-        }
-        row.classList.remove("drop-before", "drop-after");
-    });
-
-    row.addEventListener("drop", (event) => {
-        event.preventDefault();
-        row.classList.remove("drop-before", "drop-after");
-        if (!activeDragState || activeDragState.index === index) {
-            return;
-        }
-        const placement = dragPlacement(row, event.clientY);
-        void onMove(index, placement, activeDragState.index);
+    editorRowReorder.bind({
+        item: row,
+        handle: dragHandle,
+        id: index,
+        onMove: (targetIndex, placement, sourceIndex) =>
+            onMove(Number.parseInt(targetIndex, 10), placement, Number.parseInt(sourceIndex, 10))
     });
 
     return row;
-}
-
-function dragPlacement(row, clientY) {
-    const bounds = row.getBoundingClientRect();
-    return clientY > bounds.top + bounds.height / 2 ? "after" : "before";
 }
 
 function createSortDirectionButton(sortRule, onToggle) {

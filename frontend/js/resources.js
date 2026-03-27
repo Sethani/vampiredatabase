@@ -124,8 +124,18 @@ export const meApi = {
 export const userApi = createRestResource("/api/users");
 
 export const adminIndexApi = {
-    infoTypes: createRestResource("/api/admin/index/info-types"),
-    categories: createRestResource("/api/admin/index/categories"),
+    infoTypes: {
+        ...createRestResource("/api/admin/index/info-types"),
+        reorder(ids, options = {}) {
+            return apiPut("/api/admin/index/info-types/reorder", { ids }, options);
+        }
+    },
+    categories: {
+        ...createRestResource("/api/admin/index/categories"),
+        reorder(ids, options = {}) {
+            return apiPut("/api/admin/index/categories/reorder", { ids }, options);
+        }
+    },
     tags: createRestResource("/api/admin/index/tags"),
     eventTemplates: createRestResource("/api/admin/index/event-templates"),
     boonTypes: createRestResource("/api/admin/index/boon-types"),

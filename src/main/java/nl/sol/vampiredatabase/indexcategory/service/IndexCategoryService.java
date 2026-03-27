@@ -1,6 +1,7 @@
 package nl.sol.vampiredatabase.indexcategory.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.transaction.Transactional;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -69,12 +70,26 @@ public class IndexCategoryService {
 
   @Transactional
   public IndexCategory create(IndexCategoryWriteRequest request) {
-    return repository.insert(dsl, request);
+    Integer requestedViewOrder = request.viewOrder();
+    int resolvedViewOrder = requestedViewOrder == null ? repository.nextViewOrder(dsl) : requestedViewOrder;
+    return repository.insert(
+        dsl,
+        new IndexCategoryWriteRequest(
+            request.name(), request.indexDataSecurityId(), request.menu(), resolvedViewOrder));
   }
 
   @Transactional
   public IndexCategory update(UUID id, IndexCategoryWriteRequest request) {
-    IndexCategory updated = repository.update(dsl, id, request);
+    IndexCategory existing = getById(id);
+    IndexCategory updated =
+        repository.update(
+            dsl,
+            id,
+            new IndexCategoryWriteRequest(
+                request.name(),
+                request.indexDataSecurityId(),
+                request.menu(),
+                request.viewOrder() == null ? existing.viewOrder() : request.viewOrder()));
     if (updated == null) {
       throw new NoSuchElementException("Index category not found");
     }
@@ -82,10 +97,33 @@ public class IndexCategoryService {
   }
 
   @Transactional
+  public List<IndexCategory> reorder(List<UUID> orderedIds) {
+    List<IndexCategory> existing = repository.findAll(dsl);
+    validateReorderRequest(
+        orderedIds,
+        existing.stream().map(IndexCategory::id).toList(),
+        "Index category reorder request is incomplete");
+    for (int i = 0; i < orderedIds.size(); i++) {
+      repository.updateViewOrder(dsl, orderedIds.get(i), i + 1);
+    }
+    return repository.findAll(dsl);
+  }
+
+  @Transactional
   public void delete(UUID id) {
     repository.deleteTagsByCategoryId(dsl, id);
     if (!repository.deleteCategory(dsl, id)) {
       throw new NoSuchElementException("Index category not found");
+    }
+  }
+
+  private void validateReorderRequest(List<UUID> orderedIds, List<UUID> existingIds, String message) {
+    if (orderedIds == null
+        || orderedIds.size() != existingIds.size()
+        || orderedIds.stream().distinct().count() != orderedIds.size()
+        || !existingIds.containsAll(orderedIds)
+        || !orderedIds.containsAll(existingIds)) {
+      throw new BadRequestException(message);
     }
   }
 }

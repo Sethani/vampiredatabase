@@ -1138,6 +1138,52 @@ paths:
         "204":
           description: Category index deleted
 
+  /api/admin/index/info-types/reorder:
+    put:
+      tags: [Admin]
+      operationId: reorderAdminIndexInfos
+      summary: Reorder info index definitions
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminReorderRequest"
+      responses:
+        "200":
+          description: Reordered info index definitions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminIndexInfoResponse"
+
+  /api/admin/index/categories/reorder:
+    put:
+      tags: [Admin]
+      operationId: reorderAdminIndexCategories
+      summary: Reorder category index definitions
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminReorderRequest"
+      responses:
+        "200":
+          description: Reordered category index definitions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminIndexCategoryResponse"
+
   /api/admin/index/tags:
     get:
       tags: [Admin]
@@ -1779,6 +1825,17 @@ components:
             format: uuid
       additionalProperties: false
 
+    AdminReorderRequest:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+
     AdminIndexInfoRequest:
       type: object
       required: [name]
@@ -1791,6 +1848,10 @@ components:
           nullable: true
         baseInfo:
           type: boolean
+        viewOrder:
+          type: integer
+          format: int32
+          nullable: true
       additionalProperties: false
 
     AdminIndexInfoResponse:

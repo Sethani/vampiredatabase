@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.Response;
 import java.util.Objects;
 import java.util.UUID;
 import nl.sol.vampiredatabase.api.mapper.ApiModelMapper;
+import nl.sol.vampiredatabase.api.model.AdminReorderRequest;
 import nl.sol.vampiredatabase.api.model.AdminIndexTagMultipartForm;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.service.AuthService;
@@ -124,6 +125,19 @@ public class AdminIndexResource {
         .build();
   }
 
+  @PUT
+  @Path("/info-types/reorder")
+  @RolesAllowed("Admin")
+  @Tag(name = "Admin")
+  public Response reorderInfoTypes(AdminReorderRequest request) {
+    requireAdminActor();
+    return Response.ok(
+            indexInfoService.reorder(request == null ? null : request.ids()).stream()
+                .map(apiModelMapper::toAdminIndexInfoResponse)
+                .toList())
+        .build();
+  }
+
   @DELETE
   @Path("/info-types/{id}")
   @RolesAllowed("Admin")
@@ -179,6 +193,19 @@ public class AdminIndexResource {
     return Response.ok(
             apiModelMapper.toAdminIndexCategoryResponse(
                 indexCategoryService.update(id, toIndexCategoryWriteRequest(request))))
+        .build();
+  }
+
+  @PUT
+  @Path("/categories/reorder")
+  @RolesAllowed("Admin")
+  @Tag(name = "Admin")
+  public Response reorderCategories(AdminReorderRequest request) {
+    requireAdminActor();
+    return Response.ok(
+            indexCategoryService.reorder(request == null ? null : request.ids()).stream()
+                .map(apiModelMapper::toAdminIndexCategoryResponse)
+                .toList())
         .build();
   }
 
@@ -449,7 +476,10 @@ public class AdminIndexResource {
 
   private IndexInfoWriteRequest toIndexInfoWriteRequest(AdminIndexInfoRequest request) {
     return new IndexInfoWriteRequest(
-        request.getName(), request.getIndexDataSecurityId(), Boolean.TRUE.equals(request.getBaseInfo()));
+        request.getName(),
+        request.getIndexDataSecurityId(),
+        Boolean.TRUE.equals(request.getBaseInfo()),
+        request.getViewOrder());
   }
 
   private IndexCategoryWriteRequest toIndexCategoryWriteRequest(AdminIndexCategoryRequest request) {
