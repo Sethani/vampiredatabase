@@ -136,6 +136,7 @@ let layoutById = new Map();
 let openPanel = null;
 let advancedFiltersOpen = false;
 let activeDragState = null;
+let activeTouchDragState = null;
 let lastSearchResponse = null;
 let selectedTagDetails = await loadSelectedTagContext();
 await reloadLayouts();
@@ -1698,6 +1699,68 @@ function createLockedFilterChip(label) {
     return chip;
 }
 
+function clearEditorRowDropIndicators() {
+    document.querySelectorAll(".editor-row.drop-before, .editor-row.drop-after").forEach((element) => {
+        element.classList.remove("drop-before", "drop-after");
+    });
+}
+
+function clearTouchDragState() {
+    if (!activeTouchDragState) {
+        return;
+    }
+    activeTouchDragState.row.classList.remove("dragging");
+    clearEditorRowDropIndicators();
+    activeTouchDragState = null;
+}
+
+function findTouchDropTarget(clientX, clientY, draggedIndex) {
+    const target = document.elementFromPoint(clientX, clientY)?.closest(".editor-row");
+    if (!target) {
+        return null;
+    }
+
+    const targetIndex = Number.parseInt(target.dataset.index || "", 10);
+    if (!Number.isInteger(targetIndex) || targetIndex === draggedIndex) {
+        return null;
+    }
+
+    return {
+        row: target,
+        index: targetIndex,
+        placement: dragPlacement(target, clientY)
+    };
+}
+
+function updateTouchDragTarget(clientX, clientY) {
+    if (!activeTouchDragState) {
+        return;
+    }
+
+    clearEditorRowDropIndicators();
+
+    const target = findTouchDropTarget(clientX, clientY, activeTouchDragState.index);
+    activeTouchDragState.target = target;
+    if (!target) {
+        return;
+    }
+
+    target.row.classList.toggle("drop-before", target.placement === "before");
+    target.row.classList.toggle("drop-after", target.placement === "after");
+}
+
+function maybeAutoScrollTouchDrag(clientY) {
+    const edgeSize = 72;
+    const scrollStep = 18;
+    if (clientY < edgeSize) {
+        window.scrollBy(0, -scrollStep);
+        return;
+    }
+    if (clientY > window.innerHeight - edgeSize) {
+        window.scrollBy(0, scrollStep);
+    }
+}
+
 function createDraggableEditorRow({ label, meta, leadingControl = null, index, onMove, onRemove }) {
     const row = document.createElement("div");
     row.className = "editor-row";
@@ -1713,8 +1776,63 @@ function createDraggableEditorRow({ label, meta, leadingControl = null, index, o
     dragHandle.className = "drag-handle";
     dragHandle.textContent = "⋮⋮";
     dragHandle.setAttribute("aria-label", `${translateLabel(t, "reorder", "Reorder")} ${label}`);
-    dragHandle.addEventListener("pointerdown", () => {
+    dragHandle.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "touch" || event.pointerType === "pen") {
+            dragArmed = false;
+            clearTouchDragState();
+            dragHandle.setPointerCapture(event.pointerId);
+            row.classList.add("dragging");
+            activeTouchDragState = {
+                pointerId: event.pointerId,
+                handle: dragHandle,
+                row,
+                index,
+                onMove,
+                target: null
+            };
+            updateTouchDragTarget(event.clientX, event.clientY);
+            return;
+        }
         dragArmed = true;
+    });
+    dragHandle.addEventListener("pointermove", (event) => {
+        if (!activeTouchDragState || activeTouchDragState.pointerId !== event.pointerId) {
+            return;
+        }
+        event.preventDefault();
+        maybeAutoScrollTouchDrag(event.clientY);
+        updateTouchDragTarget(event.clientX, event.clientY);
+    });
+    dragHandle.addEventListener("pointerup", (event) => {
+        if (!activeTouchDragState || activeTouchDragState.pointerId !== event.pointerId) {
+            dragArmed = false;
+            return;
+        }
+        event.preventDefault();
+        updateTouchDragTarget(event.clientX, event.clientY);
+        const touchDragState = activeTouchDragState;
+        const target = touchDragState.target;
+        clearTouchDragState();
+        dragArmed = false;
+        if (!target) {
+            return;
+        }
+        void touchDragState.onMove(target.index, target.placement, touchDragState.index);
+    });
+    dragHandle.addEventListener("pointercancel", (event) => {
+        if (!activeTouchDragState || activeTouchDragState.pointerId !== event.pointerId) {
+            dragArmed = false;
+            return;
+        }
+        clearTouchDragState();
+        dragArmed = false;
+    });
+    dragHandle.addEventListener("lostpointercapture", () => {
+        if (!activeTouchDragState || activeTouchDragState.handle !== dragHandle) {
+            return;
+        }
+        clearTouchDragState();
+        dragArmed = false;
     });
     row.addEventListener("dragstart", (event) => {
         if (!dragArmed) {

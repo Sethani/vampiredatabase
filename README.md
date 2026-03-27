@@ -78,6 +78,8 @@ After startup:
 - fake seeded boons default to `14`
 - fake seeded events default to `16`
 - all three can be overridden from `.env` or the shell
+- if `DEV_SEEDED_USER` and `DEV_SEEDED_PASSWORD` are set, the dev seed also creates or updates that login and grants it `Admin`
+- `DEV_SEEDED_EMAIL` is optional and is stored on that seeded user when provided
 - because the dev seed runs only during destructive rebuilds, changing counts requires a fresh rebuild, not just an API restart
 
 Example `.env` overrides:
@@ -86,7 +88,18 @@ Example `.env` overrides:
 APP_FLYWAY_DEV_SEED_PERSON_COUNT=120
 APP_FLYWAY_DEV_SEED_BOON_COUNT=60
 APP_FLYWAY_DEV_SEED_EVENT_COUNT=40
+DEV_SEEDED_USER=DevAdmin
+DEV_SEEDED_PASSWORD=ChangeMe123!
+DEV_SEEDED_EMAIL=admin@example.com
 ```
+
+How the seeded dev login works:
+
+- `docker-compose.dev.yml` passes `DEV_SEEDED_USER`, `DEV_SEEDED_PASSWORD`, and `DEV_SEEDED_EMAIL` into the API container
+- on startup, the dev-seed Flyway runner hashes the plaintext password and injects the values as migration placeholders
+- the dev-only seed migration inserts that user into `users`, or updates it if the username already exists
+- the same migration grants the seeded user the `Admin` permission
+- because this happens inside the destructive dev seed, changing these values takes effect on the next forced dev rebuild
 
 Shell override example:
 
@@ -96,10 +109,6 @@ $env:APP_FLYWAY_DEV_SEED_BOON_COUNT=60
 $env:APP_FLYWAY_DEV_SEED_EVENT_COUNT=40
 docker compose -p vampiredatabase-dev -f docker-compose.dev.yml up -d --build --force-recreate
 ```
-
-Compatibility note:
-
-- the project now tolerates the common typo `APP_FLYAWAY_DEV_SEED_*` in dev config, but `APP_FLYWAY_DEV_SEED_*` is the canonical spelling and should be preferred
 
 Useful follow-up checks:
 
