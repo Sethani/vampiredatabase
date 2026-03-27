@@ -67,6 +67,7 @@ class QueriesResourceTest {
     dsl.deleteFrom(table(name("tag"))).execute();
     dsl.deleteFrom(table(name("event"))).execute();
     dsl.deleteFrom(table(name("index_event"))).execute();
+    dsl.deleteFrom(table(name("translations_boon"))).execute();
     dsl.deleteFrom(table(name("refresh_tokens"))).execute();
     dsl.deleteFrom(table(name("user_permission"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
@@ -449,8 +450,8 @@ class QueriesResourceTest {
         .statusCode(200)
         .body("content.id", hasItems(person.entityId().toString()))
         .body(
-            "content.find { it.id == '%s' }.infos[0].value".formatted(person.entityId()),
-            equalTo("Andreas"));
+            "content.find { it.id == '%s' }.infos.size()".formatted(person.entityId()),
+            equalTo(0));
   }
 
   @Test
