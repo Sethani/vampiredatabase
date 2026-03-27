@@ -16,5 +16,6 @@ public record InfoVersion(
     UUID personId,
     UUID indexDataSecurityId,
     boolean privacyInd,
+    boolean statusCurrentInd,
     boolean currentInd)
     implements VersionedEntity {}

@@ -243,6 +243,7 @@ public class ApiModelMapper {
         .id(info.entityId())
         .indexId(info.indexId())
         .value(info.value())
+        .currentInd(info.currentInd())
         .wasEditedInLastRevision(wasEdited);
   }
 
@@ -251,6 +252,7 @@ public class ApiModelMapper {
     return new HistoricalTag()
         .id(tag.entityId())
         .name(tag.name())
+        .currentInd(tag.currentInd())
         .target(toHistoricalTagTarget(tag.target()))
         .children(tag.childTags().stream().map(this::toHistoricalTag).toList())
         .wasEditedInLastRevision(wasEdited);
@@ -290,6 +292,7 @@ public class ApiModelMapper {
         .indexId(info.indexId())
         .value(info.value())
         .indexDataSecurityId(info.indexDataSecurityId())
+        .currentInd(info.currentInd())
         .privacyInd(info.privacyInd());
   }
 
@@ -299,6 +302,7 @@ public class ApiModelMapper {
         .indexId(tag.indexId())
         .name(tag.name())
         .indexDataSecurityId(tag.indexDataSecurityId())
+        .currentInd(tag.currentInd())
         .privacyInd(tag.privacyInd())
         .target(toTagTarget(tag.target()))
         .children(tag.childTags().stream().map(this::toTag).toList());

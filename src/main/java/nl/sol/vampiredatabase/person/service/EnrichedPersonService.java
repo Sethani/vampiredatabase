@@ -230,7 +230,7 @@ public class EnrichedPersonService {
             : directTarget(grantedTags, actor, relatedPersonId, relatedIndexTag, snapshotTimestamp);
     return new EnrichedTag(
         tag,
-        tagName(tag.indexId(), actor),
+        tagName(tag, actor),
         relatedIndexTag,
         relatedPersonId,
         shallowPerson(actor, relatedPersonId, snapshotTimestamp),
@@ -288,11 +288,13 @@ public class EnrichedPersonService {
     return indexTagRepository.findReferenceById(dsl, tag.relatedIndexTagId(), languageId(actor));
   }
 
-  private String tagName(UUID indexId, AuthenticatedUser actor) {
-    return indexTagRepository
-        .findReferenceById(dsl, indexId, languageId(actor))
+  private String tagName(TagVersion tag, AuthenticatedUser actor) {
+    String displayName =
+        indexTagRepository
+        .findReferenceById(dsl, tag.indexId(), languageId(actor))
         .map(IndexTagReference::displayName)
-        .orElse(indexId.toString());
+        .orElse(tag.indexId().toString());
+    return tag.statusCurrentInd() ? displayName : formerPrefix(actor) + " " + displayName;
   }
 
   private UUID relatedPersonEntityId(TagVersion tag) {
@@ -337,6 +339,15 @@ public class EnrichedPersonService {
 
   private String languageId(AuthenticatedUser actor) {
     return actor.languageId() == null ? "EN" : actor.languageId();
+  }
+
+  private String formerPrefix(AuthenticatedUser actor) {
+    String languageId = languageId(actor).toUpperCase(java.util.Locale.ROOT);
+    return switch (languageId) {
+      case "NL" -> "Voormalig";
+      case "DE" -> "Ehemalig";
+      default -> "Former";
+    };
   }
 
   private boolean wasEditedInLastRevision(VersionedEntity version, Edit aggregateLastEdit) {

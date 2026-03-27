@@ -17,5 +17,6 @@ public record TagVersion(
     UUID relatedIndexTagId,
     UUID indexDataSecurityId,
     boolean privacyInd,
+    boolean statusCurrentInd,
     boolean currentInd)
     implements VersionedEntity {}

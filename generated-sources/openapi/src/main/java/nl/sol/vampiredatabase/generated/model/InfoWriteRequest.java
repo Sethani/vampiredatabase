@@ -16,12 +16,13 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Write model for a single info row. Existing rows may include an id; new rows omit it. ")
 @JsonTypeName("InfoWriteRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T17:21:37.771709200+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T21:23:08.679104400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class InfoWriteRequest   {
   private UUID id;
   private UUID indexId;
   private String value;
   private UUID indexDataSecurityId;
+  private Boolean currentInd = true;
   private Boolean privacyInd = false;
 
   public InfoWriteRequest() {
@@ -112,6 +113,25 @@ public class InfoWriteRequest   {
 
   /**
    **/
+  public InfoWriteRequest currentInd(Boolean currentInd) {
+    this.currentInd = currentInd;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("currentInd")
+  public Boolean getCurrentInd() {
+    return currentInd;
+  }
+
+  @JsonProperty("currentInd")
+  public void setCurrentInd(Boolean currentInd) {
+    this.currentInd = currentInd;
+  }
+
+  /**
+   **/
   public InfoWriteRequest privacyInd(Boolean privacyInd) {
     this.privacyInd = privacyInd;
     return this;
@@ -143,12 +163,13 @@ public class InfoWriteRequest   {
         Objects.equals(this.indexId, infoWriteRequest.indexId) &&
         Objects.equals(this.value, infoWriteRequest.value) &&
         Objects.equals(this.indexDataSecurityId, infoWriteRequest.indexDataSecurityId) &&
+        Objects.equals(this.currentInd, infoWriteRequest.currentInd) &&
         Objects.equals(this.privacyInd, infoWriteRequest.privacyInd);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, indexId, value, indexDataSecurityId, privacyInd);
+    return Objects.hash(id, indexId, value, indexDataSecurityId, currentInd, privacyInd);
   }
 
   @Override
@@ -160,6 +181,7 @@ public class InfoWriteRequest   {
     sb.append("    indexId: ").append(toIndentedString(indexId)).append("\n");
     sb.append("    value: ").append(toIndentedString(value)).append("\n");
     sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
+    sb.append("    currentInd: ").append(toIndentedString(currentInd)).append("\n");
     sb.append("    privacyInd: ").append(toIndentedString(privacyInd)).append("\n");
     sb.append("}");
     return sb.toString();

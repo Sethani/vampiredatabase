@@ -21,6 +21,7 @@ public class InfoRepository
 
   private static final Field<UUID> ENTITY_ID_FIELD = uuidField("info", "entity_id");
   private static final Field<UUID> PERSON_ENTITY_ID_FIELD = uuidField("info", "person_entity_id");
+  private static final Field<Boolean> STATUS_CURRENT_IND_FIELD = booleanField("info", "status_current_ind");
 
   public InfoRepository(VersionedMetadataQuery versionedMetadataQuery) {
     super(
@@ -45,6 +46,7 @@ public class InfoRepository
           uuidField("person_entity_id"),
           INFO.INDEX_DATA_SECURITY_ID,
           INFO.PRIVACY_IND,
+          STATUS_CURRENT_IND_FIELD,
           INFO.CURRENT_IND
         },
         new Object[] {
@@ -55,6 +57,7 @@ public class InfoRepository
           request.personId(),
           request.indexDataSecurityId(),
           request.privacyInd(),
+          request.currentInd(),
           true
         });
   }
@@ -69,6 +72,7 @@ public class InfoRepository
         PERSON_ENTITY_ID_FIELD,
         INFO.INDEX_DATA_SECURITY_ID,
         INFO.PRIVACY_IND,
+        STATUS_CURRENT_IND_FIELD,
         INFO.CURRENT_IND);
   }
 
@@ -86,6 +90,7 @@ public class InfoRepository
         record.get(PERSON_ENTITY_ID_FIELD),
         record.get(INFO.INDEX_DATA_SECURITY_ID),
         Boolean.TRUE.equals(record.get(INFO.PRIVACY_IND)),
+        Boolean.TRUE.equals(record.get(STATUS_CURRENT_IND_FIELD)),
         Boolean.TRUE.equals(record.get(INFO.CURRENT_IND)));
   }
 

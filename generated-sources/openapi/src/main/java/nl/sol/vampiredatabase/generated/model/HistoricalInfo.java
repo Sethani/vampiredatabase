@@ -16,11 +16,12 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Historical info value with change highlighting for the latest revision step.")
 @JsonTypeName("HistoricalInfo")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T17:21:37.771709200+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T21:23:08.679104400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class HistoricalInfo   {
   private UUID id;
   private UUID indexId;
   private String value;
+  private Boolean currentInd;
   private Boolean wasEditedInLastRevision;
 
   public HistoricalInfo() {
@@ -31,11 +32,13 @@ public class HistoricalInfo   {
     @JsonProperty(required = true, value = "id") UUID id,
     @JsonProperty(required = true, value = "indexId") UUID indexId,
     @JsonProperty(required = true, value = "value") String value,
+    @JsonProperty(required = true, value = "currentInd") Boolean currentInd,
     @JsonProperty(required = true, value = "wasEditedInLastRevision") Boolean wasEditedInLastRevision
   ) {
     this.id = id;
     this.indexId = indexId;
     this.value = value;
+    this.currentInd = currentInd;
     this.wasEditedInLastRevision = wasEditedInLastRevision;
   }
 
@@ -98,6 +101,25 @@ public class HistoricalInfo   {
 
   /**
    **/
+  public HistoricalInfo currentInd(Boolean currentInd) {
+    this.currentInd = currentInd;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "currentInd")
+  @NotNull public Boolean getCurrentInd() {
+    return currentInd;
+  }
+
+  @JsonProperty(required = true, value = "currentInd")
+  public void setCurrentInd(Boolean currentInd) {
+    this.currentInd = currentInd;
+  }
+
+  /**
+   **/
   public HistoricalInfo wasEditedInLastRevision(Boolean wasEditedInLastRevision) {
     this.wasEditedInLastRevision = wasEditedInLastRevision;
     return this;
@@ -128,12 +150,13 @@ public class HistoricalInfo   {
     return Objects.equals(this.id, historicalInfo.id) &&
         Objects.equals(this.indexId, historicalInfo.indexId) &&
         Objects.equals(this.value, historicalInfo.value) &&
+        Objects.equals(this.currentInd, historicalInfo.currentInd) &&
         Objects.equals(this.wasEditedInLastRevision, historicalInfo.wasEditedInLastRevision);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, indexId, value, wasEditedInLastRevision);
+    return Objects.hash(id, indexId, value, currentInd, wasEditedInLastRevision);
   }
 
   @Override
@@ -144,6 +167,7 @@ public class HistoricalInfo   {
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
     sb.append("    indexId: ").append(toIndentedString(indexId)).append("\n");
     sb.append("    value: ").append(toIndentedString(value)).append("\n");
+    sb.append("    currentInd: ").append(toIndentedString(currentInd)).append("\n");
     sb.append("    wasEditedInLastRevision: ").append(toIndentedString(wasEditedInLastRevision)).append("\n");
     sb.append("}");
     return sb.toString();

@@ -308,6 +308,7 @@ class EnrichedPersonServiceTest {
             null,
             securityTagId,
             false,
+            true,
             java.util.List.of(childe.id())));
 
     EnrichedPerson sireView = enrichedPersonService.getCurrent(actor, sire.entityId());

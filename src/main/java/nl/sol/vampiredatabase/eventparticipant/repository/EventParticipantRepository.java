@@ -1,14 +1,17 @@
 package nl.sol.vampiredatabase.eventparticipant.repository;
 
 import static nl.sol.vampiredatabase.jooq.Tables.EVENT_PARTICIPANT;
+import static nl.sol.vampiredatabase.jooq.Tables.METADATA;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import java.util.List;
 import java.util.UUID;
 import nl.sol.vampiredatabase.common.metadata.VersionedMetadataQuery;
 import nl.sol.vampiredatabase.common.versioning.AbstractRelationshipVersionedTableRepository;
 import nl.sol.vampiredatabase.common.versioning.VersionedInsertSpec;
 import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantVersion;
 import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantWriteRequest;
+import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
 
@@ -49,6 +52,23 @@ public class EventParticipantRepository
   public java.util.List<EventParticipantVersion> findAllByEventId(
       org.jooq.DSLContext dsl, UUID eventEntityId, UUID callerUserId) {
     return findAllByRelation(dsl, EVENT_ENTITY_ID_FIELD, eventEntityId, callerUserId);
+  }
+
+  public List<EventParticipantVersion> findCurrentByParticipantIdAnyAccess(
+      DSLContext dsl, UUID participantEntityId) {
+    return dsl.select(selectFields())
+        .from(EVENT_PARTICIPANT)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("event_participant"))
+        .and(METADATA.ITEM_ID.eq(EVENT_PARTICIPANT.ID))
+        .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(PARTICIPANT_ENTITY_ID_FIELD.eq(participantEntityId))
+        .and(CURRENT_IND_FIELD.eq(true))
+        .fetch(this::mapRecord);
   }
 
   @Override

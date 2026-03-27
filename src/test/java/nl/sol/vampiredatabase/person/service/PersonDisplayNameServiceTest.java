@@ -49,6 +49,7 @@ class PersonDisplayNameServiceTest {
         personId,
         null,
         false,
+        true,
         true);
   }
 }

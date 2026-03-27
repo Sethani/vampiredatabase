@@ -90,4 +90,9 @@ public record EnrichedTag(
   public boolean isFirst() {
     return tag.isFirst();
   }
+
+  @Override
+  public boolean currentInd() {
+    return tag.statusCurrentInd();
+  }
 }

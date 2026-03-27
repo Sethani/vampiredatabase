@@ -56,6 +56,6 @@ public record EnrichedInfo(InfoVersion info, IndexInfo indexInfo, boolean wasEdi
   }
 
   public boolean currentInd() {
-    return info.currentInd();
+    return info.statusCurrentInd();
   }
 }

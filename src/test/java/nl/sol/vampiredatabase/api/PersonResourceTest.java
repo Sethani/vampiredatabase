@@ -11,10 +11,19 @@ import static org.jooq.impl.DSL.table;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Set;
 import java.util.UUID;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.service.PasswordService;
+import nl.sol.vampiredatabase.boon.model.BoonWriteRequest;
+import nl.sol.vampiredatabase.boon.service.BoonService;
+import nl.sol.vampiredatabase.event.model.EventWriteRequest;
+import nl.sol.vampiredatabase.event.service.EventService;
+import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantVersion;
+import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantWriteRequest;
+import nl.sol.vampiredatabase.eventparticipant.service.EventParticipantService;
 import nl.sol.vampiredatabase.info.model.InfoWriteRequest;
 import nl.sol.vampiredatabase.info.service.InfoService;
 import nl.sol.vampiredatabase.person.model.PersonWriteRequest;
@@ -35,6 +44,9 @@ class PersonResourceTest {
   private final DSLContext dsl;
   private final PasswordService passwordService;
   private final PersonService personService;
+  private final BoonService boonService;
+  private final EventService eventService;
+  private final EventParticipantService eventParticipantService;
   private final InfoService infoService;
   private final TagService tagService;
 
@@ -42,11 +54,17 @@ class PersonResourceTest {
       DSLContext dsl,
       PasswordService passwordService,
       PersonService personService,
+      BoonService boonService,
+      EventService eventService,
+      EventParticipantService eventParticipantService,
       InfoService infoService,
       TagService tagService) {
     this.dsl = dsl;
     this.passwordService = passwordService;
     this.personService = personService;
+    this.boonService = boonService;
+    this.eventService = eventService;
+    this.eventParticipantService = eventParticipantService;
     this.infoService = infoService;
     this.tagService = tagService;
   }
@@ -58,10 +76,14 @@ class PersonResourceTest {
     dsl.deleteFrom(table(name("rollback_group_target"))).execute();
     dsl.deleteFrom(table(name("rollback_group"))).execute();
     dsl.deleteFrom(table(name("history_group"))).execute();
+    dsl.deleteFrom(table(name("boon"))).execute();
     dsl.deleteFrom(table(name("info"))).execute();
     dsl.deleteFrom(table(name("tag"))).execute();
+    dsl.deleteFrom(table(name("event_participant"))).execute();
     dsl.deleteFrom(table(name("event"))).execute();
+    dsl.deleteFrom(table(name("index_boon"))).execute();
     dsl.deleteFrom(table(name("index_event"))).execute();
+    dsl.deleteFrom(table(name("translations_boon"))).execute();
     dsl.deleteFrom(table(name("refresh_tokens"))).execute();
     dsl.deleteFrom(table(name("user_permission"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
@@ -171,6 +193,44 @@ class PersonResourceTest {
   }
 
   @Test
+  void createPersonCanMarkInfoAndTagAsFormer() {
+    insertLanguage("EN", "English");
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "writer-former", "secret123");
+    grantPermission(userId, "Write");
+
+    UUID firstNameInfoId = insertIndexInfo("First name", true, 0);
+    UUID domainCategoryId = insertCategory("Domain");
+    UUID domainIndexId = insertIndexTag("Utrecht", domainCategoryId);
+
+    String accessToken = loginAndGetAccessToken("writer-former", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "infos": [
+                {"indexId": "%s", "value": "Andreas", "currentInd": false}
+              ],
+              "tags": [
+                {"indexId": "%s", "currentInd": false}
+              ]
+            }
+            """
+                .formatted(firstNameInfoId, domainIndexId))
+        .when()
+        .post("/api/person")
+        .then()
+        .statusCode(201)
+        .body("infos[0].currentInd", equalTo(false))
+        .body("tags[0].currentInd", equalTo(false))
+        .body("tags[0].name", equalTo("Former Utrecht"));
+  }
+
+  @Test
   void replacePersonUpdatesInfosAndTags() {
     insertLanguage("EN", "English");
     UUID userId = UUID.randomUUID();
@@ -229,6 +289,118 @@ class PersonResourceTest {
         .statusCode(200)
         .body("displayName", equalTo("Andreas Vale"))
         .body("tags", hasSize(0));
+  }
+
+  @Test
+  void deletePersonClosesOwnedRowsAndDependentTags() {
+    insertLanguage("EN", "English");
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "remover", "secret123");
+    grantPermission(userId, "Write");
+    grantPermission(userId, "Keeper");
+
+    AuthenticatedUser actor =
+        new AuthenticatedUser(
+            userId, "remover", "Remover", "EN", null, "business", true, Set.of("Write", "Keeper"));
+
+    UUID firstNameInfoId = insertIndexInfo("First name", true, 0);
+    UUID domainCategoryId = insertCategory("Domain");
+    UUID roleCategoryId = insertCategory("Role");
+    UUID domainIndexId = insertIndexTag("Utrecht", domainCategoryId);
+    UUID sheriffIndexId = insertIndexTag("Sheriff", roleCategoryId, domainIndexId, null);
+    UUID boonTypeId = insertIndexBoon("Major Boon", (short) 3);
+
+    PersonVersion removedPerson = personService.create(actor, new PersonWriteRequest(null, false));
+    PersonVersion dependentPerson = personService.create(actor, new PersonWriteRequest(null, false));
+
+    var firstName =
+        infoService.create(
+            actor, new InfoWriteRequest(firstNameInfoId, "Andreas", removedPerson.entityId(), null, false));
+    TagVersion domainTag =
+        tagService.create(
+            actor,
+            new TagWriteRequest(domainIndexId, removedPerson.entityId(), null, null, null, null, false));
+    TagVersion dependentTag =
+        tagService.create(
+            actor,
+            new TagWriteRequest(
+                sheriffIndexId, dependentPerson.entityId(), domainTag.entityId(), null, null, null, false));
+    var boon =
+        boonService.create(
+            actor,
+            new BoonWriteRequest(
+                removedPerson.entityId(),
+                dependentPerson.entityId(),
+                boonTypeId,
+                OffsetDateTime.parse("2026-03-20T12:00:00Z"),
+                null,
+                null,
+                false));
+    UUID eventDomainId = insertDomainTag();
+    UUID eventEntityId =
+        eventService.create(
+                actor,
+                new EventWriteRequest(
+                    "Court",
+                    null,
+                    LocalDate.of(2026, 3, 29),
+                    null,
+                    null,
+                    eventDomainId,
+                    dependentPerson.entityId(),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false))
+            .entityId();
+    EventParticipantVersion attendance =
+        eventParticipantService.create(
+            actor, new EventParticipantWriteRequest(eventEntityId, removedPerson.entityId(), "guest"));
+
+    String accessToken = loginAndGetAccessToken("remover", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .when()
+        .delete("/api/person/{id}", removedPerson.entityId())
+        .then()
+        .statusCode(204);
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .when()
+        .get("/api/person/{id}", removedPerson.entityId())
+        .then()
+        .statusCode(404);
+
+    org.junit.jupiter.api.Assertions.assertFalse(
+        dsl.fetchExists(
+            table(name("person")),
+            field(name("entity_id")).eq(removedPerson.entityId()).and(field(name("current_ind")).eq(true))));
+    org.junit.jupiter.api.Assertions.assertFalse(
+        dsl.fetchExists(
+            table(name("info")),
+            field(name("entity_id")).eq(firstName.entityId()).and(field(name("current_ind")).eq(true))));
+    org.junit.jupiter.api.Assertions.assertFalse(
+        dsl.fetchExists(
+            table(name("tag")),
+            field(name("entity_id")).eq(domainTag.entityId()).and(field(name("current_ind")).eq(true))));
+    org.junit.jupiter.api.Assertions.assertFalse(
+        dsl.fetchExists(
+            table(name("tag")),
+            field(name("entity_id")).eq(dependentTag.entityId()).and(field(name("current_ind")).eq(true))));
+    org.junit.jupiter.api.Assertions.assertFalse(
+        dsl.fetchExists(
+            table(name("boon")),
+            field(name("entity_id")).eq(boon.entityId()).and(field(name("current_ind")).eq(true))));
+    org.junit.jupiter.api.Assertions.assertFalse(
+        dsl.fetchExists(
+            table(name("event_participant")),
+            field(name("entity_id")).eq(attendance.entityId()).and(field(name("current_ind")).eq(true))));
   }
 
   @Test
@@ -429,6 +601,20 @@ class PersonResourceTest {
         .values(id, securityName)
         .execute();
     return id;
+  }
+
+  private UUID insertIndexBoon(String nameValue, short size) {
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_boon")))
+        .columns(field(name("id")), field(name("name")), field(name("size")))
+        .values(id, nameValue, size)
+        .execute();
+    return id;
+  }
+
+  private UUID insertDomainTag() {
+    UUID categoryId = insertCategory("Event Domain");
+    return insertIndexTag("event_domain_tag", categoryId);
   }
 
   private void grantDataSecurity(UUID userId, UUID securityId) {

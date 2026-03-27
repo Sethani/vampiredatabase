@@ -75,4 +75,9 @@ public record RecursiveTag(
   public boolean isFirst() {
     return tag.isFirst();
   }
+
+  @Override
+  public boolean currentInd() {
+    return tag.statusCurrentInd();
+  }
 }

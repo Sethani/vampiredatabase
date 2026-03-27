@@ -29,6 +29,8 @@ public class TagRepository
       uuidField("tag", "related_tag_entity_id");
   private static final Field<UUID> RELATED_INDEX_TAG_ID_FIELD =
       uuidField("tag", "related_index_tag_id");
+  private static final Field<Boolean> STATUS_CURRENT_IND_FIELD =
+      booleanField("tag", "status_current_ind");
   private static final Field<UUID> RELATED_PERSON_ENTITY_ID_FIELD =
       DSL.field(DSL.name("related_tag", "person_entity_id"), SQLDataType.UUID);
 
@@ -56,6 +58,7 @@ public class TagRepository
           RELATED_INDEX_TAG_ID_FIELD,
           TAG.INDEX_DATA_SECURITY_ID,
           TAG.PRIVACY_IND,
+          STATUS_CURRENT_IND_FIELD,
           TAG.CURRENT_IND
         },
         new Object[] {
@@ -67,6 +70,7 @@ public class TagRepository
           request.relatedIndexTagId(),
           request.indexDataSecurityId(),
           request.privacyInd(),
+          request.currentInd(),
           true
         });
   }
@@ -82,6 +86,7 @@ public class TagRepository
         RELATED_INDEX_TAG_ID_FIELD,
         TAG.INDEX_DATA_SECURITY_ID,
         TAG.PRIVACY_IND,
+        STATUS_CURRENT_IND_FIELD,
         TAG.CURRENT_IND);
   }
 
@@ -100,6 +105,7 @@ public class TagRepository
         record.get(RELATED_INDEX_TAG_ID_FIELD),
         record.get(TAG.INDEX_DATA_SECURITY_ID),
         Boolean.TRUE.equals(record.get(TAG.PRIVACY_IND)),
+        Boolean.TRUE.equals(record.get(STATUS_CURRENT_IND_FIELD)),
         Boolean.TRUE.equals(record.get(TAG.CURRENT_IND)));
   }
 
@@ -178,6 +184,23 @@ public class TagRepository
     return findCurrentByRelation(dsl, RELATED_TAG_ENTITY_ID_FIELD, relatedTagId, callerUserId);
   }
 
+  public List<TagVersion> findCurrentByRelatedTagIdAnyAccess(org.jooq.DSLContext dsl, UUID relatedTagId) {
+    return dsl.select(selectFields())
+        .from(TAG)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("tag"))
+        .and(METADATA.ITEM_ID.eq(TAG.ID))
+        .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(RELATED_TAG_ENTITY_ID_FIELD.eq(relatedTagId))
+        .and(TAG.CURRENT_IND.eq(true))
+        .orderBy(METADATA.SEEN_FROM.asc())
+        .fetch(this::mapRecord);
+  }
+
   public List<TagVersion> findByRelatedTagIdAt(
       org.jooq.DSLContext dsl, UUID relatedTagId, OffsetDateTime timestamp, UUID callerUserId) {
     return findByRelationAt(dsl, RELATED_TAG_ENTITY_ID_FIELD, relatedTagId, timestamp, callerUserId);
@@ -203,6 +226,23 @@ public class TagRepository
             .fetchOne();
 
     return Optional.ofNullable(record).map(this::mapRecord);
+  }
+
+  public List<TagVersion> findCurrentByPersonIdAnyAccess(org.jooq.DSLContext dsl, UUID personId) {
+    return dsl.select(selectFields())
+        .from(TAG)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("tag"))
+        .and(METADATA.ITEM_ID.eq(TAG.ID))
+        .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(PERSON_ENTITY_ID_FIELD.eq(personId))
+        .and(TAG.CURRENT_IND.eq(true))
+        .orderBy(METADATA.SEEN_FROM.asc())
+        .fetch(this::mapRecord);
   }
 
   public Optional<TagVersion> findByVersionId(org.jooq.DSLContext dsl, UUID versionId) {

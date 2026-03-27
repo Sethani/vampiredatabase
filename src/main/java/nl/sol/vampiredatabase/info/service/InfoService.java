@@ -116,7 +116,8 @@ public class InfoService extends AbstractVersionedService<InfoVersion, InfoWrite
         && java.util.Objects.equals(current.value(), request.value())
         && java.util.Objects.equals(current.personId(), request.personId())
         && java.util.Objects.equals(current.indexDataSecurityId(), request.indexDataSecurityId())
-        && current.privacyInd() == request.privacyInd();
+        && current.privacyInd() == request.privacyInd()
+        && current.statusCurrentInd() == request.currentInd();
   }
 
   @Override
@@ -166,6 +167,7 @@ public class InfoService extends AbstractVersionedService<InfoVersion, InfoWrite
         request.value(),
         personEntityId,
         request.indexDataSecurityId(),
-        request.privacyInd());
+        request.privacyInd(),
+        request.currentInd());
   }
 }

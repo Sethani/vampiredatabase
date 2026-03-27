@@ -129,6 +129,23 @@ public class BoonRepository extends AbstractSecuredVersionedTableRepository<Boon
         .fetch(this::mapRecord);
   }
 
+  public List<Boon> findCurrentByPersonEntityIdAnyAccess(DSLContext dsl, UUID personEntityId) {
+    return dsl.select(selectFields())
+        .from(BOON)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("boon"))
+        .and(METADATA.ITEM_ID.eq(ID))
+        .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(DEBTOR_ENTITY_ID.eq(personEntityId).or(CREDITOR_ENTITY_ID.eq(personEntityId)))
+        .and(CURRENT_IND.eq(true))
+        .orderBy(GRANTED_AT.desc(), METADATA.SEEN_FROM.desc(), ID.asc())
+        .fetch(this::mapRecord);
+  }
+
   public List<Boon> findAllCurrentAnyAccess(DSLContext dsl) {
     return dsl.select(selectFields())
         .from(BOON)

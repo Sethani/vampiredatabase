@@ -1,0 +1,5 @@
+ALTER TABLE info
+    ADD COLUMN status_current_ind BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE tag
+    ADD COLUMN status_current_ind BOOLEAN NOT NULL DEFAULT TRUE;

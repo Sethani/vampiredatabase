@@ -20,13 +20,14 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="A current title/tag on a person. `id` is the tag aggregate id that can be used for delete operations. `target` describes the direct thing this title points at when known. `children` contains reverse-linked titles such as an Elder's Ancilla or a Sire's Childer. ")
 @JsonTypeName("Tag")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T17:21:37.771709200+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T21:23:08.679104400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class Tag   {
   private UUID id;
   private UUID indexId;
   private String name;
   private TagTarget target;
   private UUID indexDataSecurityId;
+  private Boolean currentInd;
   private Boolean privacyInd;
   private @Valid List<@Valid Tag> children = new ArrayList<>();
 
@@ -38,11 +39,13 @@ public class Tag   {
     @JsonProperty(required = true, value = "id") UUID id,
     @JsonProperty(required = true, value = "indexId") UUID indexId,
     @JsonProperty(required = true, value = "name") String name,
+    @JsonProperty(required = true, value = "currentInd") Boolean currentInd,
     @JsonProperty(required = true, value = "privacyInd") Boolean privacyInd
   ) {
     this.id = id;
     this.indexId = indexId;
     this.name = name;
+    this.currentInd = currentInd;
     this.privacyInd = privacyInd;
   }
 
@@ -143,6 +146,25 @@ public class Tag   {
 
   /**
    **/
+  public Tag currentInd(Boolean currentInd) {
+    this.currentInd = currentInd;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "currentInd")
+  @NotNull public Boolean getCurrentInd() {
+    return currentInd;
+  }
+
+  @JsonProperty(required = true, value = "currentInd")
+  public void setCurrentInd(Boolean currentInd) {
+    this.currentInd = currentInd;
+  }
+
+  /**
+   **/
   public Tag privacyInd(Boolean privacyInd) {
     this.privacyInd = privacyInd;
     return this;
@@ -210,13 +232,14 @@ public class Tag   {
         Objects.equals(this.name, tag.name) &&
         Objects.equals(this.target, tag.target) &&
         Objects.equals(this.indexDataSecurityId, tag.indexDataSecurityId) &&
+        Objects.equals(this.currentInd, tag.currentInd) &&
         Objects.equals(this.privacyInd, tag.privacyInd) &&
         Objects.equals(this.children, tag.children);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, indexId, name, target, indexDataSecurityId, privacyInd, children);
+    return Objects.hash(id, indexId, name, target, indexDataSecurityId, currentInd, privacyInd, children);
   }
 
   @Override
@@ -229,6 +252,7 @@ public class Tag   {
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
     sb.append("    target: ").append(toIndentedString(target)).append("\n");
     sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
+    sb.append("    currentInd: ").append(toIndentedString(currentInd)).append("\n");
     sb.append("    privacyInd: ").append(toIndentedString(privacyInd)).append("\n");
     sb.append("    children: ").append(toIndentedString(children)).append("\n");
     sb.append("}");

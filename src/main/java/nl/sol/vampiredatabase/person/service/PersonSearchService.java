@@ -465,7 +465,12 @@ public class PersonSearchService {
       if (info == null) {
         continue;
       }
-      result.add(new SearchInfo().id(info.entityId()).indexId(info.indexId()).value(info.value()));
+      result.add(
+          new SearchInfo()
+              .id(info.entityId())
+              .indexId(info.indexId())
+              .value(info.value())
+              .currentInd(info.statusCurrentInd()));
     }
     return result;
   }
@@ -496,7 +501,8 @@ public class PersonSearchService {
                 .id(tag.entityId())
                 .indexId(tag.indexId())
                 .categoryIds(projectedCategoryIds(resolved))
-                .name(indexTagName(resolved.tag().indexId(), languageId, indexTagNameCache))
+                .name(displayTagName(resolved.tag(), languageId, indexTagNameCache))
+                .currentInd(tag.statusCurrentInd())
                 .target(toTarget(resolved, languageId, indexTagNameCache, infosByPerson, indexInfoById)));
       }
     }
@@ -563,7 +569,13 @@ public class PersonSearchService {
       return personDisplayNameService.displayName(
           infosByPerson.getOrDefault(resolved.relatedPersonId(), List.of()), indexInfoById);
     }
-    return indexTagName(resolved.tag().indexId(), "EN", indexTagNameCache);
+    return displayTagName(resolved.tag(), "EN", indexTagNameCache);
+  }
+
+  private String displayTagName(
+      TagVersion tag, String languageId, Map<String, String> indexTagNameCache) {
+    String displayName = indexTagName(tag.indexId(), languageId, indexTagNameCache);
+    return tag.statusCurrentInd() ? displayName : formerPrefix(languageId) + " " + displayName;
   }
 
   private String indexTagName(UUID indexTagId, String languageId, Map<String, String> indexTagNameCache) {
@@ -583,6 +595,14 @@ public class PersonSearchService {
 
   private String normalizeLanguage(String languageId) {
     return languageId == null || languageId.isBlank() ? "EN" : languageId;
+  }
+
+  private String formerPrefix(String languageId) {
+    return switch (normalizeLanguage(languageId).toUpperCase(Locale.ROOT)) {
+      case "NL" -> "Voormalig";
+      case "DE" -> "Ehemalig";
+      default -> "Former";
+    };
   }
 
   private String normalize(String value) {

@@ -72,6 +72,7 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
         && java.util.Objects.equals(current.relatedIndexTagId(), request.relatedIndexTagId())
         && java.util.Objects.equals(current.indexDataSecurityId(), request.indexDataSecurityId())
         && current.privacyInd() == request.privacyInd()
+        && current.statusCurrentInd() == request.currentInd()
         && request.relatedPersonIds().isEmpty();
   }
 
@@ -150,7 +151,8 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
             null,
             null,
             request.indexDataSecurityId(),
-            request.privacyInd());
+            request.privacyInd(),
+            request.currentInd());
     VersioningContext ownerContext =
         createVersioningContext(
             tx,
@@ -169,14 +171,15 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
           resolvePersonEntityId(tx, relatedPersonId)
               .orElseThrow(() -> new NoSuchElementException("Related person not found"));
       TagWriteRequest childRequest =
-          new TagWriteRequest(
-              indexTag.relatedIndexTagId(),
-              relatedPersonEntityId,
-              null,
-              null,
-              ownerPersonEntityId,
-              request.indexDataSecurityId(),
-              request.privacyInd());
+        new TagWriteRequest(
+            indexTag.relatedIndexTagId(),
+            relatedPersonEntityId,
+            null,
+            null,
+            ownerPersonEntityId,
+            request.indexDataSecurityId(),
+            request.privacyInd(),
+            request.currentInd());
       TagWriteRequest normalizedChild = normalizeRequest(tx, actor, childRequest, true, historyGroup);
       VersioningContext childContext =
           createVersioningContext(
@@ -240,6 +243,7 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
           null,
           request.indexDataSecurityId(),
           request.privacyInd(),
+          request.currentInd(),
           List.of());
     }
 
@@ -280,6 +284,7 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
         null,
         request.indexDataSecurityId(),
         request.privacyInd(),
+        request.currentInd(),
         List.of());
   }
 

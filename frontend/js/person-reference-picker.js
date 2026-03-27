@@ -11,8 +11,6 @@ export function createPersonReferencePicker({
     selectLabelFallback = "Select a person",
     searchLabelKey = "search-person",
     searchLabelFallback = "Search person",
-    matchesLabelKey = "matches",
-    matchesLabelFallback = "Matches",
     searchButtonKey = "search",
     searchButtonFallback = "Search",
     clearButtonKey = "clear",
@@ -92,25 +90,6 @@ export function createPersonReferencePicker({
     actions.appendChild(clearButton);
     container.appendChild(actions);
 
-    const matchesLabel = document.createElement("label");
-    const matchesText = document.createElement("span");
-    matchesText.textContent = translateLabel(t, matchesLabelKey, matchesLabelFallback);
-    matchesLabel.appendChild(matchesText);
-
-    const matchesSelect = document.createElement("select");
-    matchesSelect.addEventListener("change", () => {
-        const selected = state.options.find((option) => option.id === matchesSelect.value);
-        state.selectedId = selected?.id || "";
-        state.selectedLabel = selected?.displayName || "";
-        if (selected) {
-            state.searchText = selected.displayName || "";
-        }
-        onChange(state.selectedId, state.selectedLabel);
-        sync();
-    });
-    matchesLabel.appendChild(matchesSelect);
-    container.appendChild(matchesLabel);
-
     const noMatchesHint = document.createElement("p");
     noMatchesHint.className = "hint";
     noMatchesHint.textContent = translateLabel(t, noMatchesKey, noMatchesFallback);
@@ -120,9 +99,6 @@ export function createPersonReferencePicker({
         searchInput.value = state.searchText;
 
         populateSelect(primarySelect, state.options, translateLabel(t, selectLabelKey, selectLabelFallback), state.selectedId);
-        populateSelect(matchesSelect, state.options, translateLabel(t, selectLabelKey, selectLabelFallback), state.selectedId);
-
-        matchesLabel.hidden = state.options.length === 0;
         noMatchesHint.hidden = state.options.length !== 0;
     }
 

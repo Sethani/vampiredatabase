@@ -230,6 +230,7 @@ class TagServiceTest {
                 null,
                 securityTagId,
                 false,
+                true,
                 java.util.List.of(firstChildId, secondChildId)));
 
     TagVersion firstChildTag =

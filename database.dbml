@@ -234,6 +234,7 @@ Table info {
   person_entity_id uuid [not null]
   index_data_security_id uuid
   privacy_ind boolean [not null, default: false]
+  status_current_ind boolean [not null, default: true]
   current_ind boolean [not null, default: true]
 
   indexes {
@@ -254,6 +255,7 @@ Table tag {
   related_index_tag_id uuid
   index_data_security_id uuid
   privacy_ind boolean [not null, default: false]
+  status_current_ind boolean [not null, default: true]
   current_ind boolean [not null, default: true]
 
   indexes {

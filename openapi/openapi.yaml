@@ -2209,7 +2209,7 @@ components:
 
     Info:
       type: object
-      required: [id, indexId, value, privacyInd]
+      required: [id, indexId, value, privacyInd, currentInd]
       properties:
         id:
           type: string
@@ -2224,6 +2224,8 @@ components:
           type: string
           format: uuid
           nullable: true
+        currentInd:
+          type: boolean
         privacyInd:
           type: boolean
       additionalProperties: false
@@ -2275,7 +2277,7 @@ components:
         A current title/tag on a person. `id` is the tag aggregate id that can be used for delete
         operations. `target` describes the direct thing this title points at when known.
         `children` contains reverse-linked titles such as an Elder's Ancilla or a Sire's Childer.
-      required: [id, indexId, name, privacyInd]
+      required: [id, indexId, name, privacyInd, currentInd]
       properties:
         id:
           type: string
@@ -2293,6 +2295,8 @@ components:
           type: string
           format: uuid
           nullable: true
+        currentInd:
+          type: boolean
         privacyInd:
           type: boolean
         children:
@@ -2336,7 +2340,7 @@ components:
     HistoricalInfo:
       type: object
       description: Historical info value with change highlighting for the latest revision step.
-      required: [id, indexId, value, wasEditedInLastRevision]
+      required: [id, indexId, value, currentInd, wasEditedInLastRevision]
       properties:
         id:
           type: string
@@ -2347,6 +2351,8 @@ components:
         value:
           type: string
           nullable: true
+        currentInd:
+          type: boolean
         wasEditedInLastRevision:
           type: boolean
       additionalProperties: false
@@ -2379,13 +2385,15 @@ components:
     HistoricalTag:
       type: object
       description: Historical tag value with change highlighting for the latest revision step.
-      required: [id, name, wasEditedInLastRevision]
+      required: [id, name, currentInd, wasEditedInLastRevision]
       properties:
         id:
           type: string
           format: uuid
         name:
           type: string
+        currentInd:
+          type: boolean
         target:
           allOf:
             - $ref: "#/components/schemas/HistoricalTagTarget"
@@ -2450,6 +2458,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        currentInd:
+          type: boolean
+          default: true
         privacyInd:
           type: boolean
           default: false
@@ -2492,6 +2503,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        currentInd:
+          type: boolean
+          default: true
         privacyInd:
           type: boolean
           default: false
@@ -2730,7 +2744,7 @@ components:
     SearchInfo:
       type: object
       description: A projected info value included in a person search result row.
-      required: [id, indexId]
+      required: [id, indexId, currentInd]
       properties:
         id:
           type: string
@@ -2741,12 +2755,14 @@ components:
         value:
           type: string
           nullable: true
+        currentInd:
+          type: boolean
       additionalProperties: false
 
     SearchTag:
       type: object
       description: A projected tag value included in a person search result row.
-      required: [id, indexId, categoryIds, name]
+      required: [id, indexId, categoryIds, name, currentInd]
       properties:
         id:
           type: string
@@ -2761,6 +2777,8 @@ components:
             format: uuid
         name:
           type: string
+        currentInd:
+          type: boolean
         target:
           allOf:
             - $ref: "#/components/schemas/TagTarget"

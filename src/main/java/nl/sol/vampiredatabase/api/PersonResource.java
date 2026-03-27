@@ -110,4 +110,20 @@ public class PersonResource {
           .build();
     }
   }
+
+  @jakarta.ws.rs.DELETE
+  @Path("/{id}")
+  @Authenticated
+  @Tag(name = "Person")
+  public Response deletePerson(@PathParam("id") UUID id) {
+    try {
+      var actor = authService.activeAuthenticatedUser(jsonWebToken);
+      personEditorService.remove(actor, id);
+      return Response.noContent().build();
+    } catch (NoSuchElementException exception) {
+      throw new NotFoundException(exception.getMessage());
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
 }

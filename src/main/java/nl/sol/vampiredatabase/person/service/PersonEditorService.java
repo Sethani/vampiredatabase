@@ -2,6 +2,7 @@ package nl.sol.vampiredatabase.person.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -10,6 +11,8 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import nl.sol.vampiredatabase.boon.model.Boon;
+import nl.sol.vampiredatabase.boon.repository.BoonRepository;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.common.metadata.AggregateTarget;
 import nl.sol.vampiredatabase.common.metadata.ChangeSetRepository;
@@ -23,6 +26,8 @@ import nl.sol.vampiredatabase.indexinfo.model.IndexInfo;
 import nl.sol.vampiredatabase.indexinfo.repository.IndexInfoRepository;
 import nl.sol.vampiredatabase.indextag.model.IndexTagDefinition;
 import nl.sol.vampiredatabase.indextag.repository.IndexTagRepository;
+import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantVersion;
+import nl.sol.vampiredatabase.eventparticipant.repository.EventParticipantRepository;
 import nl.sol.vampiredatabase.info.model.InfoVersion;
 import nl.sol.vampiredatabase.info.repository.InfoRepository;
 import nl.sol.vampiredatabase.person.model.PersonVersion;
@@ -38,6 +43,8 @@ public class PersonEditorService {
   private final ChangeSetRepository changeSetRepository;
   private final MetadataRepository metadataRepository;
   private final SecurityTagAccessService securityTagAccessService;
+  private final BoonRepository boonRepository;
+  private final EventParticipantRepository eventParticipantRepository;
   private final PersonRepository personRepository;
   private final InfoRepository infoRepository;
   private final TagRepository tagRepository;
@@ -49,6 +56,8 @@ public class PersonEditorService {
       ChangeSetRepository changeSetRepository,
       MetadataRepository metadataRepository,
       SecurityTagAccessService securityTagAccessService,
+      BoonRepository boonRepository,
+      EventParticipantRepository eventParticipantRepository,
       PersonRepository personRepository,
       InfoRepository infoRepository,
       TagRepository tagRepository,
@@ -58,6 +67,8 @@ public class PersonEditorService {
     this.changeSetRepository = changeSetRepository;
     this.metadataRepository = metadataRepository;
     this.securityTagAccessService = securityTagAccessService;
+    this.boonRepository = boonRepository;
+    this.eventParticipantRepository = eventParticipantRepository;
     this.personRepository = personRepository;
     this.infoRepository = infoRepository;
     this.tagRepository = tagRepository;
@@ -185,12 +196,51 @@ public class PersonEditorService {
                     requestedInfo.getValue(),
                     personEntityId,
                     current.indexDataSecurityId(),
-                    current.privacyInd());
+                    current.privacyInd(),
+                    current.statusCurrentInd());
 
             if (!isUnchanged(current, normalized)) {
               updateInfoVersion(tx, actor, historyGroup, personEntityId, current, normalized);
             }
           }
+
+          return personEntityId;
+        });
+  }
+
+  public UUID remove(AuthenticatedUser actor, UUID personEntityId) {
+    requireWritePermission(actor);
+    return dsl.transactionResult(
+        configuration -> {
+          DSLContext tx = configuration.dsl();
+          Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(tx, actor.id());
+          PersonVersion currentPerson =
+              personRepository
+                  .findCurrentByEntityIdAnyAccess(tx, personEntityId)
+                  .orElseThrow(() -> new NoSuchElementException("Person not found"));
+
+          securityTagAccessService.requireAccess(
+              actor,
+              currentPerson.lastEdit().userId(),
+              currentPerson.indexDataSecurityId(),
+              currentPerson.privacyInd(),
+              grantedTags);
+
+          HistoryGroupHolder historyGroup = new HistoryGroupHolder();
+          closePersonVersion(tx, actor, historyGroup, currentPerson);
+
+          for (InfoVersion currentInfo : infoRepository.findCurrentByPersonIdAnyAccess(tx, personEntityId)) {
+            deleteInfoVersion(tx, actor, historyGroup, personEntityId, currentInfo, grantedTags);
+          }
+
+          closeTagCascade(
+              tx,
+              actor,
+              grantedTags,
+              historyGroup,
+              tagRepository.findCurrentByPersonIdAnyAccess(tx, personEntityId));
+          closeRelatedBoons(tx, actor, historyGroup, personEntityId);
+          closeEventAttendance(tx, actor, historyGroup, personEntityId);
 
           return personEntityId;
         });
@@ -222,6 +272,18 @@ public class PersonEditorService {
     metadataRepository.closeActive(tx, "person", current.id(), context);
     UUID personVersionId = personRepository.insertVersion(tx, current.entityId(), request);
     metadataRepository.create(tx, "person", personVersionId, context);
+  }
+
+  private void closePersonVersion(
+      DSLContext tx,
+      AuthenticatedUser actor,
+      HistoryGroupHolder historyGroup,
+      PersonVersion current) {
+    AggregateTarget personTarget = new AggregateTarget("person", current.entityId());
+    VersioningContext context =
+        changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
+    personRepository.markNotCurrent(tx, current.id());
+    metadataRepository.closeActive(tx, "person", current.id(), context);
   }
 
   private void syncInfos(
@@ -349,7 +411,8 @@ public class PersonEditorService {
         requestedInfo.getValue(),
         personEntityId,
         requestedSecurityId,
-        privacyInd);
+        privacyInd,
+        !Boolean.FALSE.equals(requestedInfo.getCurrentInd()));
   }
 
   private nl.sol.vampiredatabase.tag.model.TagWriteRequest normalizeTag(
@@ -450,7 +513,8 @@ public class PersonEditorService {
         relatedIndexTagId,
         null,
         requestedSecurityId,
-        privacyInd);
+        privacyInd,
+        !Boolean.FALSE.equals(requestedTag.getCurrentInd()));
   }
 
   private UUID createImplicitParentTag(
@@ -462,7 +526,7 @@ public class PersonEditorService {
       UUID indexDataSecurityId) {
     nl.sol.vampiredatabase.tag.model.TagWriteRequest parentRequest =
         new nl.sol.vampiredatabase.tag.model.TagWriteRequest(
-            parentIndexId, relatedPersonEntityId, null, null, null, indexDataSecurityId, false);
+            parentIndexId, relatedPersonEntityId, null, null, null, indexDataSecurityId, false, true);
     AggregateTarget parentTarget = new AggregateTarget("person", relatedPersonEntityId);
     VersioningContext context =
         changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(parentTarget), parentTarget);
@@ -581,6 +645,101 @@ public class PersonEditorService {
     metadataRepository.closeActive(tx, "tag", current.id(), context);
   }
 
+  private void closeTagCascade(
+      DSLContext tx,
+      AuthenticatedUser actor,
+      Set<UUID> grantedTags,
+      HistoryGroupHolder historyGroup,
+      List<TagVersion> rootTags) {
+    ArrayDeque<TagVersion> queue = new ArrayDeque<>(rootTags);
+    Set<UUID> closedTagEntityIds = new LinkedHashSet<>();
+
+    while (!queue.isEmpty()) {
+      TagVersion current = queue.removeFirst();
+      if (!closedTagEntityIds.add(current.entityId())) {
+        continue;
+      }
+
+      List<TagVersion> dependentTags =
+          tagRepository.findCurrentByRelatedTagIdAnyAccess(tx, current.entityId()).stream()
+              .filter(tag -> !closedTagEntityIds.contains(tag.entityId()))
+              .toList();
+
+      deleteTagVersion(tx, actor, historyGroup, current.personId(), current, grantedTags);
+      dependentTags.forEach(queue::addLast);
+    }
+  }
+
+  private void closeRelatedBoons(
+      DSLContext tx,
+      AuthenticatedUser actor,
+      HistoryGroupHolder historyGroup,
+      UUID personEntityId) {
+    for (Boon current : boonRepository.findCurrentByPersonEntityIdAnyAccess(tx, personEntityId)) {
+      deleteBoonVersion(tx, actor, historyGroup, current);
+    }
+  }
+
+  private void deleteBoonVersion(
+      DSLContext tx, AuthenticatedUser actor, HistoryGroupHolder historyGroup, Boon current) {
+    VersioningContext context =
+        changeSetRepository.create(
+            tx,
+            historyGroup.ensure(tx, actor.id()),
+            boonRollbackTargets(current),
+            new AggregateTarget("boon", current.entityId()));
+    boonRepository.markNotCurrent(tx, current.id());
+    metadataRepository.closeActive(tx, "boon", current.id(), context);
+  }
+
+  private Set<AggregateTarget> boonRollbackTargets(Boon current) {
+    LinkedHashSet<AggregateTarget> rollbackTargets = new LinkedHashSet<>();
+    if (current.debtorId() != null) {
+      rollbackTargets.add(new AggregateTarget("person", current.debtorId()));
+    }
+    if (current.creditorId() != null) {
+      rollbackTargets.add(new AggregateTarget("person", current.creditorId()));
+    }
+    return rollbackTargets;
+  }
+
+  private void closeEventAttendance(
+      DSLContext tx,
+      AuthenticatedUser actor,
+      HistoryGroupHolder historyGroup,
+      UUID personEntityId) {
+    for (EventParticipantVersion current :
+        eventParticipantRepository.findCurrentByParticipantIdAnyAccess(tx, personEntityId)) {
+      deleteEventParticipantVersion(tx, actor, historyGroup, current);
+    }
+  }
+
+  private void deleteEventParticipantVersion(
+      DSLContext tx,
+      AuthenticatedUser actor,
+      HistoryGroupHolder historyGroup,
+      EventParticipantVersion current) {
+    VersioningContext context =
+        changeSetRepository.create(
+            tx,
+            historyGroup.ensure(tx, actor.id()),
+            eventParticipantRollbackTargets(current),
+            new AggregateTarget("event", current.eventEntityId()));
+    eventParticipantRepository.markNotCurrent(tx, current.id());
+    metadataRepository.closeActive(tx, "event_participant", current.id(), context);
+  }
+
+  private Set<AggregateTarget> eventParticipantRollbackTargets(EventParticipantVersion current) {
+    LinkedHashSet<AggregateTarget> rollbackTargets = new LinkedHashSet<>();
+    if (current.eventEntityId() != null) {
+      rollbackTargets.add(new AggregateTarget("event", current.eventEntityId()));
+    }
+    if (current.participantEntityId() != null) {
+      rollbackTargets.add(new AggregateTarget("person", current.participantEntityId()));
+    }
+    return rollbackTargets;
+  }
+
   private Set<AggregateTarget> tagRollbackTargets(
       DSLContext tx,
       UUID personEntityId,
@@ -615,7 +774,8 @@ public class PersonEditorService {
         && Objects.equals(current.value(), request.value())
         && Objects.equals(current.personId(), request.personId())
         && Objects.equals(current.indexDataSecurityId(), request.indexDataSecurityId())
-        && current.privacyInd() == request.privacyInd();
+        && current.privacyInd() == request.privacyInd()
+        && current.statusCurrentInd() == request.currentInd();
   }
 
   private boolean isUnchanged(
@@ -625,7 +785,8 @@ public class PersonEditorService {
         && Objects.equals(current.relatedTagId(), request.relatedTagId())
         && Objects.equals(current.relatedIndexTagId(), request.relatedIndexTagId())
         && Objects.equals(current.indexDataSecurityId(), request.indexDataSecurityId())
-        && current.privacyInd() == request.privacyInd();
+        && current.privacyInd() == request.privacyInd()
+        && current.statusCurrentInd() == request.currentInd();
   }
 
   private List<InfoWriteRequest> safeInfos(PersonWriteRequest request) {

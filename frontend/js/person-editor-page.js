@@ -23,6 +23,7 @@ const tagList = document.getElementById("editor-tag-list");
 const addInfoButton = document.getElementById("add-info-button");
 const addTagButton = document.getElementById("add-tag-button");
 const saveButton = document.getElementById("save-person-button");
+const removeButton = document.getElementById("remove-person-button");
 const personSecuritySelect = document.getElementById("person-security-select");
 const personSecurityLabel = document.getElementById("person-security-label");
 const personPrivateCheckbox = document.getElementById("person-private-checkbox");
@@ -39,6 +40,7 @@ const infoTypeById = new Map(infoTypes.map((item) => [item.id, item]));
 const categoryById = new Map(categories.map((item) => [item.id, item]));
 const tagDefinitionById = new Map(tagDefinitions.map((item) => [item.id, item]));
 const tagDefinitionsSorted = [...tagDefinitions].sort(compareTagDefinitions);
+const categoriesWithTags = categories.filter((category) => tagDefinitions.some((definition) => definition.categoryId === category.id));
 const categoryTagOptionsCache = new Map();
 
 const state = {
@@ -58,6 +60,7 @@ if (personId) {
     setDocumentTitle(translateLabel(t, "edit-person", "Edit person"));
     subtitle.textContent = translateLabel(t, "person-editor-edit-subtitle", "Editing the current person and its fields.");
     cancelLink.href = `/person.html?id=${encodeURIComponent(personId)}`;
+    removeButton.hidden = false;
     await loadPerson(personId);
 } else {
     title.textContent = translateLabel(t, "create-person", "Create person");
@@ -80,7 +83,8 @@ addInfoButton.addEventListener("click", () => {
         indexId: infoTypes[0]?.id || null,
         value: "",
         indexDataSecurityId: null,
-        privacyInd: false
+        privacyInd: false,
+        currentInd: true
     });
     renderInfos();
 });
@@ -88,19 +92,22 @@ addInfoButton.addEventListener("click", () => {
 addTagButton.addEventListener("click", async () => {
     state.tags.push({
         id: null,
-        indexId: tagDefinitionsSorted[0]?.id || null,
+        categoryId: categoriesWithTags[0]?.id || null,
+        indexId: tagDefinitionsForCategory(categoriesWithTags[0]?.id)[0]?.id || null,
         relatedIndexTagId: null,
         relatedPersonId: null,
         relatedPersonLabel: "",
         personOptions: [...people],
         personSearchText: "",
         indexDataSecurityId: null,
-        privacyInd: false
+        privacyInd: false,
+        currentInd: true
     });
     await renderTags();
 });
 
 saveButton.addEventListener("click", savePerson);
+removeButton?.addEventListener("click", removePerson);
 
 async function loadPerson(id) {
     setStatus(translateLabel(t, "loading-person-editor", "Loading person editor..."), false);
@@ -115,7 +122,8 @@ async function loadPerson(id) {
             indexId: info.indexId || null,
             value: info.value || "",
             indexDataSecurityId: info.indexDataSecurityId || null,
-            privacyInd: Boolean(info.privacyInd)
+            privacyInd: Boolean(info.privacyInd),
+            currentInd: info.currentInd !== false
         }));
         state.tags = (person.tags || []).map((tag) => mapExistingTag(tag)).filter(Boolean);
         await render();
@@ -202,6 +210,20 @@ function renderInfos() {
         privacyLabel.appendChild(privacyText);
         controls.appendChild(privacyLabel);
 
+        const currentLabel = document.createElement("label");
+        currentLabel.className = "editor-checkbox";
+        const currentCheckbox = document.createElement("input");
+        currentCheckbox.type = "checkbox";
+        currentCheckbox.checked = row.currentInd !== false;
+        currentCheckbox.addEventListener("change", () => {
+            row.currentInd = currentCheckbox.checked;
+        });
+        const currentText = document.createElement("span");
+        currentText.textContent = translateLabel(t, "current", "Current");
+        currentLabel.appendChild(currentCheckbox);
+        currentLabel.appendChild(currentText);
+        controls.appendChild(currentLabel);
+
         wrapper.appendChild(controls);
 
         const actions = document.createElement("div");
@@ -234,11 +256,38 @@ async function renderTags() {
         const controls = document.createElement("div");
         controls.className = "editor-form-grid";
 
+        const categoryLabel = document.createElement("label");
+        categoryLabel.textContent = translateLabel(t, "tag-category", "Tag category");
+        const categorySelect = document.createElement("select");
+        categorySelect.appendChild(new Option(translateLabel(t, "select-tag-category", "Select a tag category"), ""));
+        categoriesWithTags.forEach((category) => {
+            categorySelect.appendChild(
+                new Option(
+                    formatDisplayLabel(category.displayName),
+                    category.id,
+                    false,
+                    category.id === row.categoryId
+                )
+            );
+        });
+        categorySelect.addEventListener("change", async () => {
+            row.categoryId = categorySelect.value || null;
+            row.indexId = tagDefinitionsForCategory(row.categoryId)[0]?.id || null;
+            row.relatedIndexTagId = null;
+            row.relatedPersonId = null;
+            row.relatedPersonLabel = "";
+            row.personOptions = [...people];
+            row.personSearchText = "";
+            await renderTags();
+        });
+        categoryLabel.appendChild(categorySelect);
+        controls.appendChild(categoryLabel);
+
         const typeLabel = document.createElement("label");
         typeLabel.textContent = translateLabel(t, "tag", "Tag");
         const typeSelect = document.createElement("select");
         typeSelect.appendChild(new Option(translateLabel(t, "select-tag", "Select a tag"), ""));
-        tagDefinitionsSorted.forEach((definition) => {
+        tagDefinitionsForCategory(row.categoryId).forEach((definition) => {
             typeSelect.appendChild(new Option(tagDefinitionLabel(definition), definition.id, false, definition.id === row.indexId));
         });
         typeSelect.addEventListener("change", async () => {
@@ -277,6 +326,20 @@ async function renderTags() {
         privacyLabel.appendChild(privacyCheckbox);
         privacyLabel.appendChild(privacyText);
         controls.appendChild(privacyLabel);
+
+        const currentLabel = document.createElement("label");
+        currentLabel.className = "editor-checkbox";
+        const currentCheckbox = document.createElement("input");
+        currentCheckbox.type = "checkbox";
+        currentCheckbox.checked = row.currentInd !== false;
+        currentCheckbox.addEventListener("change", () => {
+            row.currentInd = currentCheckbox.checked;
+        });
+        const currentText = document.createElement("span");
+        currentText.textContent = translateLabel(t, "current", "Current");
+        currentLabel.appendChild(currentCheckbox);
+        currentLabel.appendChild(currentText);
+        controls.appendChild(currentLabel);
 
         wrapper.appendChild(controls);
 
@@ -400,24 +463,6 @@ function createRelatedPersonSelector(row) {
     searchActions.appendChild(clearButton);
     container.appendChild(searchActions);
 
-    if (row.personOptions && row.personOptions.length > 0) {
-        const optionsLabel = document.createElement("label");
-        optionsLabel.textContent = translateLabel(t, "matches", "Matches");
-        const optionsSelect = document.createElement("select");
-        optionsSelect.appendChild(new Option(translateLabel(t, "select-person", "Select a person"), ""));
-        row.personOptions.forEach((option) => {
-            optionsSelect.appendChild(new Option(option.displayName, option.id, false, option.id === row.relatedPersonId));
-        });
-        optionsSelect.addEventListener("change", async () => {
-            const selected = row.personOptions.find((option) => option.id === optionsSelect.value);
-            row.relatedPersonId = selected?.id || null;
-            row.relatedPersonLabel = selected?.displayName || "";
-            await renderTags();
-        });
-        optionsLabel.appendChild(optionsSelect);
-        container.appendChild(optionsLabel);
-    }
-
     return container;
 }
 
@@ -434,6 +479,31 @@ async function savePerson() {
     }
 }
 
+async function removePerson() {
+    if (!personId) {
+        return;
+    }
+
+    const confirmed = window.confirm(
+        translateLabel(
+            t,
+            "remove-person-confirmation",
+            "Remove this person? This also closes their current infos, tags, and dependent relation tags."
+        )
+    );
+    if (!confirmed) {
+        return;
+    }
+
+    setStatus(translateLabel(t, "removing-person", "Removing person..."), false);
+    try {
+        await personApi.remove(personId);
+        window.location.replace("/");
+    } catch (error) {
+        setStatus(error.message || translateLabel(t, "person-remove-failed", "Person could not be removed."), true);
+    }
+}
+
 function buildPayload() {
     return {
         indexDataSecurityId: state.person.indexDataSecurityId || undefined,
@@ -445,6 +515,7 @@ function buildPayload() {
                 indexId: row.indexId,
                 value: row.value.trim(),
                 indexDataSecurityId: row.indexDataSecurityId || undefined,
+                currentInd: row.currentInd !== false,
                 privacyInd: Boolean(row.privacyInd)
             })),
         tags: state.tags
@@ -455,6 +526,7 @@ function buildPayload() {
                 relatedIndexTagId: row.relatedIndexTagId || undefined,
                 relatedPersonId: row.relatedPersonId || undefined,
                 indexDataSecurityId: row.indexDataSecurityId || undefined,
+                currentInd: row.currentInd !== false,
                 privacyInd: Boolean(row.privacyInd)
             }))
     };
@@ -468,6 +540,7 @@ function mapExistingTag(tag) {
     const relatedPersonLabel = tag.target?.type === "person" ? (tag.target.person?.displayName || translateLabel(t, "person", "Person")) : "";
     return {
         id: tag.id || null,
+        categoryId: definition?.categoryId || null,
         indexId: tag.indexId,
         relatedIndexTagId: definition?.relatedCategoryId ? tag.target?.id || null : null,
         relatedPersonId: definition?.relatedIndexTagId && tag.target?.type === "person" ? tag.target.id : null,
@@ -477,8 +550,13 @@ function mapExistingTag(tag) {
             ? [{ id: tag.target.id, displayName: relatedPersonLabel }]
             : [...people],
         indexDataSecurityId: tag.indexDataSecurityId || null,
-        privacyInd: Boolean(tag.privacyInd)
+        privacyInd: Boolean(tag.privacyInd),
+        currentInd: tag.currentInd !== false
     };
+}
+
+function tagDefinitionsForCategory(categoryId) {
+    return tagDefinitionsSorted.filter((definition) => definition.categoryId === categoryId);
 }
 
 async function loadCategoryTags(categoryId) {
@@ -505,10 +583,7 @@ function populateSecuritySelect(select, value) {
 }
 
 function tagDefinitionLabel(definition) {
-    const categoryName = categoryById.get(definition.categoryId)?.displayName;
-    return categoryName
-        ? `${formatDisplayLabel(categoryName)} / ${formatDisplayLabel(definition.displayName)}`
-        : formatDisplayLabel(definition.displayName);
+    return formatDisplayLabel(definition.displayName);
 }
 
 function compareTagDefinitions(left, right) {

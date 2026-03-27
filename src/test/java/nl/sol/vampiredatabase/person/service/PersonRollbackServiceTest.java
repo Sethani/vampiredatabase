@@ -137,6 +137,7 @@ class PersonRollbackServiceTest {
                 null,
                 securityTagId,
                 false,
+                true,
                 java.util.List.of(childe.id())));
 
     InfoVersion childInfo =

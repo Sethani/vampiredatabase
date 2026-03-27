@@ -20,10 +20,11 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Historical tag value with change highlighting for the latest revision step.")
 @JsonTypeName("HistoricalTag")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T17:21:37.771709200+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-27T21:23:08.679104400+01:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class HistoricalTag   {
   private UUID id;
   private String name;
+  private Boolean currentInd;
   private HistoricalTagTarget target;
   private @Valid List<@Valid HistoricalTag> children = new ArrayList<>();
   private Boolean wasEditedInLastRevision;
@@ -35,10 +36,12 @@ public class HistoricalTag   {
   public HistoricalTag(
     @JsonProperty(required = true, value = "id") UUID id,
     @JsonProperty(required = true, value = "name") String name,
+    @JsonProperty(required = true, value = "currentInd") Boolean currentInd,
     @JsonProperty(required = true, value = "wasEditedInLastRevision") Boolean wasEditedInLastRevision
   ) {
     this.id = id;
     this.name = name;
+    this.currentInd = currentInd;
     this.wasEditedInLastRevision = wasEditedInLastRevision;
   }
 
@@ -78,6 +81,25 @@ public class HistoricalTag   {
   @JsonProperty(required = true, value = "name")
   public void setName(String name) {
     this.name = name;
+  }
+
+  /**
+   **/
+  public HistoricalTag currentInd(Boolean currentInd) {
+    this.currentInd = currentInd;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
+  @JsonProperty(required = true, value = "currentInd")
+  @NotNull public Boolean getCurrentInd() {
+    return currentInd;
+  }
+
+  @JsonProperty(required = true, value = "currentInd")
+  public void setCurrentInd(Boolean currentInd) {
+    this.currentInd = currentInd;
   }
 
   /**
@@ -165,6 +187,7 @@ public class HistoricalTag   {
     HistoricalTag historicalTag = (HistoricalTag) o;
     return Objects.equals(this.id, historicalTag.id) &&
         Objects.equals(this.name, historicalTag.name) &&
+        Objects.equals(this.currentInd, historicalTag.currentInd) &&
         Objects.equals(this.target, historicalTag.target) &&
         Objects.equals(this.children, historicalTag.children) &&
         Objects.equals(this.wasEditedInLastRevision, historicalTag.wasEditedInLastRevision);
@@ -172,7 +195,7 @@ public class HistoricalTag   {
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, name, target, children, wasEditedInLastRevision);
+    return Objects.hash(id, name, currentInd, target, children, wasEditedInLastRevision);
   }
 
   @Override
@@ -182,6 +205,7 @@ public class HistoricalTag   {
     
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
     sb.append("    name: ").append(toIndentedString(name)).append("\n");
+    sb.append("    currentInd: ").append(toIndentedString(currentInd)).append("\n");
     sb.append("    target: ").append(toIndentedString(target)).append("\n");
     sb.append("    children: ").append(toIndentedString(children)).append("\n");
     sb.append("    wasEditedInLastRevision: ").append(toIndentedString(wasEditedInLastRevision)).append("\n");

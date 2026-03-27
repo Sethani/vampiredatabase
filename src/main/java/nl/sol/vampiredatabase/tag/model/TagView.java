@@ -37,4 +37,6 @@ public interface TagView extends VersionedEntity {
   java.util.List<NoteVersion> notes();
 
   boolean wasEditedInLastRevision();
+
+  boolean currentInd();
 }

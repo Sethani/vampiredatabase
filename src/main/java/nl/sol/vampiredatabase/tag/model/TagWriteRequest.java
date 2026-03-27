@@ -12,6 +12,7 @@ public record TagWriteRequest(
     UUID relatedPersonId,
     UUID indexDataSecurityId,
     boolean privacyInd,
+    boolean currentInd,
     List<UUID> relatedPersonIds)
     implements VersionedWriteRequest {
 
@@ -35,6 +36,28 @@ public record TagWriteRequest(
         relatedPersonId,
         indexDataSecurityId,
         privacyInd,
+        true,
+        List.of());
+  }
+
+  public TagWriteRequest(
+      UUID indexId,
+      UUID personId,
+      UUID relatedTagId,
+      UUID relatedIndexTagId,
+      UUID relatedPersonId,
+      UUID indexDataSecurityId,
+      boolean privacyInd,
+      boolean currentInd) {
+    this(
+        indexId,
+        personId,
+        relatedTagId,
+        relatedIndexTagId,
+        relatedPersonId,
+        indexDataSecurityId,
+        privacyInd,
+        currentInd,
         List.of());
   }
 }

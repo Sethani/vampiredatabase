@@ -339,7 +339,6 @@ Use those only when you intentionally want to wipe the database volume.
 
 ## Pending Work
 
-- `current_ind` still needs to become an explicit current/former toggle in editing and display.
 - Admin pages still need cleaner user/person permission assignment workflows where needed.
 - Boon history should be polished further if the current first pass needs UX improvement.
 - Fix broken admin person history and rollback
