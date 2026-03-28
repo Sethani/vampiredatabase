@@ -47,7 +47,7 @@ public class SecurityTagAccessService {
   }
 
   private boolean isPrivileged(AuthenticatedUser user) {
-    return hasAnyPermission(user, "Admin", "Owner");
+    return hasAnyPermission(user, "Owner");
   }
 
   public boolean hasAnyPermission(AuthenticatedUser user, String... permissionNames) {

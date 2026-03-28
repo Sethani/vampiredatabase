@@ -43,7 +43,7 @@ public class IndexCategoryService {
 
   public List<IndexCategoryReference> listVisibleReferences(AuthenticatedUser actor) {
     Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
-    boolean privileged = securityTagAccessService.hasAnyPermission(actor, "Admin", "Owner");
+    boolean privileged = securityTagAccessService.hasAnyPermission(actor, "Owner");
     String languageId = actor.languageId() == null ? "EN" : actor.languageId();
     return repository.findVisibleReferences(dsl, languageId, grantedTags, privileged);
   }

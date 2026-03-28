@@ -89,6 +89,19 @@ public class ReferencesResource {
   @Tag(name = "References")
   public Response getInfoTypes() {
     List<ReferenceOption> options =
+        indexInfoService.listVisibleEditableReferences(authService.activeAuthenticatedUser(jsonWebToken)).stream()
+            .map(indexInfo -> apiModelMapper.toReferenceOption(indexInfo.id(), indexInfo.displayName()))
+            .toList();
+
+    return Response.ok(options).build();
+  }
+
+  @GET
+  @Path("/search/info-types")
+  @Authenticated
+  @Tag(name = "References")
+  public Response getSearchInfoTypes() {
+    List<ReferenceOption> options =
         indexInfoService.listVisibleReferences(authService.activeAuthenticatedUser(jsonWebToken)).stream()
             .map(indexInfo -> apiModelMapper.toReferenceOption(indexInfo.id(), indexInfo.displayName()))
             .toList();
@@ -228,7 +241,7 @@ public class ReferencesResource {
   @Tag(name = "References")
   public Response getDataSecurityOptions() {
     AuthenticatedUser actor = authService.activeAuthenticatedUser(jsonWebToken);
-    boolean privileged = actor.permissions().contains("Admin") || actor.permissions().contains("Owner");
+    boolean privileged = actor.permissions().contains("Owner");
     var indexDataSecurity = DSL.table(DSL.name("index_data_security"));
     var userDataSecurity = DSL.table(DSL.name("user_data_security"));
     var id = DSL.field(DSL.name("index_data_security", "id"), UUID.class);

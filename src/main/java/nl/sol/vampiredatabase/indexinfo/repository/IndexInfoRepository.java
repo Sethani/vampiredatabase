@@ -25,6 +25,8 @@ public class IndexInfoRepository {
   private static final org.jooq.Table<?> TRANSLATIONS_INFO = DSL.table(DSL.name("translations_info"));
   private static final Field<Boolean> INDEX_INFO_BASE_INFO =
       DSL.field(DSL.name("base_info"), SQLDataType.BOOLEAN.nullable(false));
+  private static final Field<String> INDEX_INFO_COMPUTED_KIND =
+      DSL.field(DSL.name("computed_kind"), SQLDataType.VARCHAR);
 
   public List<IndexInfo> findAll(DSLContext dsl) {
     return dsl.select(
@@ -32,14 +34,19 @@ public class IndexInfoRepository {
             INDEX_INFO.NAME,
             INDEX_INFO.INDEX_DATA_SECURITY_ID,
             INDEX_INFO.VIEW_ORDER,
-            INDEX_INFO_BASE_INFO)
+            INDEX_INFO_BASE_INFO,
+            INDEX_INFO_COMPUTED_KIND)
         .from(INDEX_INFO)
         .orderBy(INDEX_INFO.VIEW_ORDER.asc(), INDEX_INFO.NAME.asc())
         .fetch(this::mapRecord);
   }
 
   public List<IndexInfoReference> findVisibleReferences(
-      DSLContext dsl, String languageId, Set<UUID> grantedSecurityTags, boolean privileged) {
+      DSLContext dsl,
+      String languageId,
+      Set<UUID> grantedSecurityTags,
+      boolean privileged,
+      boolean includeComputed) {
     var requestedTranslation = TRANSLATIONS_INFO.as("requested_translation");
     var englishTranslation = TRANSLATIONS_INFO.as("english_translation");
     Field<UUID> requestedIndexId =
@@ -71,6 +78,7 @@ public class IndexInfoRepository {
         .leftJoin(englishTranslation)
         .on(englishIndexId.eq(INDEX_INFO.ID).and(englishLanguageId.eq("EN")))
         .where(visibilityCondition)
+        .and(includeComputed ? DSL.trueCondition() : INDEX_INFO_COMPUTED_KIND.isNull())
         .orderBy(INDEX_INFO.VIEW_ORDER.asc(), displayName.asc())
         .fetch(record -> new IndexInfoReference(record.get(INDEX_INFO.ID), record.get(displayName)));
   }
@@ -81,7 +89,8 @@ public class IndexInfoRepository {
             INDEX_INFO.NAME,
             INDEX_INFO.INDEX_DATA_SECURITY_ID,
             INDEX_INFO.VIEW_ORDER,
-            INDEX_INFO_BASE_INFO)
+            INDEX_INFO_BASE_INFO,
+            INDEX_INFO_COMPUTED_KIND)
         .from(INDEX_INFO)
         .where(INDEX_INFO.ID.eq(id))
         .fetchOptional(this::mapRecord);
@@ -161,6 +170,7 @@ public class IndexInfoRepository {
         record.get(INDEX_INFO.NAME),
         record.get(INDEX_INFO.INDEX_DATA_SECURITY_ID),
         record.get(INDEX_INFO.VIEW_ORDER),
-        Boolean.TRUE.equals(record.get(INDEX_INFO_BASE_INFO)));
+        Boolean.TRUE.equals(record.get(INDEX_INFO_BASE_INFO)),
+        record.get(INDEX_INFO_COMPUTED_KIND));
   }
 }

@@ -21,6 +21,9 @@ export const referenceApi = {
     infoTypes() {
         return apiGet("/api/references/info-types");
     },
+    searchInfoTypes() {
+        return apiGet("/api/references/search/info-types");
+    },
     languages() {
         return apiGet("/api/references/languages");
     },

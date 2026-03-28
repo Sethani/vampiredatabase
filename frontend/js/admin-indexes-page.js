@@ -36,7 +36,8 @@ const configs = {
         columns: [
             { header: () => tr("name", "Name"), key: "name" },
             { header: () => tr("base-info", "Base Info"), render: (row) => row.baseInfo ? tr("yes", "Yes") : "" },
-            { header: () => tr("security", "Security"), render: (row) => labelFor("dataSecurity", row.indexDataSecurityId) }
+            { header: () => tr("security", "Security"), render: (row) => labelFor("dataSecurity", row.indexDataSecurityId) },
+            { header: () => tr("kind", "Kind"), render: (row) => row.computedKind ? tr("computed", "Computed") : tr("editable", "Editable") }
         ],
         fields: [
             { name: "name", label: tr("name", "Name"), type: "text", required: true, placeholder: tr("apparent-age", "Apparent age") },
@@ -320,6 +321,7 @@ function buildReorderRowMeta(row) {
     const details = [];
     if (currentType === "infoTypes") {
         details.push(`${tr("base-info", "Base Info")}: ${row.baseInfo ? tr("yes", "Yes") : tr("no", "No")}`);
+        details.push(`${tr("kind", "Kind")}: ${row.computedKind ? tr("computed", "Computed") : tr("editable", "Editable")}`);
     }
     if (currentType === "categories") {
         details.push(`${tr("menu", "Menu")}: ${row.menu ? tr("yes", "Yes") : tr("no", "No")}`);
@@ -365,6 +367,7 @@ async function reorderRows(sourceId, targetId, placement) {
 function renderActions(row) {
     const wrapper = document.createElement("div");
     wrapper.className = "editor-row-actions";
+    const readOnlyInfoType = currentType === "infoTypes" && Boolean(row.computedKind);
 
     const editButton = document.createElement("button");
     editButton.type = "button";
@@ -381,7 +384,12 @@ function renderActions(row) {
     deleteButton.type = "button";
     deleteButton.className = "quiet-button";
     deleteButton.textContent = tr("delete", "Delete");
+    deleteButton.disabled = readOnlyInfoType;
     deleteButton.addEventListener("click", async () => {
+        if (readOnlyInfoType) {
+            setTableStatus(tr("computed-info-read-only", "Computed info types are read-only."), true);
+            return;
+        }
         const id = row[configs[currentType].idField || "id"];
         try {
             setTableStatus(tr("deleting-entry", "Deleting entry..."));

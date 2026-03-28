@@ -100,7 +100,7 @@ const sortFieldSelect = document.getElementById("sort-field-select");
 const addSortFieldButton = document.getElementById("add-sort-field-button");
 
 const [infoTypes, categories, tagDefinitions] = await Promise.all([
-    referenceApi.infoTypes().catch(() => []),
+    referenceApi.searchInfoTypes().catch(() => []),
     referenceApi.categories().catch(() => []),
     referenceApi.tagDefinitions().catch(() => [])
 ]);
@@ -250,6 +250,10 @@ addTagFieldButton.addEventListener("click", async () => {
 
 filterCategorySelect.addEventListener("change", () => {
     renderTagFilterOptions();
+});
+
+filterInfoSelect.addEventListener("change", () => {
+    updateInfoFilterInputHint();
 });
 
 addTagFilterButton.addEventListener("click", async () => {
@@ -781,6 +785,15 @@ function renderFiltersPanel() {
         })),
         translateLabel(t, "choose-info-field", "Choose an info field")
     );
+    updateInfoFilterInputHint();
+}
+
+function updateInfoFilterInputHint() {
+    const selectedLabel = infoNameById.get(filterInfoSelect.value) || "";
+    const isPoints = selectedLabel.toLowerCase() === "points";
+    filterInfoValue.placeholder = isPoints
+        ? translateLabel(t, "points-filter-example", "Example: >=10, <20, or 12")
+        : translateLabel(t, "filter-value", "Filter value");
 }
 
 function editableFilterChips() {

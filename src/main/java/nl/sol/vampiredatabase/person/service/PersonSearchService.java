@@ -2,6 +2,7 @@ package nl.sol.vampiredatabase.person.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.BadRequestException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -41,6 +42,8 @@ import nl.sol.vampiredatabase.indextag.model.IndexTagReference;
 import nl.sol.vampiredatabase.indextag.repository.IndexTagRepository;
 import nl.sol.vampiredatabase.person.model.PersonVersion;
 import nl.sol.vampiredatabase.person.repository.PersonRepository;
+import nl.sol.vampiredatabase.point.model.PersonPointsSnapshot;
+import nl.sol.vampiredatabase.point.service.PointsService;
 import nl.sol.vampiredatabase.tag.model.TagVersion;
 import nl.sol.vampiredatabase.tag.repository.TagRepository;
 import org.jooq.DSLContext;
@@ -56,6 +59,7 @@ public class PersonSearchService {
   private final IndexTagRepository indexTagRepository;
   private final SecurityTagAccessService securityTagAccessService;
   private final PersonDisplayNameService personDisplayNameService;
+  private final PointsService pointsService;
 
   public PersonSearchService(
       DSLContext dsl,
@@ -65,7 +69,8 @@ public class PersonSearchService {
       TagRepository tagRepository,
       IndexTagRepository indexTagRepository,
       SecurityTagAccessService securityTagAccessService,
-      PersonDisplayNameService personDisplayNameService) {
+      PersonDisplayNameService personDisplayNameService,
+      PointsService pointsService) {
     this.dsl = dsl;
     this.personRepository = personRepository;
     this.infoRepository = infoRepository;
@@ -74,6 +79,7 @@ public class PersonSearchService {
     this.indexTagRepository = indexTagRepository;
     this.securityTagAccessService = securityTagAccessService;
     this.personDisplayNameService = personDisplayNameService;
+    this.pointsService = pointsService;
   }
 
   public PageResponsePersonSearchResult search(AuthenticatedUser actor, PersonSearchRequest request) {
@@ -110,6 +116,7 @@ public class PersonSearchService {
     Map<UUID, IndexInfo> indexInfoById =
         indexInfoRepository.findAll(dsl).stream()
             .collect(Collectors.toMap(IndexInfo::id, Function.identity()));
+    UUID pointsIndexId = resolveVisiblePointsIndexId(actor, grantedTags, indexInfoById);
     Map<UUID, TagVersion> tagById =
         tags.stream().collect(Collectors.toMap(TagVersion::entityId, Function.identity(), (left, right) -> left));
     Map<UUID, IndexTagDefinition> indexTagById =
@@ -126,15 +133,25 @@ public class PersonSearchService {
                     new SearchCandidate(
                         person,
                         infosByPerson.getOrDefault(person.entityId(), List.of()),
-                        tagsByPerson.getOrDefault(person.entityId(), List.of())))
-            .filter(candidate -> matches(candidate, filters, infosByPerson, connectedPeople, resolvedTagById))
+                        tagsByPerson.getOrDefault(person.entityId(), List.of()),
+                        pointsSnapshot(pointsIndexId, person.entityId())))
+            .filter(
+                candidate ->
+                    matches(
+                        candidate,
+                        filters,
+                        infosByPerson,
+                        connectedPeople,
+                        resolvedTagById,
+                        pointsIndexId))
             .sorted(
                 candidateComparator(
                     effectiveRequest.getSort(),
                     resolvedTagById,
                     indexTagNameCache,
                     infosByPerson,
-                    indexInfoById))
+                    indexInfoById,
+                    pointsIndexId))
             .toList();
 
     int totalElements = candidates.size();
@@ -153,7 +170,8 @@ public class PersonSearchService {
                         indexTagNameCache,
                         actor.languageId(),
                         infosByPerson,
-                        indexInfoById))
+                        indexInfoById,
+                        pointsIndexId))
             .toList();
 
     return new PageResponsePersonSearchResult()
@@ -224,11 +242,12 @@ public class PersonSearchService {
       PersonSearchFilters filters,
       Map<UUID, List<InfoVersion>> infosByPerson,
       Map<UUID, Set<UUID>> connectedPeople,
-      Map<UUID, ResolvedTag> resolvedTagById) {
+      Map<UUID, ResolvedTag> resolvedTagById,
+      UUID pointsIndexId) {
     if (filters.getId() != null && !filters.getId().equals(candidate.person().entityId())) {
       return false;
     }
-    if (!matchesInfoFilters(candidate.ownInfos(), filters.getInfos())) {
+    if (!matchesInfoFilters(candidate, filters.getInfos(), pointsIndexId)) {
       return false;
     }
     if (!matchesAnyData(candidate.person().entityId(), filters.getAnyData(), infosByPerson, connectedPeople)) {
@@ -237,18 +256,24 @@ public class PersonSearchService {
     return matchesTagFilters(candidate.ownTags(), filters.getTags(), resolvedTagById);
   }
 
-  private boolean matchesInfoFilters(List<InfoVersion> infos, List<InfoFilter> filters) {
+  private boolean matchesInfoFilters(
+      SearchCandidate candidate, List<InfoFilter> filters, UUID pointsIndexId) {
     if (filters == null || filters.isEmpty()) {
       return true;
     }
 
     for (InfoFilter filter : filters) {
-      boolean matched =
-          infos.stream()
-              .anyMatch(
-                  info ->
-                      Objects.equals(filter.getIndexId(), info.indexId())
-                          && containsIgnoreCase(info.value(), filter.getValue()));
+      boolean matched;
+      if (pointsIndexId != null && Objects.equals(filter.getIndexId(), pointsIndexId)) {
+        matched = matchesPointsFilter(candidate.points(), filter.getValue());
+      } else {
+        matched =
+            candidate.ownInfos().stream()
+                .anyMatch(
+                    info ->
+                        Objects.equals(filter.getIndexId(), info.indexId())
+                            && containsIgnoreCase(info.value(), filter.getValue()));
+      }
       boolean negated = Boolean.TRUE.equals(filter.getNegated());
       if ((!negated && !matched) || (negated && matched)) {
         return false;
@@ -342,14 +367,16 @@ public class PersonSearchService {
       Map<UUID, ResolvedTag> resolvedTagById,
       Map<String, String> indexTagNameCache,
       Map<UUID, List<InfoVersion>> infosByPerson,
-      Map<UUID, IndexInfo> indexInfoById) {
+      Map<UUID, IndexInfo> indexInfoById,
+      UUID pointsIndexId) {
     List<PersonSort> effectiveSorts = (sorts == null || sorts.isEmpty()) ? List.of(new PersonSort().personField(PersonSort.PersonFieldEnum.ID)) : sorts;
 
     Comparator<SearchCandidate> comparator = Comparator.comparing(candidate -> candidate.person().entityId());
     boolean first = true;
     for (PersonSort sort : effectiveSorts) {
       Comparator<SearchCandidate> next =
-          comparatorFor(sort, resolvedTagById, indexTagNameCache, infosByPerson, indexInfoById);
+          comparatorFor(
+              sort, resolvedTagById, indexTagNameCache, infosByPerson, indexInfoById, pointsIndexId);
       comparator = first ? next : comparator.thenComparing(next);
       first = false;
     }
@@ -361,7 +388,8 @@ public class PersonSearchService {
       Map<UUID, ResolvedTag> resolvedTagById,
       Map<String, String> indexTagNameCache,
       Map<UUID, List<InfoVersion>> infosByPerson,
-      Map<UUID, IndexInfo> indexInfoById) {
+      Map<UUID, IndexInfo> indexInfoById,
+      UUID pointsIndexId) {
     int targetCount = 0;
     if (sort.getPersonField() != null) {
       targetCount++;
@@ -380,10 +408,15 @@ public class PersonSearchService {
     if (sort.getPersonField() != null) {
       comparator = Comparator.comparing(candidate -> candidate.person().entityId(), Comparator.nullsLast(UUID::compareTo));
     } else if (sort.getInfoIndexId() != null) {
-      comparator =
-          Comparator.comparing(
-              candidate -> normalizeNull(infoSortValue(candidate, sort.getInfoIndexId())),
-              Comparator.nullsLast(String::compareTo));
+      if (pointsIndexId != null && Objects.equals(sort.getInfoIndexId(), pointsIndexId)) {
+        comparator =
+            Comparator.comparing(SearchCandidate::pointsTotal, Comparator.nullsLast(BigDecimal::compareTo));
+      } else {
+        comparator =
+            Comparator.comparing(
+                candidate -> normalizeNull(infoSortValue(candidate, sort.getInfoIndexId())),
+                Comparator.nullsLast(String::compareTo));
+      }
     } else {
       comparator =
           Comparator.comparing(
@@ -435,10 +468,11 @@ public class PersonSearchService {
       Map<String, String> indexTagNameCache,
       String languageId,
       Map<UUID, List<InfoVersion>> infosByPerson,
-      Map<UUID, IndexInfo> indexInfoById) {
+      Map<UUID, IndexInfo> indexInfoById,
+      UUID pointsIndexId) {
     return new PersonSearchResult()
         .id(candidate.person().entityId())
-        .infos(projectInfos(candidate, projection))
+        .infos(projectInfos(candidate, projection, pointsIndexId))
         .tags(
             projectTags(
                 candidate,
@@ -450,7 +484,8 @@ public class PersonSearchService {
                 indexInfoById));
   }
 
-  private List<SearchInfo> projectInfos(SearchCandidate candidate, PersonSearchProjection projection) {
+  private List<SearchInfo> projectInfos(
+      SearchCandidate candidate, PersonSearchProjection projection, UUID pointsIndexId) {
     if (projection.getInfoIndexIds() == null || projection.getInfoIndexIds().isEmpty()) {
       return List.of();
     }
@@ -461,6 +496,17 @@ public class PersonSearchService {
 
     List<SearchInfo> result = new ArrayList<>();
     for (UUID infoIndexId : projection.getInfoIndexIds()) {
+      if (pointsIndexId != null && Objects.equals(infoIndexId, pointsIndexId)) {
+        if (candidate.points() != null) {
+          result.add(
+              new SearchInfo()
+                  .id(pointsIndexId)
+                  .indexId(pointsIndexId)
+                  .value(formatPoints(candidate.points().totalPoints()))
+                  .currentInd(true));
+        }
+        continue;
+      }
       InfoVersion info = infoByIndex.get(infoIndexId);
       if (info == null) {
         continue;
@@ -662,7 +708,15 @@ public class PersonSearchService {
   }
 
   private record SearchCandidate(
-      PersonVersion person, List<InfoVersion> ownInfos, List<TagVersion> ownTags) {}
+      PersonVersion person,
+      List<InfoVersion> ownInfos,
+      List<TagVersion> ownTags,
+      PersonPointsSnapshot points) {
+
+    private BigDecimal pointsTotal() {
+      return points == null ? null : points.totalPoints();
+    }
+  }
 
   private record ResolvedTag(
       TagVersion tag,
@@ -670,4 +724,81 @@ public class PersonSearchService {
       UUID relatedIndexId,
       UUID relatedCategoryId,
       UUID relatedPersonId) {}
+
+  private UUID resolveVisiblePointsIndexId(
+      AuthenticatedUser actor, Set<UUID> grantedTags, Map<UUID, IndexInfo> indexInfoById) {
+    UUID pointsIndexId = pointsService.getPointsIndexId();
+    IndexInfo pointsIndex = indexInfoById.get(pointsIndexId);
+    if (pointsIndex == null
+        || !securityTagAccessService.canAccess(actor, pointsIndex.indexDataSecurityId(), false, grantedTags)) {
+      return null;
+    }
+    return pointsIndexId;
+  }
+
+  private PersonPointsSnapshot pointsSnapshot(UUID pointsIndexId, UUID personEntityId) {
+    if (pointsIndexId == null) {
+      return null;
+    }
+    return pointsService.getPointsForPerson(personEntityId);
+  }
+
+  private boolean matchesPointsFilter(PersonPointsSnapshot snapshot, String rawValue) {
+    if (snapshot == null) {
+      return false;
+    }
+    PointsFilter filter = parsePointsFilter(rawValue);
+    int comparison = snapshot.totalPoints().compareTo(filter.value());
+    return switch (filter.operator()) {
+      case GT -> comparison > 0;
+      case GTE -> comparison >= 0;
+      case LT -> comparison < 0;
+      case LTE -> comparison <= 0;
+      case EQ -> comparison == 0;
+    };
+  }
+
+  private PointsFilter parsePointsFilter(String rawValue) {
+    if (rawValue == null || rawValue.isBlank()) {
+      throw new BadRequestException("Points filter requires a numeric value");
+    }
+    String trimmed = rawValue.trim();
+    PointsOperator operator = PointsOperator.EQ;
+    String numeric = trimmed;
+    if (trimmed.startsWith(">=")) {
+      operator = PointsOperator.GTE;
+      numeric = trimmed.substring(2).trim();
+    } else if (trimmed.startsWith("<=")) {
+      operator = PointsOperator.LTE;
+      numeric = trimmed.substring(2).trim();
+    } else if (trimmed.startsWith(">")) {
+      operator = PointsOperator.GT;
+      numeric = trimmed.substring(1).trim();
+    } else if (trimmed.startsWith("<")) {
+      operator = PointsOperator.LT;
+      numeric = trimmed.substring(1).trim();
+    } else if (trimmed.startsWith("=")) {
+      numeric = trimmed.substring(1).trim();
+    }
+
+    try {
+      return new PointsFilter(operator, new BigDecimal(numeric));
+    } catch (NumberFormatException ex) {
+      throw new BadRequestException("Points filter requires a numeric value");
+    }
+  }
+
+  private String formatPoints(BigDecimal value) {
+    return value == null ? null : value.stripTrailingZeros().toPlainString();
+  }
+
+  private record PointsFilter(PointsOperator operator, BigDecimal value) {}
+
+  private enum PointsOperator {
+    GT,
+    GTE,
+    LT,
+    LTE,
+    EQ
+  }
 }

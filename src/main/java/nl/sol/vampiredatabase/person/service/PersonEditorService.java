@@ -396,6 +396,9 @@ public class PersonEditorService {
         indexInfoRepository
             .findById(tx, requestedInfo.getIndexId())
             .orElseThrow(() -> new NoSuchElementException("Index info not found"));
+    if (!indexInfo.editable()) {
+      throw new IllegalArgumentException("Computed info fields cannot be edited");
+    }
     securityTagAccessService.requireAccess(
         actor, indexInfo.indexDataSecurityId(), false, grantedTags);
 

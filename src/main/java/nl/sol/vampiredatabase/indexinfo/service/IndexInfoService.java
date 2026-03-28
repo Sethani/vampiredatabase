@@ -39,10 +39,18 @@ public class IndexInfoService {
   }
 
   public List<IndexInfoReference> listVisibleReferences(AuthenticatedUser actor) {
+    return listVisibleReferences(actor, true);
+  }
+
+  public List<IndexInfoReference> listVisibleEditableReferences(AuthenticatedUser actor) {
+    return listVisibleReferences(actor, false);
+  }
+
+  private List<IndexInfoReference> listVisibleReferences(AuthenticatedUser actor, boolean includeComputed) {
     Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
-    boolean privileged = securityTagAccessService.hasAnyPermission(actor, "Admin", "Owner");
+    boolean privileged = securityTagAccessService.hasAnyPermission(actor, "Owner");
     String languageId = actor.languageId() == null ? "EN" : actor.languageId();
-    return repository.findVisibleReferences(dsl, languageId, grantedTags, privileged);
+    return repository.findVisibleReferences(dsl, languageId, grantedTags, privileged, includeComputed);
   }
 
   public IndexInfo getVisibleById(AuthenticatedUser actor, UUID id) {
@@ -94,6 +102,9 @@ public class IndexInfoService {
     List<IndexInfo> existing = repository.findAll(dsl);
     validateReorderRequest(
         orderedIds, existing.stream().map(IndexInfo::id).toList(), "Index info reorder request is incomplete");
+    if (existing.stream().anyMatch(indexInfo -> indexInfo.computed() && !orderedIds.contains(indexInfo.id()))) {
+      throw new BadRequestException("Computed index info cannot be removed from reorder requests");
+    }
     for (int i = 0; i < orderedIds.size(); i++) {
       repository.updateViewOrder(dsl, orderedIds.get(i), i + 1);
     }
@@ -102,6 +113,7 @@ public class IndexInfoService {
 
   @Transactional
   public void delete(UUID id) {
+    requireEditable(getById(id));
     repository.deleteInfoRowsByIndexId(dsl, id);
     if (!repository.deleteIndexInfo(dsl, id)) {
       throw new NoSuchElementException("Index info not found");
@@ -115,6 +127,12 @@ public class IndexInfoService {
         || !existingIds.containsAll(orderedIds)
         || !orderedIds.containsAll(existingIds)) {
       throw new BadRequestException(message);
+    }
+  }
+
+  private void requireEditable(IndexInfo indexInfo) {
+    if (indexInfo.computed()) {
+      throw new BadRequestException("Computed index info cannot be modified");
     }
   }
 }
