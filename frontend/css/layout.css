@@ -580,7 +580,7 @@ select[multiple] {
 }
 
 .editor-form-grid label {
-    display: grid;
+    display: block;
     gap: 0.4rem;
 }
 
