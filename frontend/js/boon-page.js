@@ -3,6 +3,8 @@ import { guardPage } from "/js/page-guard.js";
 import { boonApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 import { formatDisplayLabel } from "/js/labels.js";
+import { renderTable } from "/js/ui/table.js";
+import { decorateControlWithIcon } from "/js/ui/icons.js";
 
 await guardPage();
 const user = await initializeShell();
@@ -69,47 +71,64 @@ function renderCurrent(item) {
     if (user.permissions?.includes("Keeper") || user.permissions?.includes("Admin")) {
         actions.appendChild(createLink(
             translateLabel(t, "edit-boon", "Edit boon"),
-            `/boon-editor.html?id=${encodeURIComponent(boon.entityId)}`
+            `/boon-editor.html?id=${encodeURIComponent(boon.entityId)}`,
+            "edit"
+        ));
+        actions.appendChild(createLink(
+            translateLabel(t, "duplicate-boon", "Duplicate boon"),
+            `/boon-editor.html?duplicateId=${encodeURIComponent(boon.entityId)}`,
+            "duplicate"
         ));
     }
 
-    details.replaceChildren(
-        createMeta(`${translateLabel(t, "granted-at", "Granted at")}: ${formatDate(boon.grantedAt)}`),
-        createMeta(`${translateLabel(t, "fulfilled-at", "Fulfilled at")}: ${formatDate(boon.fulfilledAt)}`),
-        createMeta(`${translateLabel(t, "debtor", "Debtor")}: ${personLabel(item.debtor)}`),
-        createMeta(`${translateLabel(t, "creditor", "Creditor")}: ${personLabel(item.creditor)}`)
-    );
+    details.replaceChildren(createDetailList([
+        [translateLabel(t, "boon", "Boon"), formatDisplayLabel(item.indexBoon?.name || translateLabel(t, "boon", "Boon"))],
+        [translateLabel(t, "size", "Size"), formatSize(item.indexBoon?.size)],
+        [translateLabel(t, "granted-at", "Granted at"), formatDate(boon.grantedAt)],
+        [translateLabel(t, "fulfilled-at", "Fulfilled at"), formatDate(boon.fulfilledAt)],
+        [translateLabel(t, "debtor", "Debtor"), personLabel(item.debtor)],
+        [translateLabel(t, "creditor", "Creditor"), personLabel(item.creditor)]
+    ]));
 }
 
 function renderHistory(items) {
-    historyList.replaceChildren();
-    if (!items.length) {
-        historyList.appendChild(createHint(translateLabel(t, "no-boon-history", "No visible boon history.")));
-        return;
-    }
+    const rows = [...items]
+        .sort((left, right) => new Date(right.boon?.lastEdit?.editedAt || 0) - new Date(left.boon?.lastEdit?.editedAt || 0));
 
-    items
-        .sort((left, right) => new Date(right.boon?.lastEdit?.editedAt || 0) - new Date(left.boon?.lastEdit?.editedAt || 0))
-        .forEach((item) => {
-            const article = document.createElement("article");
-            article.className = "relation-card";
-
-            const head = document.createElement("div");
-            head.className = "relation-card-head";
-            const heading = document.createElement("h3");
-            heading.textContent = formatDisplayLabel(item.indexBoon?.name || translateLabel(t, "boon", "Boon"));
-            head.appendChild(heading);
-            head.appendChild(createLink(
-                translateLabel(t, "view-revision", "View revision"),
-                `/boon.html?id=${encodeURIComponent(item.boon.entityId)}&at=${encodeURIComponent(item.boon.lastEdit.editedAt)}`
-            ));
-            article.appendChild(head);
-
-            article.appendChild(createMeta(`${translateLabel(t, "edited-at", "Edited at")}: ${formatDateTime(item.boon?.lastEdit?.editedAt)}`));
-            article.appendChild(createMeta(`${translateLabel(t, "debtor", "Debtor")}: ${personLabel(item.debtor)}`));
-            article.appendChild(createMeta(`${translateLabel(t, "creditor", "Creditor")}: ${personLabel(item.creditor)}`));
-            historyList.appendChild(article);
-        });
+    renderTable(historyList, {
+        caption: translateLabel(t, "boon-history-caption", "Visible revisions of this boon."),
+        rows,
+        emptyMessage: translateLabel(t, "no-boon-history", "No visible boon history."),
+        columns: [
+            {
+                header: translateLabel(t, "boon", "Boon"),
+                render: (item) => formatDisplayLabel(item.indexBoon?.name || translateLabel(t, "boon", "Boon"))
+            },
+            {
+                header: translateLabel(t, "size", "Size"),
+                render: (item) => formatSize(item.indexBoon?.size)
+            },
+            {
+                header: translateLabel(t, "edited-at", "Edited at"),
+                render: (item) => formatDateTime(item.boon?.lastEdit?.editedAt)
+            },
+            {
+                header: translateLabel(t, "debtor", "Debtor"),
+                render: (item) => personLabel(item.debtor)
+            },
+            {
+                header: translateLabel(t, "creditor", "Creditor"),
+                render: (item) => personLabel(item.creditor)
+            },
+            {
+                header: translateLabel(t, "revision", "Revision"),
+                render: (item) => createLink(
+                    translateLabel(t, "view-revision", "View revision"),
+                    `/boon.html?id=${encodeURIComponent(item.boon.entityId)}&at=${encodeURIComponent(item.boon.lastEdit.editedAt)}`
+                )
+            }
+        ]
+    });
 }
 
 function personLabel(person) {
@@ -175,9 +194,12 @@ function resolveInfoValue(info) {
     return info?.value || info?.info?.value || "";
 }
 
-function createLink(label, href) {
+function createLink(label, href, iconName = "") {
     const link = document.createElement("a");
     link.href = href;
+    if (iconName) {
+        return decorateControlWithIcon(link, iconName, label);
+    }
     link.textContent = label;
     return link;
 }
@@ -187,6 +209,30 @@ function createMeta(text) {
     paragraph.className = "relation-meta";
     paragraph.textContent = text;
     return paragraph;
+}
+
+function createDetailList(entries) {
+    const list = document.createElement("div");
+    list.className = "detail-list";
+
+    entries.forEach(([label, value]) => {
+        const row = document.createElement("div");
+        row.className = "detail-row";
+
+        const labelElement = document.createElement("div");
+        labelElement.className = "detail-label";
+        labelElement.textContent = label;
+        row.appendChild(labelElement);
+
+        const valueElement = document.createElement("div");
+        valueElement.className = "detail-value";
+        valueElement.textContent = value;
+        row.appendChild(valueElement);
+
+        list.appendChild(row);
+    });
+
+    return list;
 }
 
 function createHint(text) {
@@ -209,6 +255,10 @@ function formatDateTime(value) {
         return translateLabel(t, "unknown", "Unknown");
     }
     return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+
+function formatSize(value) {
+    return Number.isFinite(value) ? String(value) : translateLabel(t, "unknown", "Unknown");
 }
 
 function setStatus(message, isError) {

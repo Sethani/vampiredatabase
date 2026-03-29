@@ -2,6 +2,7 @@ import { initializeShell } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
 import { adminApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
+import { createIconLink, setIconOnlyControl } from "/js/ui/icons.js";
 
 await guardPage();
 const user = await initializeShell();
@@ -39,27 +40,29 @@ async function loadHistory() {
 
 function renderPerson(person) {
     actions.replaceChildren();
-    actions.appendChild(createLink(translateLabel(t, "current-person", "Current person"), `/person.html?id=${encodeURIComponent(person.id)}`));
+    actions.appendChild(createIconLink(`/person.html?id=${encodeURIComponent(person.id)}`, "person", translateLabel(t, "current-person", "Current person")));
 
     if (!person.isFirst && person.lastEdit?.editedAt) {
         const olderAt = new Date(person.lastEdit.editedAt).getTime() - 1;
-        actions.appendChild(createLink(
-            translateLabel(t, "older-revision", "Older revision"),
-            `/admin-person-history.html?id=${encodeURIComponent(person.id)}&at=${encodeURIComponent(new Date(olderAt).toISOString())}`
+        actions.appendChild(createIconLink(
+            `/admin-person-history.html?id=${encodeURIComponent(person.id)}&at=${encodeURIComponent(new Date(olderAt).toISOString())}`,
+            "back",
+            translateLabel(t, "older-revision", "Older revision")
         ));
     }
 
     if (person.nextEdit?.editedAt) {
-        actions.appendChild(createLink(
-            translateLabel(t, "newer-revision", "Newer revision"),
-            `/admin-person-history.html?id=${encodeURIComponent(person.id)}&at=${encodeURIComponent(person.nextEdit.editedAt)}`
+        actions.appendChild(createIconLink(
+            `/admin-person-history.html?id=${encodeURIComponent(person.id)}&at=${encodeURIComponent(person.nextEdit.editedAt)}`,
+            "forward",
+            translateLabel(t, "newer-revision", "Newer revision")
         ));
     }
 
     if (person.lastEdit?.editedAt) {
         const rollback = document.createElement("button");
         rollback.type = "button";
-        rollback.textContent = translateLabel(t, "rollback-to-this-revision", "Rollback to this revision");
+        setIconOnlyControl(rollback, "rollback", translateLabel(t, "rollback-to-this-revision", "Rollback to this revision"));
         rollback.addEventListener("click", async () => {
             setStatus(translateLabel(t, "rolling-back-person", "Rolling back person..."), false);
             try {
@@ -112,13 +115,6 @@ function renderTag(tag) {
         item.appendChild(children);
     }
     return item;
-}
-
-function createLink(label, href) {
-    const link = document.createElement("a");
-    link.href = href;
-    link.textContent = label;
-    return link;
 }
 
 function createMetaLine(text) {

@@ -441,33 +441,6 @@ INSERT INTO metadata (item_type, item_id)
 SELECT 'event_participant', id
 FROM dev_event_participant_versions;
 
-WITH seeded_user AS (
-    INSERT INTO users (username, display_name, password_hash, email, language_id, active)
-    SELECT
-        '${seeded_username}',
-        '${seeded_username}',
-        '${seeded_password_hash}',
-        NULLIF('${seeded_email}', ''),
-        'EN',
-        TRUE
-    WHERE NULLIF('${seeded_username}', '') IS NOT NULL
-      AND NULLIF('${seeded_password_hash}', '') IS NOT NULL
-    ON CONFLICT (username) DO UPDATE
-        SET display_name = EXCLUDED.display_name,
-            password_hash = EXCLUDED.password_hash,
-            email = EXCLUDED.email,
-            language_id = EXCLUDED.language_id,
-            active = EXCLUDED.active,
-            updated_at = NOW()
-    RETURNING id
-)
-INSERT INTO user_permission (id, user_id, index_user_permission_id)
-SELECT gen_random_uuid(), seeded_user.id, index_user_permission.id
-FROM seeded_user
-JOIN index_user_permission
-    ON index_user_permission.name = 'Admin'
-ON CONFLICT (user_id, index_user_permission_id) DO NOTHING;
-
 DROP TABLE IF EXISTS dev_event_participant_versions;
 DROP TABLE IF EXISTS dev_event_records;
 DROP TABLE IF EXISTS dev_event_hosts;

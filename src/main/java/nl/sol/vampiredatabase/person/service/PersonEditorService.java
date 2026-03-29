@@ -449,9 +449,6 @@ public class PersonEditorService {
     requireTargetWriteAccess(actor, grantedTags, requestedSecurityId, privacyInd, "tag");
 
     if (indexTag.relatedCategoryId() != null) {
-      if (requestedTag.getRelatedPersonId() != null || requestedTag.getRelatedTagId() != null) {
-        throw new IllegalArgumentException("Selected tag accepts only a related tag reference");
-      }
       if (requestedTag.getRelatedIndexTagId() != null) {
         IndexTagDefinition relatedIndexTag =
             indexTagRepository
@@ -465,9 +462,6 @@ public class PersonEditorService {
         relatedIndexTagId = relatedIndexTag.id();
       }
     } else if (indexTag.relatedIndexTagId() != null) {
-      if (requestedTag.getRelatedIndexTagId() != null) {
-        throw new IllegalArgumentException("Selected tag expects a related person or a concrete related tag");
-      }
       if (requestedTag.getRelatedTagId() != null && requestedTag.getRelatedPersonId() != null) {
         throw new IllegalArgumentException("Select either a related tag or a related person");
       }
@@ -503,10 +497,6 @@ public class PersonEditorService {
                             indexTag.relatedIndexTagId(),
                             indexTag.indexDataSecurityId()));
       }
-    } else if (requestedTag.getRelatedPersonId() != null
-        || requestedTag.getRelatedTagId() != null
-        || requestedTag.getRelatedIndexTagId() != null) {
-      throw new IllegalArgumentException("Selected tag does not accept a relation");
     }
 
     return new nl.sol.vampiredatabase.tag.model.TagWriteRequest(

@@ -121,6 +121,25 @@ public class UserRepository {
     return dsl.deleteFrom(USERS).where(USERS.ID.eq(id)).execute() == 1;
   }
 
+  public Optional<UserProfile> findByUsername(String username) {
+    if (username == null || username.isBlank()) {
+      return Optional.empty();
+    }
+    return dsl.select(
+            USERS.ID,
+            USERS.USERNAME,
+            USERS.DISPLAY_NAME,
+            USERS.EMAIL,
+            USERS.LANGUAGE_ID,
+            USERS_PERSON_ENTITY_ID,
+            USERS.ESCAPE_WEBSITE,
+            USERS_STYLESHEET,
+            USERS.ACTIVE)
+        .from(USERS)
+        .where(USERS.USERNAME.eq(username.trim()))
+        .fetchOptional(this::mapProfile);
+  }
+
   public int countAdminUsersExcluding(UUID userId, String adminPermissionName) {
     return dsl.fetchCount(
         dsl.select(USERS.ID)
@@ -199,6 +218,13 @@ public class UserRepository {
         .from(INDEX_USER_PERMISSION)
         .orderBy(INDEX_USER_PERMISSION.NAME.asc())
         .fetch(INDEX_USER_PERMISSION.NAME);
+  }
+
+  public java.util.Map<String, UUID> findAllDataSecurityByName() {
+    return dsl.select(INDEX_DATA_SECURITY.ID, INDEX_DATA_SECURITY.NAME)
+        .from(INDEX_DATA_SECURITY)
+        .orderBy(INDEX_DATA_SECURITY.NAME.asc())
+        .fetchMap(INDEX_DATA_SECURITY.NAME, INDEX_DATA_SECURITY.ID);
   }
 
   public void replacePermissions(UUID userId, Set<String> permissionNames) {

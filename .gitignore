@@ -42,6 +42,7 @@ nb-configuration.xml
 # Local environment
 .env
 /backups/
+/sampleusers/dev/*
 
 # Plugin directory
 /.quarkus/cli/plugins/

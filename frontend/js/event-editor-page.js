@@ -3,6 +3,7 @@ import { guardPage } from "/js/page-guard.js";
 import { createPersonReferencePicker } from "/js/person-reference-picker.js";
 import { eventApi, personApi, referenceApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
+import { decorateControlWithIcon, setIconOnlyControl } from "/js/ui/icons.js";
 
 await guardPage();
 const user = await initializeShell();
@@ -10,6 +11,7 @@ const t = await loadTranslationsMap("event-editor", true);
 
 const routeParams = new URLSearchParams(window.location.search);
 let currentEventId = routeParams.get("id");
+const duplicateId = routeParams.get("duplicateId");
 const personId = routeParams.get("personId") || user?.personEntityId || "";
 
 const subtitle = document.getElementById("event-editor-subtitle");
@@ -65,6 +67,9 @@ if (personId) {
 
 updateSubtitle();
 renderGuests();
+decorateControlWithIcon(document.getElementById("apply-template-button"), "apply", translateLabel(t, "apply-template", "Apply template"));
+setIconOnlyControl(document.getElementById("event-add-guest"), "add", translateLabel(t, "add-guest", "Add guest"));
+setIconOnlyControl(addDomainGuestsButton, "guest", translateLabel(t, "add-domain-guests", "Add domain guests"));
 
 document.getElementById("apply-template-button").addEventListener("click", () => {
     const selected = templates.find((item) => item.id === templateSelect.value);
@@ -110,8 +115,14 @@ addDomainGuestsButton.addEventListener("click", async () => {
     }
 });
 
+if (duplicateId) {
+    cancelLink.href = `/event.html?id=${encodeURIComponent(duplicateId)}`;
+}
+
 if (currentEventId) {
     await loadEvent(currentEventId);
+} else if (duplicateId) {
+    await loadEvent(duplicateId, { duplicateMode: true });
 }
 
 form.addEventListener("submit", async (event) => {
@@ -126,7 +137,7 @@ form.addEventListener("submit", async (event) => {
     }
 });
 
-async function loadEvent(id) {
+async function loadEvent(id, { duplicateMode = false } = {}) {
     setStatus(translateLabel(t, "loading", "Loading..."), false);
     try {
         const event = await eventApi.get(id);
@@ -145,6 +156,12 @@ async function loadEvent(id) {
         document.getElementById("event-private").checked = Boolean(value.privacyInd);
         await syncGuestsFromParticipants(event.participants || []);
         guestPicker.setSelected("", "");
+        if (duplicateMode) {
+            currentEventId = null;
+            routeParams.delete("id");
+            window.history.replaceState({}, "", `${window.location.pathname}?${routeParams.toString()}`);
+            updateSubtitle();
+        }
         setStatus("", false);
     } catch (error) {
         setStatus(error.message || translateLabel(t, "event-load-failed", "Event could not be loaded."), true);
@@ -280,7 +297,7 @@ function renderGuests() {
         const removeButton = document.createElement("button");
         removeButton.type = "button";
         removeButton.className = "quiet-button";
-        removeButton.textContent = translateLabel(t, "remove-guest", "Remove");
+        setIconOnlyControl(removeButton, "remove", translateLabel(t, "remove-guest", "Remove"));
         removeButton.addEventListener("click", () => {
             selectedGuestIds.delete(id);
             renderGuests();
@@ -294,6 +311,8 @@ function renderGuests() {
 function updateSubtitle() {
     subtitle.textContent = currentEventId
         ? translateLabel(t, "editing-event", "Update an existing event.")
+        : duplicateId
+            ? translateLabel(t, "duplicate-event-subtitle", "Create a new event prefilled from an existing one.")
         : translateLabel(t, "event-editor-subtitle", "Create or update an event.");
 }
 

@@ -3,9 +3,11 @@ package nl.sol.vampiredatabase.boon.service;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.BadRequestException;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -350,7 +352,34 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
   }
 
   private Comparator<EnrichedBoon> comparatorFor(String sortMode) {
-    String effectiveSort = (sortMode == null || sortMode.isBlank()) ? "open-size-date" : sortMode;
+    String effectiveSort = (sortMode == null || sortMode.isBlank()) ? "status:asc,grantedAt:desc,debtor:asc" : sortMode;
+    if (!effectiveSort.contains(":")) {
+      return legacyComparatorFor(effectiveSort);
+    }
+
+    List<Comparator<EnrichedBoon>> comparators = new ArrayList<>();
+    for (String rawRule : effectiveSort.split(",")) {
+      String rule = rawRule == null ? "" : rawRule.trim();
+      if (rule.isBlank()) {
+        continue;
+      }
+
+      String[] parts = rule.split(":", 2);
+      if (parts.length != 2) {
+        throw new BadRequestException("Unsupported boon sort mode");
+      }
+
+      comparators.add(comparatorForRule(parts[0].trim(), parts[1].trim()));
+    }
+
+    if (comparators.isEmpty()) {
+      throw new BadRequestException("Unsupported boon sort mode");
+    }
+
+    return compareChain(comparators.toArray(Comparator[]::new));
+  }
+
+  private Comparator<EnrichedBoon> legacyComparatorFor(String effectiveSort) {
     return switch (effectiveSort) {
       case "granted-newest" ->
           compareChain(this::compareGrantedAtDesc, this::compareTypeAsc, this::comparePeopleAsc);
@@ -396,6 +425,27 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
               this::comparePeopleAsc);
       default -> throw new BadRequestException("Unsupported boon sort mode");
     };
+  }
+
+  private Comparator<EnrichedBoon> comparatorForRule(String rawField, String rawDirection) {
+    SortField field = SortField.from(rawField);
+    boolean descending = "desc".equalsIgnoreCase(rawDirection);
+    if (!descending && !"asc".equalsIgnoreCase(rawDirection)) {
+      throw new BadRequestException("Unsupported boon sort mode");
+    }
+
+    Comparator<EnrichedBoon> comparator =
+        switch (field) {
+          case STATUS -> this::compareStatusAsc;
+          case TYPE -> this::compareTypeAsc;
+          case DEBTOR -> this::compareDebtorAsc;
+          case CREDITOR -> this::compareCreditorAsc;
+          case GRANTED_AT -> this::compareGrantedAtAsc;
+          case FULFILLED_AT -> this::compareFulfilledAtAsc;
+          case SIZE -> this::compareSizeAsc;
+        };
+
+    return descending ? comparator.reversed() : comparator;
   }
 
   @SafeVarargs
@@ -456,6 +506,22 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
     return personLabel(left.creditor()).compareToIgnoreCase(personLabel(right.creditor()));
   }
 
+  private int compareStatusAsc(EnrichedBoon left, EnrichedBoon right) {
+    return Integer.compare(fulfillmentRank(left), fulfillmentRank(right));
+  }
+
+  private int compareDebtorAsc(EnrichedBoon left, EnrichedBoon right) {
+    return personLabel(left.debtor()).compareToIgnoreCase(personLabel(right.debtor()));
+  }
+
+  private int compareCreditorAsc(EnrichedBoon left, EnrichedBoon right) {
+    return personLabel(left.creditor()).compareToIgnoreCase(personLabel(right.creditor()));
+  }
+
+  private int compareFulfilledAtAsc(EnrichedBoon left, EnrichedBoon right) {
+    return compareDateAsc(left.boon().fulfilledAt(), right.boon().fulfilledAt());
+  }
+
   private int compareDateDesc(OffsetDateTime left, OffsetDateTime right) {
     return Long.compare(epochValue(right), epochValue(left));
   }
@@ -486,5 +552,28 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
 
   private String languageId(AuthenticatedUser actor) {
     return actor.languageId() == null ? "EN" : actor.languageId();
+  }
+
+  private enum SortField {
+    STATUS,
+    TYPE,
+    DEBTOR,
+    CREDITOR,
+    GRANTED_AT,
+    FULFILLED_AT,
+    SIZE;
+
+    private static SortField from(String value) {
+      return switch (value == null ? "" : value.trim().toLowerCase(Locale.ROOT)) {
+        case "status" -> STATUS;
+        case "type" -> TYPE;
+        case "debtor" -> DEBTOR;
+        case "creditor" -> CREDITOR;
+        case "grantedat" -> GRANTED_AT;
+        case "fulfilledat" -> FULFILLED_AT;
+        case "size" -> SIZE;
+        default -> throw new BadRequestException("Unsupported boon sort mode");
+      };
+    }
   }
 }

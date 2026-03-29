@@ -19,9 +19,11 @@ import jakarta.ws.rs.core.Response;
 import java.util.NoSuchElementException;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.common.model.PageResult;
+import nl.sol.vampiredatabase.common.security.SecurityTagAccessService;
 import nl.sol.vampiredatabase.event.model.EnrichedEventParticipant;
 import nl.sol.vampiredatabase.event.model.EventParticipantsWriteRequest;
 import nl.sol.vampiredatabase.event.model.EventWriteRequest;
@@ -33,7 +35,9 @@ import nl.sol.vampiredatabase.generated.model.PageResponsePersonSearchResult;
 import nl.sol.vampiredatabase.generated.model.PersonSearchFilters;
 import nl.sol.vampiredatabase.generated.model.PersonSearchRequest;
 import nl.sol.vampiredatabase.generated.model.TagFilter;
+import nl.sol.vampiredatabase.person.repository.PersonRepository;
 import nl.sol.vampiredatabase.person.service.PersonSearchService;
+import nl.sol.vampiredatabase.tag.repository.TagRepository;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.eclipse.microprofile.jwt.JsonWebToken;
@@ -49,6 +53,9 @@ public class EventResource {
   private final EnrichedEventService enrichedEventService;
   private final EventParticipantService eventParticipantService;
   private final PersonSearchService personSearchService;
+  private final TagRepository tagRepository;
+  private final PersonRepository personRepository;
+  private final SecurityTagAccessService securityTagAccessService;
   private final DSLContext dsl;
   private final JsonWebToken jsonWebToken;
 
@@ -58,6 +65,9 @@ public class EventResource {
       EnrichedEventService enrichedEventService,
       EventParticipantService eventParticipantService,
       PersonSearchService personSearchService,
+      TagRepository tagRepository,
+      PersonRepository personRepository,
+      SecurityTagAccessService securityTagAccessService,
       DSLContext dsl,
       JsonWebToken jsonWebToken) {
     this.authService = authService;
@@ -65,6 +75,9 @@ public class EventResource {
     this.enrichedEventService = enrichedEventService;
     this.eventParticipantService = eventParticipantService;
     this.personSearchService = personSearchService;
+    this.tagRepository = tagRepository;
+    this.personRepository = personRepository;
+    this.securityTagAccessService = securityTagAccessService;
     this.dsl = dsl;
     this.jsonWebToken = jsonWebToken;
   }
@@ -218,6 +231,7 @@ public class EventResource {
   private LinkedHashSet<UUID> findParticipantIdsForDomain(
       nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor, UUID domainId) {
     LinkedHashSet<UUID> participantIds = new LinkedHashSet<>();
+    Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(dsl, actor.id());
     int page = 0;
     PageResponsePersonSearchResult response;
     int totalPages;
@@ -233,11 +247,31 @@ public class EventResource {
                           .tags(List.of(new TagFilter().indexId(domainId)))));
       totalPages = response.getTotalPages() == null ? 0 : response.getTotalPages();
       if (response.getContent() != null) {
-        response.getContent().stream().map(result -> result.getId()).forEach(participantIds::add);
+        response.getContent().stream()
+            .map(result -> result.getId())
+            .filter(personId -> hasVisibleCurrentDomainTag(actor, personId, domainId, grantedTags))
+            .forEach(participantIds::add);
       }
       page++;
     } while (response.getContent() != null && !response.getContent().isEmpty() && page < totalPages);
     return participantIds;
+  }
+
+  private boolean hasVisibleCurrentDomainTag(
+      nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor,
+      UUID personEntityId,
+      UUID domainId,
+      Set<UUID> grantedTags) {
+    return tagRepository.findCurrentByPersonIdAnyAccess(dsl, personEntityId).stream()
+        .filter(
+            tag ->
+                securityTagAccessService.canAccess(
+                    actor,
+                    tag.lastEdit().userId(),
+                    tag.indexDataSecurityId(),
+                    tag.privacyInd(),
+                    grantedTags))
+        .anyMatch(tag -> domainId.equals(tag.indexId()) && tag.statusCurrentInd());
   }
 
   private void requireCurrentPersonExists(UUID personEntityId) {

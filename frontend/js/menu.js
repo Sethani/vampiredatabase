@@ -9,6 +9,7 @@ export async function buildMenu(user, currentPage) {
                 href: "/login.html",
                 label: "Login",
                 translationKey: "login",
+                icon: "person",
                 active: currentPage === "login"
             }
         ];
@@ -20,6 +21,7 @@ export async function buildMenu(user, currentPage) {
             href: "/",
             label: "All People",
             translationKey: "all-people",
+            icon: "home",
             active: currentPage === "home"
         },
         {
@@ -27,6 +29,7 @@ export async function buildMenu(user, currentPage) {
             href: "/boons.html",
             label: "Boons",
             translationKey: "boons",
+            icon: "boon",
             active: currentPage === "boons"
         },
         {
@@ -34,6 +37,7 @@ export async function buildMenu(user, currentPage) {
             href: "/events.html",
             label: "Events",
             translationKey: "events",
+            icon: "event",
             active: currentPage === "events"
         }
     ];
@@ -65,6 +69,7 @@ export async function buildMenu(user, currentPage) {
                 type: "dropdown",
                 label: "Categories",
                 translationKey: "categories",
+                icon: "folder",
                 children: categoryChildren
             });
         }
@@ -74,12 +79,13 @@ export async function buildMenu(user, currentPage) {
         const adminChildren = [
             {
                 type: "link",
-                href: "/admin-translations.html",
-                label: "Translations",
-                translationKey: "translations",
-                active: currentPage === "admin-translations"
-            }
-        ];
+                    href: "/admin-translations.html",
+                    label: "Translations",
+                    translationKey: "translations",
+                    icon: "settings",
+                    active: currentPage === "admin-translations"
+                }
+            ];
 
         if (isAdmin) {
             adminChildren.unshift(
@@ -88,6 +94,7 @@ export async function buildMenu(user, currentPage) {
                     href: "/admin-users.html",
                     label: "Users",
                     translationKey: "users",
+                    icon: "person",
                     active: currentPage === "admin-users"
                 },
                 {
@@ -95,6 +102,7 @@ export async function buildMenu(user, currentPage) {
                     href: "/admin-indexes.html",
                     label: "Indexes",
                     translationKey: "indexes",
+                    icon: "settings",
                     active: currentPage === "admin-indexes"
                 },
                 {
@@ -102,6 +110,7 @@ export async function buildMenu(user, currentPage) {
                     href: "/q/swagger-ui",
                     label: "Swagger",
                     translationKey: "swagger",
+                    icon: "view",
                     external: true,
                     active: false
                 }
@@ -112,6 +121,7 @@ export async function buildMenu(user, currentPage) {
             type: "dropdown",
             label: isAdmin ? "Admin" : "Developer",
             translationKey: isAdmin ? "admin" : "developer",
+            icon: "settings",
             children: adminChildren
         });
     }
@@ -122,6 +132,7 @@ export async function buildMenu(user, currentPage) {
             href: "/me.html",
             label: "My Profile",
             translationKey: "my-profile",
+            icon: "person",
             active: currentPage === "me"
         }
     ];
@@ -132,6 +143,7 @@ export async function buildMenu(user, currentPage) {
             href: "/person-editor.html",
             label: "Create Person",
             translationKey: "create-person",
+            icon: "create",
             active: currentPage === "person-editor"
         });
     }
@@ -142,6 +154,7 @@ export async function buildMenu(user, currentPage) {
             href: "/boon-editor.html",
             label: "Create Boon",
             translationKey: "create-boon",
+            icon: "boon",
             active: currentPage === "boon-editor"
         });
         userChildren.push({
@@ -151,6 +164,7 @@ export async function buildMenu(user, currentPage) {
                 : "/event-editor.html",
             label: "Create Event",
             translationKey: "create-event",
+            icon: "event",
             active: currentPage === "event-editor"
         });
     }
@@ -161,6 +175,7 @@ export async function buildMenu(user, currentPage) {
             href: `/person.html?id=${encodeURIComponent(user.personEntityId)}`,
             label: "My Person",
             translationKey: "my-person",
+            icon: "person",
             active: currentPage === "person"
         });
         userChildren.push({
@@ -168,6 +183,7 @@ export async function buildMenu(user, currentPage) {
             href: `/person.html?id=${encodeURIComponent(user.personEntityId)}#boons`,
             label: "My Boons",
             translationKey: "my-boons",
+            icon: "boon",
             active: false
         });
         userChildren.push({
@@ -175,6 +191,7 @@ export async function buildMenu(user, currentPage) {
             href: `/person.html?id=${encodeURIComponent(user.personEntityId)}#events`,
             label: "My Events",
             translationKey: "my-events",
+            icon: "event",
             active: false
         });
     }
@@ -183,12 +200,14 @@ export async function buildMenu(user, currentPage) {
         type: "action",
         label: "Logout",
         translationKey: "sign-out",
+        icon: "clear",
         action: "logout"
     });
 
     items.push({
         type: "dropdown",
         label: user.displayName || user.username,
+        icon: "person",
         align: "right",
         children: userChildren
     });

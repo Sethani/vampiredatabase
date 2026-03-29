@@ -1,0 +1,8 @@
+{
+  "_comment": "username and display name will be the same, email is optional, rights and data-security can be 'All', 'None' or an array of securities",
+  "username": "example",
+  "password": "example1!",
+  "email": "example@google.com",
+  "rights": ["Read", "Write"],
+  "data-security": "None"
+}
