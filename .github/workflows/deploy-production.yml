@@ -20,7 +20,7 @@ jobs:
           host: ${{ secrets.PROD_SSH_HOST }}
           username: ${{ secrets.PROD_SSH_USER }}
           key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
-          port: ${{ secrets.PROD_SSH_PORT || '22' }}
+          port: ${{ secrets.PROD_SSH_PORT || 22 }}
           script: |
             powershell -NoProfile -ExecutionPolicy Bypass -File "${{ secrets.PROD_REPO_PATH }}\scripts\deploy-prod.ps1" -Branch production
       - name: Deploy over SSH (sh)
