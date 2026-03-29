@@ -90,6 +90,20 @@ public class IndexInfoRecord extends UpdatableRecordImpl<IndexInfoRecord> {
         return (Boolean) get(4);
     }
 
+    /**
+     * Setter for <code>public.index_info.computed_kind</code>.
+     */
+    public void setComputedKind(String value) {
+        set(5, value);
+    }
+
+    /**
+     * Getter for <code>public.index_info.computed_kind</code>.
+     */
+    public String getComputedKind() {
+        return (String) get(5);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -113,7 +127,7 @@ public class IndexInfoRecord extends UpdatableRecordImpl<IndexInfoRecord> {
     /**
      * Create a detached, initialised IndexInfoRecord
      */
-    public IndexInfoRecord(UUID id, String name, UUID indexDataSecurityId, Integer viewOrder, Boolean baseInfo) {
+    public IndexInfoRecord(UUID id, String name, UUID indexDataSecurityId, Integer viewOrder, Boolean baseInfo, String computedKind) {
         super(IndexInfo.INDEX_INFO);
 
         setId(id);
@@ -121,6 +135,7 @@ public class IndexInfoRecord extends UpdatableRecordImpl<IndexInfoRecord> {
         setIndexDataSecurityId(indexDataSecurityId);
         setViewOrder(viewOrder);
         setBaseInfo(baseInfo);
+        setComputedKind(computedKind);
         resetChangedOnNotNull();
     }
 }

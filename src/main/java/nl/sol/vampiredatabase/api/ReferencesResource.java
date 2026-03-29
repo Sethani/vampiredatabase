@@ -222,6 +222,25 @@ public class ReferencesResource {
   }
 
   @GET
+  @Path("/domain-tags")
+  @Authenticated
+  @Tag(name = "References")
+  public Response getDomainTags() {
+    authService.activeAuthenticatedUser(jsonWebToken);
+    var domainCategory = indexCategoryService.getByName("domain");
+    List<ReferenceOption> options =
+        indexTagService.listAll().stream()
+            .filter(tag -> domainCategory.id().equals(tag.categoryId()))
+            .sorted(
+                java.util.Comparator.comparing(
+                        nl.sol.vampiredatabase.indextag.model.IndexTagDefinition::viewOrder)
+                    .thenComparing(nl.sol.vampiredatabase.indextag.model.IndexTagDefinition::name))
+            .map(tag -> apiModelMapper.toReferenceOption(tag.id(), tag.name()))
+            .toList();
+    return Response.ok(options).build();
+  }
+
+  @GET
   @Path("/event-templates")
   @Authenticated
   @Tag(name = "References")

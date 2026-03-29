@@ -1,5 +1,9 @@
 package nl.sol.vampiredatabase.common.metadata;
 
+import static nl.sol.vampiredatabase.jooq.Tables.CHANGE_SET;
+import static nl.sol.vampiredatabase.jooq.Tables.HISTORY_GROUP;
+import static nl.sol.vampiredatabase.jooq.Tables.ROLLBACK_GROUP;
+import static nl.sol.vampiredatabase.jooq.Tables.ROLLBACK_GROUP_TARGET;
 import static org.jooq.impl.SQLDataType.TIMESTAMPWITHTIMEZONE;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -10,44 +14,26 @@ import java.util.Set;
 import java.util.UUID;
 import org.jooq.DSLContext;
 import org.jooq.Field;
-import org.jooq.Table;
 import org.jooq.impl.DSL;
 
 @ApplicationScoped
 public class ChangeSetRepository {
 
-  private static final Table<?> HISTORY_GROUP = DSL.table(DSL.name("history_group"));
-  private static final Table<?> ROLLBACK_GROUP = DSL.table(DSL.name("rollback_group"));
-  private static final Table<?> ROLLBACK_GROUP_TARGET =
-      DSL.table(DSL.name("rollback_group_target"));
-  private static final Table<?> CHANGE_SET = DSL.table(DSL.name("change_set"));
-
-  private static final Field<UUID> HISTORY_GROUP_ID =
-      DSL.field(DSL.name("history_group", "id"), org.jooq.impl.SQLDataType.UUID);
-  private static final Field<OffsetDateTime> HISTORY_GROUP_OCCURRED_AT =
-      DSL.field(DSL.name("history_group", "occurred_at"), TIMESTAMPWITHTIMEZONE);
-  private static final Field<UUID> HISTORY_GROUP_ACTOR_USER_ID =
-      DSL.field(DSL.name("history_group", "actor_user_id"), org.jooq.impl.SQLDataType.UUID);
-
-  private static final Field<UUID> ROLLBACK_GROUP_ID =
-      DSL.field(DSL.name("rollback_group", "id"), org.jooq.impl.SQLDataType.UUID);
-  private static final Field<UUID> ROLLBACK_GROUP_HISTORY_GROUP_ID =
-      DSL.field(DSL.name("rollback_group", "history_group_id"), org.jooq.impl.SQLDataType.UUID);
+  private static final Field<UUID> HISTORY_GROUP_ID = HISTORY_GROUP.ID;
+  private static final Field<OffsetDateTime> HISTORY_GROUP_OCCURRED_AT = HISTORY_GROUP.OCCURRED_AT;
+  private static final Field<UUID> HISTORY_GROUP_ACTOR_USER_ID = HISTORY_GROUP.ACTOR_USER_ID;
+  private static final Field<UUID> ROLLBACK_GROUP_ID = ROLLBACK_GROUP.ID;
+  private static final Field<UUID> ROLLBACK_GROUP_HISTORY_GROUP_ID = ROLLBACK_GROUP.HISTORY_GROUP_ID;
   private static final Field<UUID> ROLLBACK_GROUP_TARGET_ROLLBACK_GROUP_ID =
-      DSL.field(DSL.name("rollback_group_target", "rollback_group_id"), org.jooq.impl.SQLDataType.UUID);
+      ROLLBACK_GROUP_TARGET.ROLLBACK_GROUP_ID;
   private static final Field<String> ROLLBACK_GROUP_TARGET_TARGET_TYPE =
-      DSL.field(DSL.name("rollback_group_target", "target_type"), org.jooq.impl.SQLDataType.VARCHAR);
+      ROLLBACK_GROUP_TARGET.TARGET_TYPE;
   private static final Field<UUID> ROLLBACK_GROUP_TARGET_TARGET_ENTITY_ID =
-      DSL.field(DSL.name("rollback_group_target", "target_entity_id"), org.jooq.impl.SQLDataType.UUID);
-
-  private static final Field<UUID> CHANGE_SET_ID =
-      DSL.field(DSL.name("change_set", "id"), org.jooq.impl.SQLDataType.UUID);
-  private static final Field<UUID> CHANGE_SET_ROLLBACK_GROUP_ID =
-      DSL.field(DSL.name("change_set", "rollback_group_id"), org.jooq.impl.SQLDataType.UUID);
-  private static final Field<String> CHANGE_SET_OWNER_TYPE =
-      DSL.field(DSL.name("change_set", "owner_type"), org.jooq.impl.SQLDataType.VARCHAR);
-  private static final Field<UUID> CHANGE_SET_OWNER_ENTITY_ID =
-      DSL.field(DSL.name("change_set", "owner_entity_id"), org.jooq.impl.SQLDataType.UUID);
+      ROLLBACK_GROUP_TARGET.TARGET_ENTITY_ID;
+  private static final Field<UUID> CHANGE_SET_ID = CHANGE_SET.ID;
+  private static final Field<UUID> CHANGE_SET_ROLLBACK_GROUP_ID = CHANGE_SET.ROLLBACK_GROUP_ID;
+  private static final Field<String> CHANGE_SET_OWNER_TYPE = CHANGE_SET.OWNER_TYPE;
+  private static final Field<UUID> CHANGE_SET_OWNER_ENTITY_ID = CHANGE_SET.OWNER_ENTITY_ID;
 
   public HistoryGroupContext createHistoryGroup(DSLContext dsl, UUID actorUserId) {
     UUID historyGroupId = UUID.randomUUID();

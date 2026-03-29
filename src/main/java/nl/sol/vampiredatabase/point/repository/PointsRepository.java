@@ -1,77 +1,49 @@
 package nl.sol.vampiredatabase.point.repository;
 
+import static nl.sol.vampiredatabase.jooq.Tables.EVENT;
+import static nl.sol.vampiredatabase.jooq.Tables.EVENT_PARTICIPANT;
+import static nl.sol.vampiredatabase.jooq.Tables.INDEX_INFO;
+import static nl.sol.vampiredatabase.jooq.Tables.INDEX_TAG;
+import static nl.sol.vampiredatabase.jooq.Tables.METADATA;
+import static nl.sol.vampiredatabase.jooq.Tables.TAG;
+import static org.jooq.impl.DSL.count;
+import static org.jooq.impl.DSL.exists;
+import static org.jooq.impl.DSL.round;
+import static org.jooq.impl.DSL.selectOne;
+import static org.jooq.impl.DSL.sum;
+
+import jakarta.enterprise.context.ApplicationScoped;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
-import jakarta.enterprise.context.ApplicationScoped;
 import nl.sol.vampiredatabase.point.model.PersonPointsSnapshot;
 import nl.sol.vampiredatabase.point.model.PointsBreakdown;
 import org.jooq.DSLContext;
-import org.jooq.Field;
-import org.jooq.Table;
-import org.jooq.impl.SQLDataType;
-
-import static nl.sol.vampiredatabase.jooq.Tables.*;
-import static org.jooq.impl.DSL.*;
 
 @ApplicationScoped
 public class PointsRepository {
 
-    private static final Table<?> TAG_METADATA = table(name("metadata")).as("tag_metadata");
-    private static final Table<?> EVENT_PARTICIPANT_METADATA = table(name("metadata")).as("event_participant_metadata");
-    private static final Table<?> EVENT_METADATA = table(name("metadata")).as("event_metadata");
-    private static final Field<UUID> TAG_ENTITY_ID_FIELD = field(name("tag", "entity_id"), SQLDataType.UUID);
-    private static final Field<UUID> TAG_PERSON_ENTITY_ID_FIELD = field(name("tag", "person_entity_id"), SQLDataType.UUID);
-    private static final Field<Boolean> TAG_STATUS_CURRENT_IND_FIELD =
-            field(name("tag", "status_current_ind"), SQLDataType.BOOLEAN);
-    private static final Field<UUID> EVENT_ENTITY_ID_FIELD = field(name("event", "entity_id"), SQLDataType.UUID);
-    private static final Field<UUID> EVENT_PARTICIPANT_EVENT_ENTITY_ID_FIELD =
-            field(name("event_participant", "event_entity_id"), SQLDataType.UUID);
-    private static final Field<UUID> EVENT_PARTICIPANT_PARTICIPANT_ENTITY_ID_FIELD =
-            field(name("event_participant", "participant_entity_id"), SQLDataType.UUID);
-    private static final Field<String> TAG_METADATA_ITEM_TYPE_FIELD =
-            field(name("tag_metadata", "item_type"), SQLDataType.VARCHAR);
-    private static final Field<UUID> TAG_METADATA_ITEM_ID_FIELD =
-            field(name("tag_metadata", "item_id"), SQLDataType.UUID);
-    private static final Field<OffsetDateTime> TAG_METADATA_SEEN_FROM_FIELD =
-            field(name("tag_metadata", "seen_from"), SQLDataType.TIMESTAMPWITHTIMEZONE);
-    private static final Field<OffsetDateTime> TAG_METADATA_SEEN_UNTIL_FIELD =
-            field(name("tag_metadata", "seen_until"), SQLDataType.TIMESTAMPWITHTIMEZONE);
-    private static final Field<String> EVENT_PARTICIPANT_METADATA_ITEM_TYPE_FIELD =
-            field(name("event_participant_metadata", "item_type"), SQLDataType.VARCHAR);
-    private static final Field<UUID> EVENT_PARTICIPANT_METADATA_ITEM_ID_FIELD =
-            field(name("event_participant_metadata", "item_id"), SQLDataType.UUID);
-    private static final Field<OffsetDateTime> EVENT_PARTICIPANT_METADATA_SEEN_FROM_FIELD =
-            field(name("event_participant_metadata", "seen_from"), SQLDataType.TIMESTAMPWITHTIMEZONE);
-    private static final Field<OffsetDateTime> EVENT_PARTICIPANT_METADATA_SEEN_UNTIL_FIELD =
-            field(name("event_participant_metadata", "seen_until"), SQLDataType.TIMESTAMPWITHTIMEZONE);
-    private static final Field<String> EVENT_METADATA_ITEM_TYPE_FIELD =
-            field(name("event_metadata", "item_type"), SQLDataType.VARCHAR);
-    private static final Field<UUID> EVENT_METADATA_ITEM_ID_FIELD =
-            field(name("event_metadata", "item_id"), SQLDataType.UUID);
-    private static final Field<OffsetDateTime> EVENT_METADATA_SEEN_FROM_FIELD =
-            field(name("event_metadata", "seen_from"), SQLDataType.TIMESTAMPWITHTIMEZONE);
-    private static final Field<OffsetDateTime> EVENT_METADATA_SEEN_UNTIL_FIELD =
-            field(name("event_metadata", "seen_until"), SQLDataType.TIMESTAMPWITHTIMEZONE);
-    private static final Field<String> INDEX_INFO_COMPUTED_KIND_FIELD =
-            field(name("index_info", "computed_kind"), SQLDataType.VARCHAR);
+    private final nl.sol.vampiredatabase.jooq.tables.Metadata tagMetadata = METADATA.as("tag_metadata");
+    private final nl.sol.vampiredatabase.jooq.tables.Metadata eventParticipantMetadata =
+            METADATA.as("event_participant_metadata");
+    private final nl.sol.vampiredatabase.jooq.tables.Metadata eventMetadata = METADATA.as("event_metadata");
 
     public Optional<Long> getTagPointsForPersonAt(DSLContext dsl, UUID personEntityId, OffsetDateTime snapshot) {
         return Optional.ofNullable(dsl
                 .select(sum(INDEX_TAG.RANK_POINTS))
                 .from(TAG)
-                .join(TAG_METADATA)
-                .on(TAG_METADATA_ITEM_TYPE_FIELD.eq("tag"))
-                .and(TAG_METADATA_ITEM_ID_FIELD.eq(TAG.ID))
-                .and(TAG_METADATA_SEEN_FROM_FIELD.le(snapshot))
-                .and(TAG_METADATA_SEEN_UNTIL_FIELD.gt(snapshot))
+                .join(tagMetadata)
+                .on(tagMetadata.ITEM_TYPE.eq("tag"))
+                .and(tagMetadata.ITEM_ID.eq(TAG.ID))
+                .and(tagMetadata.SEEN_FROM.le(snapshot))
+                .and(tagMetadata.SEEN_UNTIL.gt(snapshot))
                 .leftJoin(INDEX_TAG)
                 .on(TAG.INDEX_ID.eq(INDEX_TAG.ID))
-                .where(TAG_PERSON_ENTITY_ID_FIELD.eq(personEntityId))
+                .where(TAG.PERSON_ENTITY_ID.eq(personEntityId))
                 .and(TAG.CURRENT_IND.eq(true))
-                .and(TAG_STATUS_CURRENT_IND_FIELD.eq(true))
+                .and(TAG.STATUS_CURRENT_IND.eq(true))
                 .fetchOne(0, Long.class));
     }
 
@@ -84,20 +56,35 @@ public class PointsRepository {
                         round(count(EVENT.ID).div(3.0), 0)
                 )
                 .from(EVENT_PARTICIPANT)
-                .join(EVENT_PARTICIPANT_METADATA)
-                .on(EVENT_PARTICIPANT_METADATA_ITEM_TYPE_FIELD.eq("event_participant"))
-                .and(EVENT_PARTICIPANT_METADATA_ITEM_ID_FIELD.eq(EVENT_PARTICIPANT.ID))
-                .and(EVENT_PARTICIPANT_METADATA_SEEN_FROM_FIELD.le(snapshot))
-                .and(EVENT_PARTICIPANT_METADATA_SEEN_UNTIL_FIELD.gt(snapshot))
+                .join(eventParticipantMetadata)
+                .on(eventParticipantMetadata.ITEM_TYPE.eq("event_participant"))
+                .and(eventParticipantMetadata.ITEM_ID.eq(EVENT_PARTICIPANT.ID))
+                .and(eventParticipantMetadata.SEEN_FROM.le(snapshot))
+                .and(eventParticipantMetadata.SEEN_UNTIL.gt(snapshot))
                 .join(EVENT)
-                .on(EVENT_PARTICIPANT_EVENT_ENTITY_ID_FIELD.eq(EVENT_ENTITY_ID_FIELD))
-                .join(EVENT_METADATA)
-                .on(EVENT_METADATA_ITEM_TYPE_FIELD.eq("event"))
-                .and(EVENT_METADATA_ITEM_ID_FIELD.eq(EVENT.ID))
-                .and(EVENT_METADATA_SEEN_FROM_FIELD.le(snapshot))
-                .and(EVENT_METADATA_SEEN_UNTIL_FIELD.gt(snapshot))
-                .where(EVENT_PARTICIPANT_PARTICIPANT_ENTITY_ID_FIELD.eq(personEntityId)
-                        .and(EVENT.EVENT_DATE.ge(cutoff).and(EVENT.EVENT_DATE.le(snapshotDate))))
+                .on(EVENT_PARTICIPANT.EVENT_ENTITY_ID.eq(EVENT.ENTITY_ID))
+                .join(eventMetadata)
+                .on(eventMetadata.ITEM_TYPE.eq("event"))
+                .and(eventMetadata.ITEM_ID.eq(EVENT.ID))
+                .and(eventMetadata.SEEN_FROM.le(snapshot))
+                .and(eventMetadata.SEEN_UNTIL.gt(snapshot))
+                .where(EVENT_PARTICIPANT.PARTICIPANT_ENTITY_ID.eq(personEntityId))
+                .and(EVENT.EVENT_DATE.ge(cutoff))
+                .and(EVENT.EVENT_DATE.le(snapshotDate))
+                .and(exists(
+                        selectOne()
+                                .from(TAG)
+                                .join(tagMetadata)
+                                .on(tagMetadata.ITEM_TYPE.eq("tag"))
+                                .and(tagMetadata.ITEM_ID.eq(TAG.ID))
+                                .and(tagMetadata.SEEN_FROM.le(snapshot))
+                                .and(tagMetadata.SEEN_UNTIL.gt(snapshot))
+                                .where(TAG.PERSON_ENTITY_ID.eq(EVENT_PARTICIPANT.PARTICIPANT_ENTITY_ID))
+                                .and(TAG.CURRENT_IND.eq(true))
+                                .and(TAG.STATUS_CURRENT_IND.eq(true))
+                                .and(
+                                        TAG.INDEX_ID.eq(EVENT.DOMAIN_ID)
+                                                .or(TAG.RELATED_INDEX_TAG_ID.eq(EVENT.DOMAIN_ID)))))
                 .fetchOne(0, BigDecimal.class));
     }
 
@@ -121,7 +108,7 @@ public class PointsRepository {
         return Optional.ofNullable(
                 dsl.select(INDEX_INFO.ID)
                         .from(INDEX_INFO)
-                        .where(INDEX_INFO_COMPUTED_KIND_FIELD.eq("points"))
+                        .where(INDEX_INFO.COMPUTED_KIND.eq("points"))
                         .fetchOne(INDEX_INFO.ID));
     }
 }

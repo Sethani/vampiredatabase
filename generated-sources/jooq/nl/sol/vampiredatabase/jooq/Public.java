@@ -11,7 +11,7 @@ import nl.sol.vampiredatabase.jooq.tables.Boon;
 import nl.sol.vampiredatabase.jooq.tables.ChangeSet;
 import nl.sol.vampiredatabase.jooq.tables.Event;
 import nl.sol.vampiredatabase.jooq.tables.EventParticipant;
-import nl.sol.vampiredatabase.jooq.tables.FlywaySeedHistory;
+import nl.sol.vampiredatabase.jooq.tables.FlywayDevSeedHistory;
 import nl.sol.vampiredatabase.jooq.tables.HistoryGroup;
 import nl.sol.vampiredatabase.jooq.tables.IndexBoon;
 import nl.sol.vampiredatabase.jooq.tables.IndexCategory;
@@ -31,6 +31,7 @@ import nl.sol.vampiredatabase.jooq.tables.RollbackGroupTarget;
 import nl.sol.vampiredatabase.jooq.tables.SiteElements;
 import nl.sol.vampiredatabase.jooq.tables.Tag;
 import nl.sol.vampiredatabase.jooq.tables.Translationrecord;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsBoon;
 import nl.sol.vampiredatabase.jooq.tables.TranslationsCategory;
 import nl.sol.vampiredatabase.jooq.tables.TranslationsInfo;
 import nl.sol.vampiredatabase.jooq.tables.TranslationsSiteElements;
@@ -81,9 +82,9 @@ public class Public extends SchemaImpl {
     public final EventParticipant EVENT_PARTICIPANT = EventParticipant.EVENT_PARTICIPANT;
 
     /**
-     * The table <code>public.flyway_seed_history</code>.
+     * The table <code>public.flyway_dev_seed_history</code>.
      */
-    public final FlywaySeedHistory FLYWAY_SEED_HISTORY = FlywaySeedHistory.FLYWAY_SEED_HISTORY;
+    public final FlywayDevSeedHistory FLYWAY_DEV_SEED_HISTORY = FlywayDevSeedHistory.FLYWAY_DEV_SEED_HISTORY;
 
     /**
      * The table <code>public.history_group</code>.
@@ -181,6 +182,11 @@ public class Public extends SchemaImpl {
     public final Translationrecord TRANSLATIONRECORD = Translationrecord.TRANSLATIONRECORD;
 
     /**
+     * The table <code>public.translations_boon</code>.
+     */
+    public final TranslationsBoon TRANSLATIONS_BOON = TranslationsBoon.TRANSLATIONS_BOON;
+
+    /**
      * The table <code>public.translations_category</code>.
      */
     public final TranslationsCategory TRANSLATIONS_CATEGORY = TranslationsCategory.TRANSLATIONS_CATEGORY;
@@ -250,7 +256,7 @@ public class Public extends SchemaImpl {
             ChangeSet.CHANGE_SET,
             Event.EVENT,
             EventParticipant.EVENT_PARTICIPANT,
-            FlywaySeedHistory.FLYWAY_SEED_HISTORY,
+            FlywayDevSeedHistory.FLYWAY_DEV_SEED_HISTORY,
             HistoryGroup.HISTORY_GROUP,
             IndexBoon.INDEX_BOON,
             IndexCategory.INDEX_CATEGORY,
@@ -270,6 +276,7 @@ public class Public extends SchemaImpl {
             SiteElements.SITE_ELEMENTS,
             Tag.TAG,
             Translationrecord.TRANSLATIONRECORD,
+            TranslationsBoon.TRANSLATIONS_BOON,
             TranslationsCategory.TRANSLATIONS_CATEGORY,
             TranslationsInfo.TRANSLATIONS_INFO,
             TranslationsSiteElements.TRANSLATIONS_SITE_ELEMENTS,

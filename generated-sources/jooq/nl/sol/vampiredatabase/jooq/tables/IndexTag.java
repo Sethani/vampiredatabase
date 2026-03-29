@@ -112,6 +112,11 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
      */
     public final TableField<IndexTagRecord, Integer> VIEW_ORDER = createField(DSL.name("view_order"), SQLDataType.INTEGER.nullable(false).identity(true), this, "");
 
+    /**
+     * The column <code>public.index_tag.badge_filename</code>.
+     */
+    public final TableField<IndexTagRecord, String> BADGE_FILENAME = createField(DSL.name("badge_filename"), SQLDataType.CLOB, this, "");
+
     private IndexTag(Name alias, Table<IndexTagRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }

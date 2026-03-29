@@ -3,6 +3,7 @@ package nl.sol.vampiredatabase.indexinfo.repository;
 import static nl.sol.vampiredatabase.jooq.Tables.INFO;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_INFO;
 import static nl.sol.vampiredatabase.jooq.Tables.METADATA;
+import static nl.sol.vampiredatabase.jooq.Tables.TRANSLATIONS_INFO;
 import static nl.sol.vampiredatabase.jooq.Tables.USER_DATA_SECURITY;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -17,16 +18,12 @@ import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.impl.DSL;
-import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class IndexInfoRepository {
 
-  private static final org.jooq.Table<?> TRANSLATIONS_INFO = DSL.table(DSL.name("translations_info"));
-  private static final Field<Boolean> INDEX_INFO_BASE_INFO =
-      DSL.field(DSL.name("base_info"), SQLDataType.BOOLEAN.nullable(false));
-  private static final Field<String> INDEX_INFO_COMPUTED_KIND =
-      DSL.field(DSL.name("computed_kind"), SQLDataType.VARCHAR);
+  private static final Field<Boolean> INDEX_INFO_BASE_INFO = INDEX_INFO.BASE_INFO;
+  private static final Field<String> INDEX_INFO_COMPUTED_KIND = INDEX_INFO.COMPUTED_KIND;
 
   public List<IndexInfo> findAll(DSLContext dsl) {
     return dsl.select(
@@ -49,19 +46,8 @@ public class IndexInfoRepository {
       boolean includeComputed) {
     var requestedTranslation = TRANSLATIONS_INFO.as("requested_translation");
     var englishTranslation = TRANSLATIONS_INFO.as("english_translation");
-    Field<UUID> requestedIndexId =
-        DSL.field(DSL.name("requested_translation", "index_id"), SQLDataType.UUID);
-    Field<String> requestedLanguageId =
-        DSL.field(DSL.name("requested_translation", "language_id"), SQLDataType.CHAR(2));
-    Field<String> requestedInput =
-        DSL.field(DSL.name("requested_translation", "input"), SQLDataType.VARCHAR);
-    Field<UUID> englishIndexId =
-        DSL.field(DSL.name("english_translation", "index_id"), SQLDataType.UUID);
-    Field<String> englishLanguageId =
-        DSL.field(DSL.name("english_translation", "language_id"), SQLDataType.CHAR(2));
-    Field<String> englishInput =
-        DSL.field(DSL.name("english_translation", "input"), SQLDataType.VARCHAR);
-    Field<String> displayName = DSL.coalesce(requestedInput, englishInput, INDEX_INFO.NAME);
+    Field<String> displayName =
+        DSL.coalesce(requestedTranslation.INPUT, englishTranslation.INPUT, INDEX_INFO.NAME);
 
     Condition visibilityCondition = DSL.trueCondition();
     if (!privileged) {
@@ -74,9 +60,9 @@ public class IndexInfoRepository {
         .select(INDEX_INFO.ID, displayName)
         .from(INDEX_INFO)
         .leftJoin(requestedTranslation)
-        .on(requestedIndexId.eq(INDEX_INFO.ID).and(requestedLanguageId.eq(languageId)))
+        .on(requestedTranslation.INDEX_ID.eq(INDEX_INFO.ID).and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
         .leftJoin(englishTranslation)
-        .on(englishIndexId.eq(INDEX_INFO.ID).and(englishLanguageId.eq("EN")))
+        .on(englishTranslation.INDEX_ID.eq(INDEX_INFO.ID).and(englishTranslation.LANGUAGE_ID.eq("EN")))
         .where(visibilityCondition)
         .and(includeComputed ? DSL.trueCondition() : INDEX_INFO_COMPUTED_KIND.isNull())
         .orderBy(INDEX_INFO.VIEW_ORDER.asc(), displayName.asc())

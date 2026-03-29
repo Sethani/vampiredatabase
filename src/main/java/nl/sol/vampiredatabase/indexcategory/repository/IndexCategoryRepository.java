@@ -2,6 +2,7 @@ package nl.sol.vampiredatabase.indexcategory.repository;
 
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_CATEGORY;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_TAG;
+import static nl.sol.vampiredatabase.jooq.Tables.TRANSLATIONS_CATEGORY;
 import static nl.sol.vampiredatabase.jooq.Tables.USER_DATA_SECURITY;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -16,23 +17,11 @@ import org.jooq.DSLContext;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.impl.DSL;
-import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class IndexCategoryRepository {
 
-  private static final org.jooq.Table<?> TRANSLATIONS_CATEGORY =
-      DSL.table(DSL.name("translations_category"));
-  private static final Field<UUID> TRANSLATION_TEXT_ID =
-      DSL.field(DSL.name("text_id"), SQLDataType.UUID);
-  private static final Field<UUID> TRANSLATION_INDEX_ID =
-      DSL.field(DSL.name("index_id"), SQLDataType.UUID);
-  private static final Field<String> TRANSLATION_LANGUAGE_ID =
-      DSL.field(DSL.name("language_id"), SQLDataType.CHAR(2));
-  private static final Field<String> TRANSLATION_INPUT =
-      DSL.field(DSL.name("input"), SQLDataType.VARCHAR);
-  private static final Field<Boolean> INDEX_CATEGORY_MENU =
-      DSL.field(DSL.name("index_category", "menu"), SQLDataType.BOOLEAN);
+  private static final Field<Boolean> INDEX_CATEGORY_MENU = INDEX_CATEGORY.MENU;
 
   public List<IndexCategory> findAll(DSLContext dsl) {
     return dsl.select(
@@ -50,19 +39,8 @@ public class IndexCategoryRepository {
       DSLContext dsl, String languageId, Set<UUID> grantedSecurityTags, boolean privileged) {
     var requestedTranslation = TRANSLATIONS_CATEGORY.as("requested_translation");
     var englishTranslation = TRANSLATIONS_CATEGORY.as("english_translation");
-    Field<UUID> requestedIndexId =
-        DSL.field(DSL.name("requested_translation", "index_id"), SQLDataType.UUID);
-    Field<String> requestedLanguageId =
-        DSL.field(DSL.name("requested_translation", "language_id"), SQLDataType.CHAR(2));
-    Field<String> requestedInput =
-        DSL.field(DSL.name("requested_translation", "input"), SQLDataType.VARCHAR);
-    Field<UUID> englishIndexId =
-        DSL.field(DSL.name("english_translation", "index_id"), SQLDataType.UUID);
-    Field<String> englishLanguageId =
-        DSL.field(DSL.name("english_translation", "language_id"), SQLDataType.CHAR(2));
-    Field<String> englishInput =
-        DSL.field(DSL.name("english_translation", "input"), SQLDataType.VARCHAR);
-    Field<String> displayName = DSL.coalesce(requestedInput, englishInput, INDEX_CATEGORY.NAME);
+    Field<String> displayName =
+        DSL.coalesce(requestedTranslation.INPUT, englishTranslation.INPUT, INDEX_CATEGORY.NAME);
 
     Condition visibilityCondition = DSL.trueCondition();
     if (!privileged) {
@@ -75,9 +53,9 @@ public class IndexCategoryRepository {
         .select(INDEX_CATEGORY.ID, displayName, INDEX_CATEGORY_MENU)
         .from(INDEX_CATEGORY)
         .leftJoin(requestedTranslation)
-        .on(requestedIndexId.eq(INDEX_CATEGORY.ID).and(requestedLanguageId.eq(languageId)))
+        .on(requestedTranslation.INDEX_ID.eq(INDEX_CATEGORY.ID).and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
         .leftJoin(englishTranslation)
-        .on(englishIndexId.eq(INDEX_CATEGORY.ID).and(englishLanguageId.eq("EN")))
+        .on(englishTranslation.INDEX_ID.eq(INDEX_CATEGORY.ID).and(englishTranslation.LANGUAGE_ID.eq("EN")))
         .where(visibilityCondition)
         .orderBy(INDEX_CATEGORY.VIEW_ORDER.asc(), displayName.asc())
         .fetch(
@@ -97,6 +75,18 @@ public class IndexCategoryRepository {
             INDEX_CATEGORY.VIEW_ORDER)
         .from(INDEX_CATEGORY)
         .where(INDEX_CATEGORY.ID.eq(id))
+        .fetchOptional(this::mapRecord);
+  }
+
+  public Optional<IndexCategory> findByName(DSLContext dsl, String name) {
+    return dsl.select(
+            INDEX_CATEGORY.ID,
+            INDEX_CATEGORY.NAME,
+            INDEX_CATEGORY.INDEX_DATA_SECURITY_ID,
+            INDEX_CATEGORY_MENU,
+            INDEX_CATEGORY.VIEW_ORDER)
+        .from(INDEX_CATEGORY)
+        .where(INDEX_CATEGORY.NAME.eq(name))
         .fetchOptional(this::mapRecord);
   }
 
@@ -177,14 +167,14 @@ public class IndexCategoryRepository {
   private void upsertEnglishTranslation(DSLContext dsl, UUID categoryId, String input) {
     dsl.insertInto(TRANSLATIONS_CATEGORY)
         .columns(
-            TRANSLATION_TEXT_ID,
-            TRANSLATION_INDEX_ID,
-            TRANSLATION_LANGUAGE_ID,
-            TRANSLATION_INPUT)
+            TRANSLATIONS_CATEGORY.TEXT_ID,
+            TRANSLATIONS_CATEGORY.INDEX_ID,
+            TRANSLATIONS_CATEGORY.LANGUAGE_ID,
+            TRANSLATIONS_CATEGORY.INPUT)
         .values(UUID.randomUUID(), categoryId, "EN", input)
-        .onConflict(TRANSLATION_INDEX_ID, TRANSLATION_LANGUAGE_ID)
+        .onConflict(TRANSLATIONS_CATEGORY.INDEX_ID, TRANSLATIONS_CATEGORY.LANGUAGE_ID)
         .doUpdate()
-        .set(TRANSLATION_INPUT, input)
+        .set(TRANSLATIONS_CATEGORY.INPUT, input)
         .execute();
   }
 }

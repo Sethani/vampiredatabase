@@ -20,13 +20,11 @@ public class EventParticipantRepository
     extends AbstractRelationshipVersionedTableRepository<
         EventParticipantVersion, EventParticipantWriteRequest> {
 
-  private static final Field<UUID> ENTITY_ID_FIELD = uuidField("event_participant", "entity_id");
-  private static final Field<UUID> EVENT_ENTITY_ID_FIELD =
-      uuidField("event_participant", "event_entity_id");
+  private static final Field<UUID> ENTITY_ID_FIELD = EVENT_PARTICIPANT.ENTITY_ID;
+  private static final Field<UUID> EVENT_ENTITY_ID_FIELD = EVENT_PARTICIPANT.EVENT_ENTITY_ID;
   private static final Field<UUID> PARTICIPANT_ENTITY_ID_FIELD =
-      uuidField("event_participant", "participant_entity_id");
-  private static final Field<Boolean> CURRENT_IND_FIELD =
-      booleanField("event_participant", "current_ind");
+      EVENT_PARTICIPANT.PARTICIPANT_ENTITY_ID;
+  private static final Field<Boolean> CURRENT_IND_FIELD = EVENT_PARTICIPANT.CURRENT_IND;
 
   public EventParticipantRepository(VersionedMetadataQuery versionedMetadataQuery) {
     super(
@@ -103,11 +101,11 @@ public class EventParticipantRepository
         EVENT_PARTICIPANT,
         new Field<?>[] {
           EVENT_PARTICIPANT.ID,
-          uuidField("entity_id"),
-          uuidField("event_entity_id"),
-          uuidField("participant_entity_id"),
+          EVENT_PARTICIPANT.ENTITY_ID,
+          EVENT_PARTICIPANT.EVENT_ENTITY_ID,
+          EVENT_PARTICIPANT.PARTICIPANT_ENTITY_ID,
           EVENT_PARTICIPANT.STATUS,
-          booleanField("current_ind")
+          EVENT_PARTICIPANT.CURRENT_IND
         },
         new Object[] {
           versionId,

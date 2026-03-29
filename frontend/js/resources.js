@@ -13,6 +13,9 @@ export const referenceApi = {
     tagDefinitions() {
         return apiGet("/api/references/tag-definitions");
     },
+    domainTags() {
+        return apiGet("/api/references/domain-tags");
+    },
     people(query = "", limit = 20) {
         return apiGet("/api/references/people", {
             query: { query, limit }
@@ -153,6 +156,9 @@ export const adminIndexApi = {
 export const adminApi = {
     users(options = {}) {
         return apiGet("/api/admin/users", options);
+    },
+    runSql(sql, options = {}) {
+        return apiPost("/api/admin/diagnostics/sql", { sql }, options);
     },
     userAccess(id, options = {}) {
         return apiGet(`/api/admin/users/${encodeURIComponent(id)}/access`, options);

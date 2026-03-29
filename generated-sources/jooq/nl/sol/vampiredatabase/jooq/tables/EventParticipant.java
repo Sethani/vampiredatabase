@@ -65,16 +65,6 @@ public class EventParticipant extends TableImpl<EventParticipantRecord> {
     public final TableField<EventParticipantRecord, UUID> ENTITY_ID = createField(DSL.name("entity_id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
-     * The column <code>public.event_participant.event_id</code>.
-     */
-    public final TableField<EventParticipantRecord, UUID> EVENT_ID = createField(DSL.name("event_id"), SQLDataType.UUID, this, "");
-
-    /**
-     * The column <code>public.event_participant.participant_id</code>.
-     */
-    public final TableField<EventParticipantRecord, UUID> PARTICIPANT_ID = createField(DSL.name("participant_id"), SQLDataType.UUID, this, "");
-
-    /**
      * The column <code>public.event_participant.event_entity_id</code>.
      */
     public final TableField<EventParticipantRecord, UUID> EVENT_ENTITY_ID = createField(DSL.name("event_entity_id"), SQLDataType.UUID.nullable(false), this, "");

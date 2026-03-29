@@ -1,5 +1,11 @@
 package nl.sol.vampiredatabase.searchlayout.repository;
 
+import static nl.sol.vampiredatabase.jooq.Tables.INDEX_CATEGORY;
+import static nl.sol.vampiredatabase.jooq.Tables.INDEX_INFO;
+import static nl.sol.vampiredatabase.jooq.Tables.USER_PERSON_SEARCH_LAYOUT;
+import static nl.sol.vampiredatabase.jooq.Tables.USER_PERSON_SEARCH_LAYOUT_INFO;
+import static nl.sol.vampiredatabase.jooq.Tables.USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -13,65 +19,43 @@ import nl.sol.vampiredatabase.searchlayout.model.PersonSearchLayoutSort;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
-import org.jooq.Table;
 import org.jooq.impl.DSL;
-import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class PersonSearchLayoutRepository {
 
-  private static final Table<?> LAYOUT = DSL.table(DSL.name("user_person_search_layout"));
-  private static final Table<?> LAYOUT_INFO = DSL.table(DSL.name("user_person_search_layout_info"));
-  private static final Table<?> LAYOUT_TAG_CATEGORY =
-      DSL.table(DSL.name("user_person_search_layout_tag_category"));
-  private static final Table<?> INDEX_INFO = DSL.table(DSL.name("index_info"));
-  private static final Table<?> INDEX_CATEGORY = DSL.table(DSL.name("index_category"));
-
-  private static final Field<UUID> LAYOUT_ID =
-      DSL.field(DSL.name("user_person_search_layout", "id"), SQLDataType.UUID);
-  private static final Field<UUID> LAYOUT_USER_ID =
-      DSL.field(DSL.name("user_person_search_layout", "user_id"), SQLDataType.UUID);
-  private static final Field<String> LAYOUT_NAME =
-      DSL.field(DSL.name("user_person_search_layout", "name"), SQLDataType.CLOB);
-  private static final Field<Boolean> LAYOUT_IS_DEFAULT =
-      DSL.field(DSL.name("user_person_search_layout", "is_default"), SQLDataType.BOOLEAN);
-  private static final Field<Boolean> LAYOUT_IS_SHARED =
-      DSL.field(DSL.name("user_person_search_layout", "is_shared"), SQLDataType.BOOLEAN);
+  private static final Field<UUID> LAYOUT_ID = USER_PERSON_SEARCH_LAYOUT.ID;
+  private static final Field<UUID> LAYOUT_USER_ID = USER_PERSON_SEARCH_LAYOUT.USER_ID;
+  private static final Field<String> LAYOUT_NAME = USER_PERSON_SEARCH_LAYOUT.NAME;
+  private static final Field<Boolean> LAYOUT_IS_DEFAULT = USER_PERSON_SEARCH_LAYOUT.IS_DEFAULT;
+  private static final Field<Boolean> LAYOUT_IS_SHARED = USER_PERSON_SEARCH_LAYOUT.IS_SHARED;
   private static final Field<Boolean> LAYOUT_IS_GLOBAL_DEFAULT =
-      DSL.field(DSL.name("user_person_search_layout", "is_global_default"), SQLDataType.BOOLEAN);
-  private static final Field<Boolean> LAYOUT_SHOW_BADGES =
-      DSL.field(DSL.name("user_person_search_layout", "show_badges"), SQLDataType.BOOLEAN);
-  private static final Field<String> LAYOUT_SORT_DIRECTION =
-      DSL.field(DSL.name("user_person_search_layout", "sort_direction"), SQLDataType.CLOB);
+      USER_PERSON_SEARCH_LAYOUT.IS_GLOBAL_DEFAULT;
+  private static final Field<Boolean> LAYOUT_SHOW_BADGES = USER_PERSON_SEARCH_LAYOUT.SHOW_BADGES;
+  private static final Field<String> LAYOUT_SORT_DIRECTION = USER_PERSON_SEARCH_LAYOUT.SORT_DIRECTION;
   private static final Field<String> LAYOUT_SORT_PERSON_FIELD =
-      DSL.field(DSL.name("user_person_search_layout", "sort_person_field"), SQLDataType.CLOB);
+      USER_PERSON_SEARCH_LAYOUT.SORT_PERSON_FIELD;
   private static final Field<UUID> LAYOUT_SORT_INFO_INDEX_ID =
-      DSL.field(DSL.name("user_person_search_layout", "sort_info_index_id"), SQLDataType.UUID);
+      USER_PERSON_SEARCH_LAYOUT.SORT_INFO_INDEX_ID;
   private static final Field<UUID> LAYOUT_SORT_TAG_CATEGORY_ID =
-      DSL.field(DSL.name("user_person_search_layout", "sort_tag_category_id"), SQLDataType.UUID);
+      USER_PERSON_SEARCH_LAYOUT.SORT_TAG_CATEGORY_ID;
 
   private static final Field<UUID> LAYOUT_INFO_LAYOUT_ID =
-      DSL.field(DSL.name("user_person_search_layout_info", "user_person_search_layout_id"), SQLDataType.UUID);
+      USER_PERSON_SEARCH_LAYOUT_INFO.USER_PERSON_SEARCH_LAYOUT_ID;
   private static final Field<UUID> LAYOUT_INFO_INDEX_INFO_ID =
-      DSL.field(DSL.name("user_person_search_layout_info", "index_info_id"), SQLDataType.UUID);
+      USER_PERSON_SEARCH_LAYOUT_INFO.INDEX_INFO_ID;
   private static final Field<Integer> LAYOUT_INFO_DISPLAY_ORDER =
-      DSL.field(DSL.name("user_person_search_layout_info", "display_order"), SQLDataType.INTEGER);
+      USER_PERSON_SEARCH_LAYOUT_INFO.DISPLAY_ORDER;
 
   private static final Field<UUID> LAYOUT_TAG_CATEGORY_LAYOUT_ID =
-      DSL.field(
-          DSL.name("user_person_search_layout_tag_category", "user_person_search_layout_id"),
-          SQLDataType.UUID);
+      USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY.USER_PERSON_SEARCH_LAYOUT_ID;
   private static final Field<UUID> LAYOUT_TAG_CATEGORY_INDEX_CATEGORY_ID =
-      DSL.field(
-          DSL.name("user_person_search_layout_tag_category", "index_category_id"), SQLDataType.UUID);
+      USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY.INDEX_CATEGORY_ID;
   private static final Field<Integer> LAYOUT_TAG_CATEGORY_DISPLAY_ORDER =
-      DSL.field(
-          DSL.name("user_person_search_layout_tag_category", "display_order"), SQLDataType.INTEGER);
+      USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY.DISPLAY_ORDER;
 
-  private static final Field<UUID> INDEX_INFO_ID =
-      DSL.field(DSL.name("index_info", "id"), SQLDataType.UUID);
-  private static final Field<UUID> INDEX_CATEGORY_ID =
-      DSL.field(DSL.name("index_category", "id"), SQLDataType.UUID);
+  private static final Field<UUID> INDEX_INFO_ID = INDEX_INFO.ID;
+  private static final Field<UUID> INDEX_CATEGORY_ID = INDEX_CATEGORY.ID;
 
   public List<PersonSearchLayout> findAllAccessibleByUserId(DSLContext dsl, UUID userId) {
     var records =
@@ -86,7 +70,7 @@ public class PersonSearchLayoutRepository {
                 LAYOUT_SORT_PERSON_FIELD,
                 LAYOUT_SORT_INFO_INDEX_ID,
                 LAYOUT_SORT_TAG_CATEGORY_ID)
-            .from(LAYOUT)
+            .from(USER_PERSON_SEARCH_LAYOUT)
             .where(LAYOUT_USER_ID.eq(userId).or(LAYOUT_IS_SHARED.eq(true)))
             .orderBy(LAYOUT_IS_GLOBAL_DEFAULT.desc(), LAYOUT_IS_DEFAULT.desc(), LAYOUT_IS_SHARED.desc(), LAYOUT_NAME.asc())
             .fetch();
@@ -106,7 +90,7 @@ public class PersonSearchLayoutRepository {
                 LAYOUT_SORT_PERSON_FIELD,
                 LAYOUT_SORT_INFO_INDEX_ID,
                 LAYOUT_SORT_TAG_CATEGORY_ID)
-            .from(LAYOUT)
+            .from(USER_PERSON_SEARCH_LAYOUT)
             .where(LAYOUT_USER_ID.eq(userId).or(LAYOUT_IS_SHARED.eq(true)))
             .and(LAYOUT_ID.eq(layoutId))
             .fetchOne();
@@ -129,7 +113,7 @@ public class PersonSearchLayoutRepository {
                 LAYOUT_SORT_PERSON_FIELD,
                 LAYOUT_SORT_INFO_INDEX_ID,
                 LAYOUT_SORT_TAG_CATEGORY_ID)
-            .from(LAYOUT)
+            .from(USER_PERSON_SEARCH_LAYOUT)
             .where(LAYOUT_USER_ID.eq(userId))
             .and(LAYOUT_IS_SHARED.eq(false))
             .and(LAYOUT_IS_DEFAULT.eq(true))
@@ -153,7 +137,7 @@ public class PersonSearchLayoutRepository {
                 LAYOUT_SORT_PERSON_FIELD,
                 LAYOUT_SORT_INFO_INDEX_ID,
                 LAYOUT_SORT_TAG_CATEGORY_ID)
-            .from(LAYOUT)
+            .from(USER_PERSON_SEARCH_LAYOUT)
             .where(LAYOUT_IS_GLOBAL_DEFAULT.eq(true))
             .fetchOne();
     if (record == null) {
@@ -164,7 +148,7 @@ public class PersonSearchLayoutRepository {
 
   public UUID insert(DSLContext dsl, UUID userId, PersonSearchLayoutCommand command) {
     UUID id = UUID.randomUUID();
-    dsl.insertInto(LAYOUT)
+    dsl.insertInto(USER_PERSON_SEARCH_LAYOUT)
         .columns(
             LAYOUT_ID,
             LAYOUT_USER_ID,
@@ -197,7 +181,7 @@ public class PersonSearchLayoutRepository {
 
   public boolean update(DSLContext dsl, UUID layoutId, PersonSearchLayoutCommand command) {
     boolean updated =
-        dsl.update(LAYOUT)
+        dsl.update(USER_PERSON_SEARCH_LAYOUT)
                 .set(LAYOUT_NAME, command.name())
                 .set(LAYOUT_IS_SHARED, command.sharedLayout())
                 .set(LAYOUT_IS_DEFAULT, command.defaultLayout())
@@ -221,15 +205,16 @@ public class PersonSearchLayoutRepository {
   }
 
   public boolean delete(DSLContext dsl, UUID layoutId) {
-    return dsl.deleteFrom(LAYOUT).where(LAYOUT_ID.eq(layoutId)).execute() == 1;
+    return dsl.deleteFrom(USER_PERSON_SEARCH_LAYOUT).where(LAYOUT_ID.eq(layoutId)).execute() == 1;
   }
 
   public long countPersonalByUserId(DSLContext dsl, UUID userId) {
-    return dsl.fetchCount(LAYOUT, LAYOUT_USER_ID.eq(userId).and(LAYOUT_IS_SHARED.eq(false)));
+    return dsl.fetchCount(
+        USER_PERSON_SEARCH_LAYOUT, LAYOUT_USER_ID.eq(userId).and(LAYOUT_IS_SHARED.eq(false)));
   }
 
   public void clearDefaultForUser(DSLContext dsl, UUID userId) {
-    dsl.update(LAYOUT)
+    dsl.update(USER_PERSON_SEARCH_LAYOUT)
         .set(LAYOUT_IS_DEFAULT, false)
         .where(LAYOUT_USER_ID.eq(userId))
         .and(LAYOUT_IS_SHARED.eq(false))
@@ -237,7 +222,10 @@ public class PersonSearchLayoutRepository {
   }
 
   public void clearGlobalDefault(DSLContext dsl) {
-    dsl.update(LAYOUT).set(LAYOUT_IS_GLOBAL_DEFAULT, false).where(LAYOUT_IS_GLOBAL_DEFAULT.eq(true)).execute();
+    dsl.update(USER_PERSON_SEARCH_LAYOUT)
+        .set(LAYOUT_IS_GLOBAL_DEFAULT, false)
+        .where(LAYOUT_IS_GLOBAL_DEFAULT.eq(true))
+        .execute();
   }
 
   public int countExistingInfoIndexIds(DSLContext dsl, List<UUID> indexIds) {
@@ -255,7 +243,7 @@ public class PersonSearchLayoutRepository {
   }
 
   private void replaceInfoSelections(DSLContext dsl, UUID layoutId, List<UUID> infoIndexIds) {
-    dsl.deleteFrom(LAYOUT_INFO).where(LAYOUT_INFO_LAYOUT_ID.eq(layoutId)).execute();
+    dsl.deleteFrom(USER_PERSON_SEARCH_LAYOUT_INFO).where(LAYOUT_INFO_LAYOUT_ID.eq(layoutId)).execute();
     if (infoIndexIds.isEmpty()) {
       return;
     }
@@ -263,14 +251,16 @@ public class PersonSearchLayoutRepository {
     for (int i = 0; i < infoIndexIds.size(); i++) {
       rows.add(DSL.row(layoutId, infoIndexIds.get(i), i));
     }
-    dsl.insertInto(LAYOUT_INFO)
+    dsl.insertInto(USER_PERSON_SEARCH_LAYOUT_INFO)
         .columns(LAYOUT_INFO_LAYOUT_ID, LAYOUT_INFO_INDEX_INFO_ID, LAYOUT_INFO_DISPLAY_ORDER)
         .valuesOfRows(rows)
         .execute();
   }
 
   private void replaceTagCategorySelections(DSLContext dsl, UUID layoutId, List<UUID> tagCategoryIds) {
-    dsl.deleteFrom(LAYOUT_TAG_CATEGORY).where(LAYOUT_TAG_CATEGORY_LAYOUT_ID.eq(layoutId)).execute();
+    dsl.deleteFrom(USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY)
+        .where(LAYOUT_TAG_CATEGORY_LAYOUT_ID.eq(layoutId))
+        .execute();
     if (tagCategoryIds.isEmpty()) {
       return;
     }
@@ -278,7 +268,7 @@ public class PersonSearchLayoutRepository {
     for (int i = 0; i < tagCategoryIds.size(); i++) {
       rows.add(DSL.row(layoutId, tagCategoryIds.get(i), i));
     }
-    dsl.insertInto(LAYOUT_TAG_CATEGORY)
+    dsl.insertInto(USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY)
         .columns(
             LAYOUT_TAG_CATEGORY_LAYOUT_ID,
             LAYOUT_TAG_CATEGORY_INDEX_CATEGORY_ID,
@@ -315,7 +305,7 @@ public class PersonSearchLayoutRepository {
   private Map<UUID, List<UUID>> loadInfoIdsByLayout(DSLContext dsl, List<UUID> layoutIds) {
     Map<UUID, List<UUID>> values = new LinkedHashMap<>();
     dsl.select(LAYOUT_INFO_LAYOUT_ID, LAYOUT_INFO_INDEX_INFO_ID)
-        .from(LAYOUT_INFO)
+        .from(USER_PERSON_SEARCH_LAYOUT_INFO)
         .where(LAYOUT_INFO_LAYOUT_ID.in(layoutIds))
         .orderBy(LAYOUT_INFO_LAYOUT_ID.asc(), LAYOUT_INFO_DISPLAY_ORDER.asc())
         .fetch()
@@ -330,7 +320,7 @@ public class PersonSearchLayoutRepository {
   private Map<UUID, List<UUID>> loadTagCategoryIdsByLayout(DSLContext dsl, List<UUID> layoutIds) {
     Map<UUID, List<UUID>> values = new LinkedHashMap<>();
     dsl.select(LAYOUT_TAG_CATEGORY_LAYOUT_ID, LAYOUT_TAG_CATEGORY_INDEX_CATEGORY_ID)
-        .from(LAYOUT_TAG_CATEGORY)
+        .from(USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY)
         .where(LAYOUT_TAG_CATEGORY_LAYOUT_ID.in(layoutIds))
         .orderBy(LAYOUT_TAG_CATEGORY_LAYOUT_ID.asc(), LAYOUT_TAG_CATEGORY_DISPLAY_ORDER.asc())
         .fetch()

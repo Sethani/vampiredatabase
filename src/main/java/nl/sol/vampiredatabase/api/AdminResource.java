@@ -112,10 +112,11 @@ public class AdminResource {
   @Path("/users/{id}/access")
   public Response replaceUserAccessById(
       @PathParam("id") UUID id, AdminUserAccessRequest adminUserAccessRequest) {
-    authService.requireActive(authService.authenticatedUser(jsonWebToken));
+    var actor = authService.authenticatedUser(jsonWebToken);
+    authService.requireActive(actor);
     return Response.ok(
             apiModelMapper.toAdminUserAccessResponse(
-                userService.updateAdminAccess(id, adminUserAccessRequest)))
+                userService.updateAdminAccess(actor, id, adminUserAccessRequest)))
         .build();
   }
 }

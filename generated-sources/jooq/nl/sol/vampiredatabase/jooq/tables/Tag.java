@@ -14,11 +14,8 @@ import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexTag.IndexTagPath;
-import nl.sol.vampiredatabase.jooq.tables.Person.PersonPath;
-import nl.sol.vampiredatabase.jooq.tables.Tag.TagPath;
 import nl.sol.vampiredatabase.jooq.tables.records.TagRecord;
 
-import org.jooq.Check;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
@@ -38,7 +35,6 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
-import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -80,16 +76,6 @@ public class Tag extends TableImpl<TagRecord> {
     public final TableField<TagRecord, UUID> INDEX_ID = createField(DSL.name("index_id"), SQLDataType.UUID.nullable(false), this, "");
 
     /**
-     * The column <code>public.tag.person_id</code>.
-     */
-    public final TableField<TagRecord, UUID> PERSON_ID = createField(DSL.name("person_id"), SQLDataType.UUID, this, "");
-
-    /**
-     * The column <code>public.tag.related_tag_id</code>.
-     */
-    public final TableField<TagRecord, UUID> RELATED_TAG_ID = createField(DSL.name("related_tag_id"), SQLDataType.UUID, this, "");
-
-    /**
      * The column <code>public.tag.related_index_tag_id</code>.
      */
     public final TableField<TagRecord, UUID> RELATED_INDEX_TAG_ID = createField(DSL.name("related_index_tag_id"), SQLDataType.UUID, this, "");
@@ -118,6 +104,11 @@ public class Tag extends TableImpl<TagRecord> {
      * The column <code>public.tag.related_tag_entity_id</code>.
      */
     public final TableField<TagRecord, UUID> RELATED_TAG_ENTITY_ID = createField(DSL.name("related_tag_entity_id"), SQLDataType.UUID, this, "");
+
+    /**
+     * The column <code>public.tag.status_current_ind</code>.
+     */
+    public final TableField<TagRecord, Boolean> STATUS_CURRENT_IND = createField(DSL.name("status_current_ind"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
 
     private Tag(Name alias, Table<TagRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -198,7 +189,7 @@ public class Tag extends TableImpl<TagRecord> {
 
     @Override
     public List<ForeignKey<TagRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.TAG__FK_TAG_INDEX, Keys.TAG__FK_TAG_PERSON, Keys.TAG__FK_TAG_RELATED_INDEX, Keys.TAG__FK_TAG_RELATED_TAG, Keys.TAG__FK_TAG_SECURITY);
+        return Arrays.asList(Keys.TAG__FK_TAG_INDEX, Keys.TAG__FK_TAG_RELATED_INDEX, Keys.TAG__FK_TAG_SECURITY);
     }
 
     private transient IndexTagPath _fkTagIndex;
@@ -214,18 +205,6 @@ public class Tag extends TableImpl<TagRecord> {
         return _fkTagIndex;
     }
 
-    private transient PersonPath _person;
-
-    /**
-     * Get the implicit join path to the <code>public.person</code> table.
-     */
-    public PersonPath person() {
-        if (_person == null)
-            _person = new PersonPath(this, Keys.TAG__FK_TAG_PERSON, null);
-
-        return _person;
-    }
-
     private transient IndexTagPath _fkTagRelatedIndex;
 
     /**
@@ -239,18 +218,6 @@ public class Tag extends TableImpl<TagRecord> {
         return _fkTagRelatedIndex;
     }
 
-    private transient TagPath _tag;
-
-    /**
-     * Get the implicit join path to the <code>public.tag</code> table.
-     */
-    public TagPath tag() {
-        if (_tag == null)
-            _tag = new TagPath(this, Keys.TAG__FK_TAG_RELATED_TAG, null);
-
-        return _tag;
-    }
-
     private transient IndexDataSecurityPath _indexDataSecurity;
 
     /**
@@ -262,13 +229,6 @@ public class Tag extends TableImpl<TagRecord> {
             _indexDataSecurity = new IndexDataSecurityPath(this, Keys.TAG__FK_TAG_SECURITY, null);
 
         return _indexDataSecurity;
-    }
-
-    @Override
-    public List<Check<TagRecord>> getChecks() {
-        return Arrays.asList(
-            Internal.createCheck(this, DSL.name("ck_tag_single_related_target"), "((num_nonnulls(related_tag_id, related_index_tag_id) <= 1))", true)
-        );
     }
 
     @Override
