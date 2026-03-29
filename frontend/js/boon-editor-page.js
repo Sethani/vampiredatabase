@@ -10,6 +10,7 @@ const t = await loadTranslationsMap("boon-editor", true);
 
 const routeParams = new URLSearchParams(window.location.search);
 const boonId = routeParams.get("id");
+const duplicateId = routeParams.get("duplicateId");
 const personId = routeParams.get("personId") || user?.personEntityId || "";
 
 const subtitle = document.getElementById("boon-editor-subtitle");
@@ -59,10 +60,18 @@ if (personId) {
 
 subtitle.textContent = boonId
     ? translateLabel(t, "editing-boon", "Update an existing boon.")
-    : translateLabel(t, "boon-editor-subtitle", "Create or update a boon.");
+    : duplicateId
+        ? translateLabel(t, "duplicate-boon-subtitle", "Create a new boon prefilled from an existing one.")
+        : translateLabel(t, "boon-editor-subtitle", "Create or update a boon.");
+
+if (duplicateId) {
+    cancelLink.href = `/boon.html?id=${encodeURIComponent(duplicateId)}`;
+}
 
 if (boonId) {
     await loadBoon(boonId);
+} else if (duplicateId) {
+    await loadBoon(duplicateId, { duplicateMode: true });
 }
 
 form.addEventListener("submit", async (event) => {
@@ -92,7 +101,7 @@ form.addEventListener("submit", async (event) => {
     }
 });
 
-async function loadBoon(id) {
+async function loadBoon(id, { duplicateMode = false } = {}) {
     setStatus(translateLabel(t, "loading", "Loading..."), false);
     try {
         const boon = await boonApi.get(id);
@@ -108,6 +117,10 @@ async function loadBoon(id) {
         document.getElementById("boon-fulfilled-at").value = toDateValue(value.fulfilledAt);
         securitySelect.value = value.indexDataSecurityId || "";
         document.getElementById("boon-private").checked = Boolean(value.privacyInd);
+        if (duplicateMode) {
+            setStatus("", false);
+            return;
+        }
         setStatus("", false);
     } catch (error) {
         setStatus(error.message || translateLabel(t, "boon-load-failed", "Boon could not be loaded."), true);

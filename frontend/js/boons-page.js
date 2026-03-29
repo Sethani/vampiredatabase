@@ -1,9 +1,19 @@
 import { initializeShell } from "/js/app-shell.js";
 import { guardPage } from "/js/page-guard.js";
-import { DEFAULT_BOON_SORT, boonSortOptions } from "/js/boon-sorting.js";
+import {
+    MAX_BOON_SORT_RULES,
+    boonSortDirectionOptions,
+    boonSortFieldOptions,
+    defaultBoonSortRules,
+    normalizeBoonSortRules,
+    serializeBoonSortRules,
+    summarizeBoonSortRules
+} from "/js/boon-sorting.js";
 import { boonApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 import { derivePersonDisplayLabel, formatDisplayLabel } from "/js/labels.js";
+import { renderTable } from "/js/ui/table.js";
+import { decorateControlWithIcon, setIconOnlyControl } from "/js/ui/icons.js";
 
 const STORAGE_KEY = "vd.boons.sort.v1";
 const MIN_PAGE_SIZE = 10;
@@ -21,7 +31,11 @@ const subtitle = document.getElementById("boons-subtitle");
 const status = document.getElementById("boons-status");
 const actions = document.getElementById("boons-actions");
 const list = document.getElementById("boons-list");
-const sortSelect = document.getElementById("boons-sort");
+const sortToggle = document.getElementById("boons-sort-toggle");
+const sortPanel = document.getElementById("boons-sort-panel");
+const sortRulesRoot = document.getElementById("boons-sort-rules");
+const sortApplyButton = document.getElementById("boons-sort-apply");
+const sortResetButton = document.getElementById("boons-sort-reset");
 const paginationControls = [...document.querySelectorAll(".js-pagination-controls")].map((form) => ({
     form,
     firstButton: form.querySelector('[data-page-action="first"]'),
@@ -33,20 +47,33 @@ const paginationControls = [...document.querySelectorAll(".js-pagination-control
     nextButton: form.querySelector('[data-page-action="next"]'),
     lastButton: form.querySelector('[data-page-action="last"]')
 }));
-let currentSort = readStoredSort();
+let currentSortRules = readStoredSort();
+let draftSortRules = cloneRules(currentSortRules);
 let currentState = {
     page: 0,
     size: 25
 };
 let lastResponse = emptyPage();
 
-renderSortOptions();
-sortSelect?.addEventListener("change", async () => {
-    currentSort = sortSelect.value || DEFAULT_BOON_SORT;
-    writeStoredSort(currentSort);
+renderSortPanel();
+updateSortToggleLabel();
+sortToggle?.addEventListener("click", () => {
+    sortPanel.classList.toggle("hidden");
+});
+sortApplyButton?.addEventListener("click", async () => {
+    currentSortRules = normalizeBoonSortRules(draftSortRules);
+    writeStoredSortRules(currentSortRules);
+    updateSortToggleLabel();
+    sortPanel.classList.add("hidden");
     currentState.page = 0;
     await loadBoons();
 });
+sortResetButton?.addEventListener("click", () => {
+    draftSortRules = defaultBoonSortRules();
+    renderSortPanel();
+});
+decorateControlWithIcon(sortApplyButton, "apply", translateLabel(t, "apply", "Apply"));
+decorateControlWithIcon(sortResetButton, "reset", translateLabel(t, "reset", "Reset"));
 
 renderActions();
 await loadBoons();
@@ -77,7 +104,7 @@ async function loadBoons() {
             query: {
                 page: requestedPage,
                 size: requestedSize,
-                sort: currentSort
+                sort: serializeBoonSortRules(currentSortRules)
             }
         }), requestedPage, requestedSize);
         currentState.page = clampPageIndex(lastResponse.page, effectiveTotalPages(lastResponse));
@@ -94,16 +121,58 @@ async function loadBoons() {
     }
 }
 
-function renderSortOptions() {
-    if (!sortSelect) {
+function renderSortPanel() {
+    if (!sortRulesRoot) {
         return;
     }
 
-    sortSelect.replaceChildren();
-    boonSortOptions(t, translateLabel).forEach((option) => {
-        sortSelect.appendChild(new Option(option.label, option.value, false, option.value === currentSort));
-    });
-    sortSelect.value = currentSort;
+    const fieldOptions = boonSortFieldOptions(t, translateLabel);
+    const directionOptions = boonSortDirectionOptions(t, translateLabel);
+
+    sortRulesRoot.replaceChildren();
+    for (let index = 0; index < MAX_BOON_SORT_RULES; index += 1) {
+        const rule = draftSortRules[index] || { field: "", direction: "asc" };
+        const row = document.createElement("div");
+        row.className = "sort-rule-row";
+
+        const fieldLabel = document.createElement("label");
+        fieldLabel.className = "filter-field";
+        const fieldTitle = document.createElement("span");
+        fieldTitle.textContent = translateLabel(t, "sort-column", "Column");
+        const fieldSelect = document.createElement("select");
+        fieldSelect.appendChild(new Option(translateLabel(t, "none", "None"), ""));
+        fieldOptions.forEach((option) => {
+            fieldSelect.appendChild(new Option(option.label, option.value, false, option.value === rule.field));
+        });
+        fieldSelect.value = rule.field || "";
+        fieldSelect.addEventListener("change", () => {
+            draftSortRules[index] = {
+                field: fieldSelect.value,
+                direction: directionSelect.value || "asc"
+            };
+        });
+        fieldLabel.append(fieldTitle, fieldSelect);
+
+        const directionLabel = document.createElement("label");
+        directionLabel.className = "filter-field";
+        const directionTitle = document.createElement("span");
+        directionTitle.textContent = translateLabel(t, "sort-direction", "Direction");
+        const directionSelect = document.createElement("select");
+        directionOptions.forEach((option) => {
+            directionSelect.appendChild(new Option(option.label, option.value, false, option.value === rule.direction));
+        });
+        directionSelect.value = rule.direction || "asc";
+        directionSelect.addEventListener("change", () => {
+            draftSortRules[index] = {
+                field: fieldSelect.value,
+                direction: directionSelect.value || "asc"
+            };
+        });
+        directionLabel.append(directionTitle, directionSelect);
+
+        row.append(fieldLabel, directionLabel);
+        sortRulesRoot.appendChild(row);
+    }
 }
 
 function renderActions() {
@@ -113,63 +182,41 @@ function renderActions() {
         createLink.href = user.personEntityId
             ? `/boon-editor.html?personId=${encodeURIComponent(user.personEntityId)}`
             : "/boon-editor.html";
-        createLink.textContent = translateLabel(t, "create-boon", "Create boon");
+        decorateControlWithIcon(createLink, "boon", translateLabel(t, "create-boon", "Create boon"));
         actions.appendChild(createLink);
     }
 }
 
 function renderBoons(boons) {
-    list.replaceChildren();
-    if (!boons.length) {
-        list.appendChild(createHintParagraph(translateLabel(t, "no-visible-boons", "No visible boons right now.")));
-        return;
-    }
-
-    boons.forEach((item) => {
-        const article = document.createElement("article");
-        article.className = "relation-card";
-
-        const heading = document.createElement("div");
-        heading.className = "relation-card-head";
-
-        const title = document.createElement("h3");
-        title.appendChild(createLink(
-            formatDisplayLabel(item.indexBoon?.name || translateLabel(t, "boon", "Boon")),
-            `/boon.html?id=${encodeURIComponent(item.boon?.entityId || "")}`
-        ));
-        heading.appendChild(title);
-
-        const links = document.createElement("div");
-        links.className = "toolbar";
-
-        if (user.permissions?.includes("Keeper") || user.permissions?.includes("Admin")) {
-            links.appendChild(createLink(
-                translateLabel(t, "edit-boon", "Edit boon"),
-                `/boon-editor.html?id=${encodeURIComponent(item.boon?.entityId || "")}`
-            ));
-        }
-
-        if (links.children.length) {
-            heading.appendChild(links);
-        }
-
-        article.appendChild(heading);
-        article.appendChild(createMetaLine(
-            `${translateLabel(t, "debtor", "Debtor")}: ${personLabel(item.debtor)}`
-        ));
-        article.appendChild(createMetaLine(
-            `${translateLabel(t, "creditor", "Creditor")}: ${personLabel(item.creditor)}`
-        ));
-        article.appendChild(createMetaLine(
-            `${translateLabel(t, "granted-at", "Granted at")}: ${formatBoonDate(item.boon?.grantedAt)}`
-        ));
-        if (item.boon?.fulfilledAt) {
-            article.appendChild(createMetaLine(
-                `${translateLabel(t, "fulfilled-at", "Fulfilled at")}: ${formatBoonDate(item.boon.fulfilledAt)}`
-            ));
-        }
-
-        list.appendChild(article);
+    renderTable(list, {
+        caption: translateLabel(t, "visible-boons-subtitle", "Visible boons across the site."),
+        rows: boons,
+        emptyMessage: translateLabel(t, "no-visible-boons", "No visible boons right now."),
+        onRowClick: (item) => {
+            window.location.href = `/boon.html?id=${encodeURIComponent(item.boon?.entityId || "")}`;
+        },
+        columns: [
+            {
+                header: translateLabel(t, "boon", "Boon"),
+                render: (item) => formatDisplayLabel(item.indexBoon?.name || translateLabel(t, "boon", "Boon"))
+            },
+            {
+                header: translateLabel(t, "debtor", "Debtor"),
+                render: (item) => personLabel(item.debtor)
+            },
+            {
+                header: translateLabel(t, "creditor", "Creditor"),
+                render: (item) => personLabel(item.creditor)
+            },
+            {
+                header: translateLabel(t, "granted-at", "Granted at"),
+                render: (item) => formatBoonDate(item.boon?.grantedAt)
+            },
+            {
+                header: translateLabel(t, "fulfilled-at", "Fulfilled at"),
+                render: (item) => formatBoonDate(item.boon?.fulfilledAt)
+            }
+        ]
     });
 }
 
@@ -179,7 +226,7 @@ function personLabel(person) {
 
 function formatBoonDate(value) {
     if (!value) {
-        return translateLabel(t, "unknown", "Unknown");
+        return "—";
     }
     const dateValue = String(value).slice(0, 10);
     return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(`${dateValue}T12:00:00`));
@@ -192,23 +239,16 @@ function createLink(label, href) {
     return link;
 }
 
-function createMetaLine(text) {
-    const paragraph = document.createElement("p");
-    paragraph.className = "relation-meta";
-    paragraph.textContent = text;
-    return paragraph;
-}
-
-function createHintParagraph(text) {
-    const paragraph = document.createElement("p");
-    paragraph.className = "hint";
-    paragraph.textContent = text;
-    return paragraph;
-}
-
 function setStatus(message, isError) {
     status.textContent = message;
     status.classList.toggle("error", Boolean(isError));
+}
+
+function updateSortToggleLabel() {
+    if (!sortToggle) {
+        return;
+    }
+    sortToggle.textContent = summarizeBoonSortRules(currentSortRules, t, translateLabel);
 }
 
 function renderPaginationLabels() {
@@ -221,11 +261,11 @@ function renderPaginationLabels() {
         if (sizeLabel) {
             sizeLabel.textContent = translateLabel(t, "per-page", "Per page");
         }
-        control.goButton.textContent = translateLabel(t, "go", "Go");
         control.firstButton?.setAttribute("aria-label", translateLabel(t, "first-page", "First page"));
         control.previousButton?.setAttribute("aria-label", translateLabel(t, "previous-page", "Previous page"));
         control.nextButton?.setAttribute("aria-label", translateLabel(t, "next-page", "Next page"));
         control.lastButton?.setAttribute("aria-label", translateLabel(t, "last-page", "Last page"));
+        setIconOnlyControl(control.goButton, "forward", translateLabel(t, "go", "Go"));
     });
 }
 
@@ -330,16 +370,23 @@ function clampPageIndex(pageIndex, totalPages) {
 function readStoredSort() {
     try {
         const stored = window.localStorage.getItem(STORAGE_KEY);
-        return stored || DEFAULT_BOON_SORT;
+        if (!stored) {
+            return defaultBoonSortRules();
+        }
+        return normalizeBoonSortRules(JSON.parse(stored));
     } catch {
-        return DEFAULT_BOON_SORT;
+        return defaultBoonSortRules();
     }
 }
 
-function writeStoredSort(value) {
+function writeStoredSortRules(value) {
     try {
-        window.localStorage.setItem(STORAGE_KEY, value || DEFAULT_BOON_SORT);
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeBoonSortRules(value)));
     } catch {
         // Ignore storage failures.
     }
+}
+
+function cloneRules(value) {
+    return normalizeBoonSortRules(value).map((rule) => ({ ...rule }));
 }

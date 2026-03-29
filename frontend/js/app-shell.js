@@ -3,6 +3,7 @@ import { clearCurrentUser, loadCurrentUser } from "/js/me.js";
 import { buildMenu } from "/js/menu.js";
 import { syncThemeForUser } from "/js/theme.js";
 import { loadTranslationsMap, translateLabel, translatePage } from "/js/translation-site.js";
+import { decorateControlWithIcon } from "/js/ui/icons.js";
 
 const TITLE_PREFIX = "Fionanet - ";
 
@@ -120,7 +121,7 @@ function createMenuItem(item, translationsByKey) {
         const trigger = document.createElement("button");
         trigger.type = "button";
         trigger.className = "menu-trigger";
-        trigger.textContent = resolvedLabel;
+        applyMenuIcon(trigger, item.icon, resolvedLabel);
         trigger.setAttribute("aria-expanded", "false");
         wrapper.appendChild(trigger);
 
@@ -158,7 +159,7 @@ function createMenuItem(item, translationsByKey) {
                 const backButton = document.createElement("button");
                 backButton.type = "button";
                 backButton.className = "menu-back-button";
-                backButton.textContent = translateLabel(translationsByKey, "back", "Back");
+                applyMenuIcon(backButton, "back", translateLabel(translationsByKey, "back", "Back"));
                 backButton.addEventListener("click", (event) => {
                     event.stopPropagation();
                     stack.pop();
@@ -178,13 +179,14 @@ function createMenuItem(item, translationsByKey) {
                     const navButton = document.createElement("button");
                     navButton.type = "button";
                     navButton.className = "menu-nav-button";
-                    navButton.textContent = child.translationKey
+                    const childLabel = child.translationKey
                         ? translateLabel(translationsByKey, child.translationKey, child.label)
                         : child.label;
+                    applyMenuIcon(navButton, child.icon, childLabel);
                     navButton.addEventListener("click", (event) => {
                         event.stopPropagation();
                         stack.push({
-                            label: navButton.textContent,
+                            label: childLabel,
                             children: child.children || []
                         });
                         renderDropdownLevel();
@@ -235,8 +237,8 @@ function createLeafMenuItem(item, translationsByKey, onSelect = null) {
     if (item.type === "action" && item.action === "logout") {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = resolvedLabel;
         button.className = "menu-action";
+        applyMenuIcon(button, item.icon, resolvedLabel);
         button.addEventListener("click", async () => {
             onSelect?.();
             await logout();
@@ -248,7 +250,7 @@ function createLeafMenuItem(item, translationsByKey, onSelect = null) {
 
     const link = document.createElement("a");
     link.href = item.href;
-    link.textContent = resolvedLabel;
+    applyMenuIcon(link, item.icon, resolvedLabel);
     if (item.external) {
         link.target = "_blank";
         link.rel = "noreferrer";
@@ -260,4 +262,13 @@ function createLeafMenuItem(item, translationsByKey, onSelect = null) {
         onSelect?.();
     });
     return link;
+}
+
+function applyMenuIcon(element, iconName, label) {
+    if (iconName) {
+        decorateControlWithIcon(element, iconName, label);
+        element.classList.add("menu-item-with-icon");
+        return;
+    }
+    element.textContent = label;
 }

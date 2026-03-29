@@ -12,6 +12,16 @@ Development:
 - does not import legacy people data
 - can run at the same time as production
 
+Testing:
+
+- uses [`docker-compose.test.yml`](/C:/code/vampiredatabase/docker-compose.test.yml)
+- is destructive by design, just like development
+- uses temporary PostgreSQL storage
+- applies schema and baseline reference data
+- applies the same fake data seed as development
+- does not import legacy people data
+- bootstraps users from the committed `sampleusers/test/` JSON files
+
 Production:
 
 - uses [`docker-compose.prod.yml`](/C:/code/vampiredatabase/docker-compose.prod.yml)
@@ -39,6 +49,9 @@ Important paths:
 - `generated-sources/openapi/` generated OpenAPI server sources
 - `src/test/java/` tests
 - `backups/` local dump directory used by the production PostgreSQL container
+- `sampleusers/sample.json` sample format for environment-specific sample-user files
+- `sampleusers/test/` committed test-environment sample users
+- `sampleusers/dev/` ignored local developer sample users
 
 ## Migration Tracks
 
@@ -53,6 +66,10 @@ Flyway schema migrations run automatically on API startup.
   - person count controlled by `APP_FLYWAY_DEV_SEED_PERSON_COUNT` and defaults to `40`
   - boon count controlled by `APP_FLYWAY_DEV_SEED_BOON_COUNT` and defaults to `14`
   - event count controlled by `APP_FLYWAY_DEV_SEED_EVENT_COUNT` and defaults to `16`
+- sample user bootstrap
+  - enabled by `APP_SAMPLE_USERS_ENABLED`
+  - reads JSON files from `APP_SAMPLE_USERS_FOLDER`
+  - intended for destructive environments such as dev and test
 - `db/migration/seed`
   - used only for production legacy import
   - enabled only when production is started without the `docker-compose.prod.nolegacy.yml` override
@@ -78,9 +95,9 @@ After startup:
 - fake seeded boons default to `14`
 - fake seeded events default to `16`
 - all three can be overridden from `.env` or the shell
-- if `DEV_SEEDED_USER` and `DEV_SEEDED_PASSWORD` are set, the dev seed also creates or updates that login and grants it `Admin`
-- `DEV_SEEDED_EMAIL` is optional and is stored on that seeded user when provided
+- sample users are loaded from the folder pointed to by `DEV_USER_FOLDER`
 - because the dev seed runs only during destructive rebuilds, changing counts requires a fresh rebuild, not just an API restart
+- because sample users are loaded on startup, changing the JSON files takes effect on the next container start
 
 Example `.env` overrides:
 
@@ -88,18 +105,44 @@ Example `.env` overrides:
 APP_FLYWAY_DEV_SEED_PERSON_COUNT=120
 APP_FLYWAY_DEV_SEED_BOON_COUNT=60
 APP_FLYWAY_DEV_SEED_EVENT_COUNT=40
-DEV_SEEDED_USER=DevAdmin
-DEV_SEEDED_PASSWORD=ChangeMe123!
-DEV_SEEDED_EMAIL=admin@example.com
+DEV_USER_FOLDER=./sampleusers/dev
+TEST_USER_FOLDER=./sampleusers/test
 ```
 
-How the seeded dev login works:
+How sample users work:
 
-- `docker-compose.dev.yml` passes `DEV_SEEDED_USER`, `DEV_SEEDED_PASSWORD`, and `DEV_SEEDED_EMAIL` into the API container
-- on startup, the dev-seed Flyway runner hashes the plaintext password and injects the values as migration placeholders
-- the dev-only seed migration inserts that user into `users`, or updates it if the username already exists
-- the same migration grants the seeded user the `Admin` permission
-- because this happens inside the destructive dev seed, changing these values takes effect on the next forced dev rebuild
+- `docker-compose.dev.yml` mounts `${DEV_USER_FOLDER}` into the API container at `/app/sampleusers/current`
+- `docker-compose.test.yml` mounts `${TEST_USER_FOLDER}` into the API container at `/app/sampleusers/current`
+- the API startup runner reads every `*.json` file in that folder and upserts the user by username
+- each file also replaces the user's permission grants and data-security grants from the JSON contents
+- production does not enable this runner by default
+
+Setup for development users:
+
+1. Create one JSON file per local developer inside `sampleusers/dev/`.
+2. Keep the file names stable and descriptive, for example `alice.json` or `bob-admin.json`.
+3. Point `DEV_USER_FOLDER` in `.env` to the folder you want mounted for dev.
+4. Rebuild the dev stack after changing the folder path.
+5. Restart the API container after changing user JSON contents.
+
+Recommended dev folder behavior:
+
+- `sampleusers/dev/` is ignored by git, so developers can keep private local accounts there
+- each developer can keep one or more personal login files in that folder
+- because dev is destructive, those accounts are reapplied automatically on every rebuild
+
+Setup for test users:
+
+1. Put the shared test accounts in `sampleusers/test/`.
+2. Commit those JSON files so the whole team gets the same test logins.
+3. Point `TEST_USER_FOLDER` in `.env` to that folder, or leave the default value.
+4. Start the test stack with [`docker-compose.test.yml`](/C:/code/vampiredatabase/docker-compose.test.yml).
+
+Recommended test folder behavior:
+
+- `sampleusers/test/` should contain stable shared accounts for QA and acceptance checks
+- keep those files committed so everyone uses the same usernames, rights, and data-security grants
+- because test is also destructive, those accounts are reapplied automatically on each rebuild
 
 Shell override example:
 
@@ -115,6 +158,80 @@ Useful follow-up checks:
 ```text
 docker compose -p vampiredatabase-dev -f docker-compose.dev.yml ps
 docker compose -p vampiredatabase-dev -f docker-compose.dev.yml logs --tail=200
+```
+
+Sample user JSON format:
+
+```json
+{
+  "username": "example",
+  "password": "example1!",
+  "email": "example@example.com",
+  "rights": ["Read", "Write"],
+  "data-security": "None"
+}
+```
+
+Supported values:
+
+- `rights`: `"All"`, `"None"`, or an array of permission names
+- `data-security`: `"All"`, `"None"`, or an array of data-security names
+- `display name` is currently set to the username during bootstrap
+- usernames are used as the upsert key
+- changing a file updates that account on next startup
+- removing a file does not automatically delete the user from the database
+
+Example development user:
+
+```json
+{
+  "username": "Alice",
+  "password": "Alice123!",
+  "email": "alice@example.com",
+  "rights": ["Read", "Write"],
+  "data-security": "None"
+}
+```
+
+Example test admin:
+
+```json
+{
+  "username": "Admin",
+  "password": "12345enz!",
+  "rights": "All",
+  "data-security": "All"
+}
+```
+
+## Protocol: Start Test
+
+Start or rebuild testing:
+
+```text
+docker compose -p vampiredatabase-test -f docker-compose.test.yml up -d --build --force-recreate
+```
+
+After startup:
+
+- frontend is available at `http://localhost:8086`
+- the PostgreSQL container listens on `localhost:5434` on the host
+- the test database is recreated on each forced rebuild
+- fake seeded people, boons, and events use the same defaults and overrides as development
+- sample users are loaded from the folder pointed to by `TEST_USER_FOLDER`
+
+Useful follow-up checks:
+
+```text
+docker compose -p vampiredatabase-test -f docker-compose.test.yml ps
+docker compose -p vampiredatabase-test -f docker-compose.test.yml logs --tail=200 api
+```
+
+Expected sample-user log lines:
+
+```text
+Sample user bootstrap enabled. Folder: /app/sampleusers/current. Files: [...]
+Sample user applied from admin.json: Admin
 ```
 
 ## Protocol: Start Prod
@@ -194,6 +311,52 @@ docker compose -p vampiredatabase-prod -f docker-compose.prod.yml logs --tail=20
 ```
 
 After first deploy, trigger one manual backup and confirm fresh dumps appear in `backups/`.
+
+## Protocol: Automated Prod Deploys
+
+Production deploy automation should target the documented production compose flow, not a separate compose stack.
+
+Server-side deploy script:
+
+- [`scripts/deploy-prod.sh`](/C:/code/vampiredatabase/scripts/deploy-prod.sh) fetches `origin/production`
+- it hard-resets the checked-out server repo to that branch tip
+- it redeploys production with [`docker-compose.prod.yml`](/C:/code/vampiredatabase/docker-compose.prod.yml)
+- it can optionally include [`docker-compose.prod.nolegacy.yml`](/C:/code/vampiredatabase/docker-compose.prod.nolegacy.yml) when `USE_NOLEGACY_OVERRIDE=true`
+
+Default server command:
+
+```text
+sh scripts/deploy-prod.sh
+```
+
+That expands to the same production compose command already documented here:
+
+```text
+docker compose -p vampiredatabase-prod -f docker-compose.prod.yml up -d --build --remove-orphans
+```
+
+GitHub Actions workflow:
+
+- [`.github/workflows/deploy-production.yml`](/C:/code/vampiredatabase/.github/workflows/deploy-production.yml) runs on pushes to `production`
+- it SSHes into the server and runs the deploy script in the checked-out repo
+
+Required GitHub Actions secrets:
+
+- `PROD_SSH_HOST`
+- `PROD_SSH_USER`
+- `PROD_SSH_PRIVATE_KEY`
+- `PROD_REPO_PATH`
+- optional: `PROD_SSH_PORT`
+
+Recommended server setup:
+
+1. Clone this repository onto the server once.
+2. Create the real production `.env` in that server checkout.
+3. Verify `sh scripts/deploy-prod.sh` works manually on the server.
+4. Add the GitHub Actions secrets.
+5. Merge to `production` and let the workflow trigger the redeploy.
+
+This avoids FTP completely. The server keeps one working checkout and always redeploys from the latest `production` branch state.
 
 ## Protocol: Server Migration
 
@@ -342,3 +505,8 @@ Use those only when you intentionally want to wipe the database volume.
 - Admin pages still need cleaner user/person permission assignment workflows where needed.
 - Boon history should be polished further if the current first pass needs UX improvement.
 - Fix broken admin person history and rollback
+- Currently accidentally adding a related person to a tag that isn't supposed to have one (Elder/Sire) breaks the website, instead of rmoving it and cleanly adding the child tag pointing to the elder tag.
+- Add Duplicate option for persons, events and boons
+- Make private notes possible for events
+- When adding domain people to gathering, ignore former tags
+- Overzicht boons weergeven als kolommen met Size, Debtor, Creditor en data ipv per card

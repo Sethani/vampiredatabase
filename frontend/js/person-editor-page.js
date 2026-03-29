@@ -3,6 +3,7 @@ import { guardPage } from "/js/page-guard.js";
 import { formatDisplayLabel } from "/js/labels.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 import { personApi, referenceApi } from "/js/resources.js";
+import { decorateControlWithIcon, setIconOnlyControl } from "/js/ui/icons.js";
 
 await guardPage();
 const user = await initializeShell();
@@ -13,6 +14,7 @@ if (!user) {
 const t = await loadTranslationsMap("person-editor", true);
 const routeParams = new URLSearchParams(window.location.search);
 const personId = routeParams.get("id");
+const duplicateId = routeParams.get("duplicateId");
 
 const title = document.getElementById("editor-title");
 const subtitle = document.getElementById("editor-subtitle");
@@ -54,6 +56,9 @@ const state = {
 
 populateSecuritySelect(personSecuritySelect, null);
 personSecurityLabel.hidden = dataSecurityOptions.length === 0;
+decorateControlWithIcon(addInfoButton, "add", translateLabel(t, "add-info", "Add info"));
+decorateControlWithIcon(addTagButton, "add", translateLabel(t, "add-tag", "Add tag"));
+decorateControlWithIcon(saveButton, "save", translateLabel(t, "save-person", "Save person"));
 
 if (personId) {
     title.textContent = translateLabel(t, "edit-person", "Edit person");
@@ -61,7 +66,14 @@ if (personId) {
     subtitle.textContent = translateLabel(t, "person-editor-edit-subtitle", "Editing the current person and its fields.");
     cancelLink.href = `/person.html?id=${encodeURIComponent(personId)}`;
     removeButton.hidden = false;
+    decorateControlWithIcon(removeButton, "delete", translateLabel(t, "remove-person", "Remove person"));
     await loadPerson(personId);
+} else if (duplicateId) {
+    title.textContent = translateLabel(t, "duplicate-person", "Duplicate person");
+    setDocumentTitle(translateLabel(t, "duplicate-person", "Duplicate person"));
+    subtitle.textContent = translateLabel(t, "person-editor-duplicate-subtitle", "Create a new person prefilled from an existing one.");
+    cancelLink.href = `/person.html?id=${encodeURIComponent(duplicateId)}`;
+    await loadPerson(duplicateId, { duplicateMode: true });
 } else {
     title.textContent = translateLabel(t, "create-person", "Create person");
     setDocumentTitle(translateLabel(t, "create-person", "Create person"));
@@ -109,7 +121,7 @@ addTagButton.addEventListener("click", async () => {
 saveButton.addEventListener("click", savePerson);
 removeButton?.addEventListener("click", removePerson);
 
-async function loadPerson(id) {
+async function loadPerson(id, { duplicateMode = false } = {}) {
     setStatus(translateLabel(t, "loading-person-editor", "Loading person editor..."), false);
     try {
         const person = await personApi.get(id, { query: { recursionDepth: 0 } });
@@ -118,14 +130,14 @@ async function loadPerson(id) {
             privacyInd: Boolean(person.privacyInd)
         };
         state.infos = (person.infos || []).map((info) => ({
-            id: info.id || null,
+            id: duplicateMode ? null : (info.id || null),
             indexId: info.indexId || null,
             value: info.value || "",
             indexDataSecurityId: info.indexDataSecurityId || null,
             privacyInd: Boolean(info.privacyInd),
             currentInd: info.currentInd !== false
         }));
-        state.tags = (person.tags || []).map((tag) => mapExistingTag(tag)).filter(Boolean);
+        state.tags = (person.tags || []).map((tag) => mapExistingTag(tag, { duplicateMode })).filter(Boolean);
         await render();
         setStatus("", false);
     } catch (error) {
@@ -230,7 +242,7 @@ function renderInfos() {
         actions.className = "editor-inline-actions";
         const removeButton = document.createElement("button");
         removeButton.type = "button";
-        removeButton.textContent = translateLabel(t, "remove", "Remove");
+        setIconOnlyControl(removeButton, "remove", translateLabel(t, "remove", "Remove"));
         removeButton.addEventListener("click", () => {
             state.infos.splice(index, 1);
             renderInfos();
@@ -354,7 +366,7 @@ async function renderTags() {
         actions.className = "editor-inline-actions";
         const removeButton = document.createElement("button");
         removeButton.type = "button";
-        removeButton.textContent = translateLabel(t, "remove", "Remove");
+        setIconOnlyControl(removeButton, "remove", translateLabel(t, "remove", "Remove"));
         removeButton.addEventListener("click", async () => {
             state.tags.splice(index, 1);
             await renderTags();
@@ -441,7 +453,7 @@ function createRelatedPersonSelector(row) {
     searchActions.className = "toolbar";
     const searchButton = document.createElement("button");
     searchButton.type = "button";
-    searchButton.textContent = translateLabel(t, "search", "Search");
+    decorateControlWithIcon(searchButton, "search", translateLabel(t, "search", "Search"));
     searchButton.addEventListener("click", async () => {
         const query = searchInput.value.trim();
         row.personSearchText = query;
@@ -452,7 +464,7 @@ function createRelatedPersonSelector(row) {
 
     const clearButton = document.createElement("button");
     clearButton.type = "button";
-    clearButton.textContent = translateLabel(t, "clear", "Clear");
+    decorateControlWithIcon(clearButton, "clear", translateLabel(t, "clear", "Clear"));
     clearButton.addEventListener("click", async () => {
         row.relatedPersonId = null;
         row.relatedPersonLabel = "";
@@ -520,26 +532,18 @@ function buildPayload() {
             })),
         tags: state.tags
             .filter((row) => row.indexId)
-            .map((row) => ({
-                id: row.id || undefined,
-                indexId: row.indexId,
-                relatedIndexTagId: row.relatedIndexTagId || undefined,
-                relatedPersonId: row.relatedPersonId || undefined,
-                indexDataSecurityId: row.indexDataSecurityId || undefined,
-                currentInd: row.currentInd !== false,
-                privacyInd: Boolean(row.privacyInd)
-            }))
+            .map((row) => normalizeTagPayload(row))
     };
 }
 
-function mapExistingTag(tag) {
+function mapExistingTag(tag, { duplicateMode = false } = {}) {
     if (!tag?.indexId) {
         return null;
     }
     const definition = tagDefinitionById.get(tag.indexId);
     const relatedPersonLabel = tag.target?.type === "person" ? (tag.target.person?.displayName || translateLabel(t, "person", "Person")) : "";
     return {
-        id: tag.id || null,
+        id: duplicateMode ? null : (tag.id || null),
         categoryId: definition?.categoryId || null,
         indexId: tag.indexId,
         relatedIndexTagId: definition?.relatedCategoryId ? tag.target?.id || null : null,
@@ -553,6 +557,29 @@ function mapExistingTag(tag) {
         privacyInd: Boolean(tag.privacyInd),
         currentInd: tag.currentInd !== false
     };
+}
+
+function normalizeTagPayload(row) {
+    const definition = tagDefinitionById.get(row.indexId);
+    const payload = {
+        id: row.id || undefined,
+        indexId: row.indexId,
+        indexDataSecurityId: row.indexDataSecurityId || undefined,
+        currentInd: row.currentInd !== false,
+        privacyInd: Boolean(row.privacyInd)
+    };
+
+    if (definition?.relatedCategoryId) {
+        payload.relatedIndexTagId = row.relatedIndexTagId || undefined;
+        return payload;
+    }
+
+    if (definition?.relatedIndexTagId) {
+        payload.relatedPersonId = row.relatedPersonId || undefined;
+        return payload;
+    }
+
+    return payload;
 }
 
 function tagDefinitionsForCategory(categoryId) {

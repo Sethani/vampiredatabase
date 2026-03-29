@@ -110,6 +110,18 @@ textarea {
     font: inherit;
 }
 
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 .hero {
     display: flex;
     justify-content: space-between;
@@ -230,6 +242,16 @@ button:hover {
 
 .menu-trigger {
     white-space: nowrap;
+}
+
+.menu-item-with-icon {
+    position: relative;
+}
+
+.menu-item-with-icon .local-icon {
+    width: 1rem;
+    height: 1rem;
+    flex: 0 0 auto;
 }
 
 .menu-panel {
@@ -406,6 +428,39 @@ select[multiple] {
 
 .toolbar > * {
     margin: 0;
+}
+
+.local-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.icon-only-control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: 0.38rem;
+}
+
+.icon-text-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.icon-text-control .icon-label {
+    line-height: 1.1;
 }
 
 .checklist-grid {
@@ -936,6 +991,23 @@ select[multiple] {
 .filter-field {
     display: grid;
     gap: 0.4rem;
+}
+
+.sort-builder {
+    min-width: min(28rem, 100%);
+    position: relative;
+}
+
+.sort-rule-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.sort-rule-row {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) 10rem;
+    align-items: end;
 }
 
 .note-card {

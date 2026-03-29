@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.ForbiddenException;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -47,6 +48,19 @@ public class NoteResource {
       throw new NotFoundException(exception.getMessage());
     } catch (IllegalArgumentException exception) {
       throw new BadRequestException(exception.getMessage());
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+
+  @GET
+  @Path("/target/{itemType}/{itemId}")
+  @Authenticated
+  @Tag(name = "Note")
+  public Response listNotesForTarget(@PathParam("itemType") String itemType, @PathParam("itemId") UUID itemId) {
+    try {
+      return Response.ok(noteService.getCurrentForTarget(authService.activeAuthenticatedUser(jsonWebToken), itemType, itemId))
+          .build();
     } catch (SecurityException exception) {
       throw new ForbiddenException(exception.getMessage());
     }

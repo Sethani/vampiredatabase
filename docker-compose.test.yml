@@ -1,0 +1,47 @@
+services:
+  web:
+    image: nginx:1.27-alpine
+    depends_on:
+      - api
+    ports:
+      - "8086:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./frontend/badges:/usr/share/nginx/html/badges
+      - ./docker/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    depends_on:
+      - db
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/vampiredatabase
+      DB_USERNAME: vampire
+      DB_PASSWORD: vampire
+      APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START: "false"
+      APP_FLYWAY_DEV_SEED_MIGRATE_AT_START: "true"
+      APP_FLYWAY_DEV_SEED_PERSON_COUNT: ${APP_FLYWAY_DEV_SEED_PERSON_COUNT:-40}
+      APP_FLYWAY_DEV_SEED_BOON_COUNT: ${APP_FLYWAY_DEV_SEED_BOON_COUNT:-14}
+      APP_FLYWAY_DEV_SEED_EVENT_COUNT: ${APP_FLYWAY_DEV_SEED_EVENT_COUNT:-16}
+      APP_SAMPLE_USERS_ENABLED: "true"
+      APP_SAMPLE_USERS_FOLDER: /app/sampleusers/current
+      REFRESH_COOKIE_SECURE: "false"
+      HTTP_PORT: 8080
+      CORS_ENABLED: "false"
+      BADGE_STORAGE_DIRECTORY: frontend/badges
+    volumes:
+      - ./frontend/badges:/app/frontend/badges
+      - ${TEST_USER_FOLDER:-./sampleusers/test}:/app/sampleusers/current:ro
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: vampiredatabase
+      POSTGRES_USER: vampire
+      POSTGRES_PASSWORD: vampire
+    ports:
+      - "5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data

@@ -5,6 +5,7 @@ import { DEFAULT_BOON_SORT, sortBoons } from "/js/boon-sorting.js";
 import { derivePersonDisplayLabel, formatDisplayLabel } from "/js/labels.js";
 import { boonApi, eventApi, personApi, referenceApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
+import { decorateControlWithIcon } from "/js/ui/icons.js";
 
 await guardPage();
 const user = await initializeShell();
@@ -213,9 +214,10 @@ function renderBoonCard(item, currentPersonId) {
     heading.appendChild(titleText);
 
     if (canEditBoonsAndEvents()) {
-        heading.appendChild(createActionLink(
+        heading.appendChild(createIconActionLink(
             translateLabel(t, "edit-boon", "Edit boon"),
-            `/boon-editor.html?id=${encodeURIComponent(item.boon.entityId)}&personId=${encodeURIComponent(currentPersonId)}`
+            `/boon-editor.html?id=${encodeURIComponent(item.boon.entityId)}&personId=${encodeURIComponent(currentPersonId)}`,
+            "edit"
         ));
     }
 
@@ -252,9 +254,10 @@ function renderEventCard(item, currentPersonId) {
     heading.appendChild(titleText);
 
     if (canEditBoonsAndEvents()) {
-        heading.appendChild(createActionLink(
+        heading.appendChild(createIconActionLink(
             translateLabel(t, "edit-event", "Edit event"),
-            `/event-editor.html?id=${encodeURIComponent(item.event.entityId)}&personId=${encodeURIComponent(currentPersonId)}`
+            `/event-editor.html?id=${encodeURIComponent(item.event.entityId)}&personId=${encodeURIComponent(currentPersonId)}`,
+            "edit"
         ));
     }
 
@@ -298,32 +301,42 @@ function renderActionButtons() {
 
     if (user.permissions?.includes("Write") || user.permissions?.includes("Admin")) {
         if (personId) {
-            actionBar.appendChild(createActionLink(
+            actionBar.appendChild(createIconActionLink(
                 translateLabel(t, "edit-person", "Edit person"),
-                `/person-editor.html?id=${encodeURIComponent(personId)}`
+                `/person-editor.html?id=${encodeURIComponent(personId)}`,
+                "edit"
+            ));
+            actionBar.appendChild(createIconActionLink(
+                translateLabel(t, "duplicate-person", "Duplicate person"),
+                `/person-editor.html?duplicateId=${encodeURIComponent(personId)}`,
+                "duplicate"
             ));
         }
-        actionBar.appendChild(createActionLink(
+        actionBar.appendChild(createIconActionLink(
             translateLabel(t, "create-person", "Create person"),
-            "/person-editor.html"
+            "/person-editor.html",
+            "create"
         ));
     }
 
     if (canEditBoonsAndEvents() && personId) {
-        actionBar.appendChild(createActionLink(
+        actionBar.appendChild(createIconActionLink(
             translateLabel(t, "create-boon", "Create boon"),
-            `/boon-editor.html?personId=${encodeURIComponent(personId)}`
+            `/boon-editor.html?personId=${encodeURIComponent(personId)}`,
+            "boon"
         ));
-        actionBar.appendChild(createActionLink(
+        actionBar.appendChild(createIconActionLink(
             translateLabel(t, "create-event", "Create event"),
-            `/event-editor.html?personId=${encodeURIComponent(personId)}`
+            `/event-editor.html?personId=${encodeURIComponent(personId)}`,
+            "event"
         ));
     }
 
     if (user.permissions?.includes("Admin") && personId) {
-        actionBar.appendChild(createActionLink(
+        actionBar.appendChild(createIconActionLink(
             translateLabel(t, "person-history", "Person history"),
-            `/admin-person-history.html?id=${encodeURIComponent(personId)}`
+            `/admin-person-history.html?id=${encodeURIComponent(personId)}`,
+            "history"
         ));
     }
 
@@ -354,6 +367,12 @@ function createActionLink(label, href) {
     link.href = href;
     link.textContent = label;
     return link;
+}
+
+function createIconActionLink(label, href, iconName) {
+    const link = document.createElement("a");
+    link.href = href;
+    return decorateControlWithIcon(link, iconName, label);
 }
 
 function createPersonLink(id, label) {
