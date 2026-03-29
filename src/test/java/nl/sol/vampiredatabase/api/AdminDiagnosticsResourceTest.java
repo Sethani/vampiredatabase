@@ -200,8 +200,7 @@ class AdminDiagnosticsResourceTest {
           "app.diagnostics.sql.enabled", "true",
           "app.diagnostics.sql.max-rows", "25",
           "app.diagnostics.sql.timeout", "PT3S",
-          "app.sample-users.enabled", "false",
-          "app.sample-users.folder", "sampleusers");
+          "app.sample-users.enabled", "false");
     }
   }
 }

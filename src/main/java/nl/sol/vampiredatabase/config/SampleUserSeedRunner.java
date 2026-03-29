@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -40,12 +41,12 @@ public class SampleUserSeedRunner {
   @Inject
   public SampleUserSeedRunner(
       @ConfigProperty(name = "app.sample-users.enabled", defaultValue = "false") boolean enabled,
-      @ConfigProperty(name = "app.sample-users.folder", defaultValue = "") String folder,
+      @ConfigProperty(name = "app.sample-users.folder") Optional<String> folder,
       ObjectMapper objectMapper,
       UserRepository userRepository,
       PasswordService passwordService) {
     this.enabled = enabled;
-    this.folder = folder;
+    this.folder = folder.orElse("");
     this.objectMapper = objectMapper;
     this.userRepository = userRepository;
     this.passwordService = passwordService;
