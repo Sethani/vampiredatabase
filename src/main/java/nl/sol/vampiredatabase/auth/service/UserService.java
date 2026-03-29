@@ -2,7 +2,9 @@ package nl.sol.vampiredatabase.auth.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ForbiddenException;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import nl.sol.vampiredatabase.auth.model.AdminUserAccess;
@@ -15,11 +17,12 @@ import nl.sol.vampiredatabase.generated.model.UserCreateRequest;
 import nl.sol.vampiredatabase.generated.model.UserUpdateRequest;
 import nl.sol.vampiredatabase.person.repository.PersonRepository;
 import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import org.jooq.exception.DataAccessException;
 
 @ApplicationScoped
 public class UserService {
-
+  private static final String OWNER_PERMISSION = "Owner";
   private static final String DEFAULT_LANGUAGE_ID = "EN";
   private static final String DEFAULT_ESCAPE_WEBSITE = "www.domain-utrecht.nl";
   private static final String DEFAULT_STYLESHEET = "business";
@@ -162,7 +165,8 @@ public class UserService {
         userRepository.findDataSecurityIdsByUserId(targetUserId));
   }
 
-  public AdminUserAccess updateAdminAccess(UUID targetUserId, AdminUserAccessRequest request) {
+  public AdminUserAccess updateAdminAccess(
+      AuthenticatedUser actor, UUID targetUserId, AdminUserAccessRequest request) {
     if (request == null) {
       throw new BadRequestException("Admin access payload is required");
     }
@@ -194,28 +198,67 @@ public class UserService {
       throw new BadRequestException("One or more data security ids do not exist");
     }
 
+    Set<String> currentPermissions = userRepository.findPermissionNamesByUserId(targetUserId);
+    boolean targetCurrentlyOwner = currentPermissions.contains(OWNER_PERMISSION);
+    boolean targetRequestedOwner = permissions.contains(OWNER_PERMISSION);
+
+    if (targetRequestedOwner && !targetCurrentlyOwner) {
+      requireOwnerTransferActor(actor, targetUserId);
+    }
+    if (!targetRequestedOwner && targetCurrentlyOwner) {
+      throw new BadRequestException("Owner role must be transferred to another user");
+    }
+
     try {
-      UserProfile updated =
-          userRepository.update(
-              targetUserId,
-              new UserUpsertCommand(
-                  existing.username(),
-                  existingPasswordHash,
-                  existing.displayName(),
-                  existing.email(),
-                  existing.languageId(),
-                  personEntityId,
-                  existing.escapeWebsite(),
-                  existing.stylesheet(),
-                  Boolean.TRUE.equals(request.getActive())));
-      if (updated == null) {
-        throw new NoSuchElementException("User not found");
-      }
-      userRepository.replacePermissions(targetUserId, permissions);
-      userRepository.replaceDataSecurityIds(targetUserId, dataSecurityIds);
+      dsl.transaction(
+          configuration -> {
+            DSLContext tx = DSL.using(configuration);
+            UserProfile updated =
+                userRepository.update(
+                    tx,
+                    targetUserId,
+                    new UserUpsertCommand(
+                        existing.username(),
+                        existingPasswordHash,
+                        existing.displayName(),
+                        existing.email(),
+                        existing.languageId(),
+                        personEntityId,
+                        existing.escapeWebsite(),
+                        existing.stylesheet(),
+                        Boolean.TRUE.equals(request.getActive())));
+            if (updated == null) {
+              throw new NoSuchElementException("User not found");
+            }
+
+            if (targetRequestedOwner && !targetCurrentlyOwner) {
+              for (UUID ownerUserId : userRepository.findUserIdsByPermissionName(OWNER_PERMISSION)) {
+                if (Objects.equals(ownerUserId, targetUserId)) {
+                  continue;
+                }
+                Set<String> ownerPermissions = userRepository.findPermissionNamesByUserId(tx, ownerUserId);
+                if (!ownerPermissions.remove(OWNER_PERMISSION)) {
+                  continue;
+                }
+                userRepository.replacePermissions(tx, ownerUserId, ownerPermissions);
+              }
+            }
+
+            userRepository.replacePermissions(tx, targetUserId, permissions);
+            userRepository.replaceDataSecurityIds(tx, targetUserId, dataSecurityIds);
+          });
       return getAdminAccess(targetUserId);
     } catch (DataAccessException exception) {
       throw new BadRequestException("Invalid admin access payload");
+    }
+  }
+
+  private void requireOwnerTransferActor(AuthenticatedUser actor, UUID targetUserId) {
+    if (!actor.permissions().contains(OWNER_PERMISSION)) {
+      throw new ForbiddenException("Owner role can only be reassigned by the current owner");
+    }
+    if (actor.id().equals(targetUserId)) {
+      throw new BadRequestException("Owner role can only be reassigned while editing another user");
     }
   }
 

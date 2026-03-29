@@ -50,157 +50,129 @@ public class BoonRecord extends UpdatableRecordImpl<BoonRecord> {
     }
 
     /**
-     * Setter for <code>public.boon.debtor_id</code>.
-     */
-    public void setDebtorId(UUID value) {
-        set(2, value);
-    }
-
-    /**
-     * Getter for <code>public.boon.debtor_id</code>.
-     */
-    public UUID getDebtorId() {
-        return (UUID) get(2);
-    }
-
-    /**
-     * Setter for <code>public.boon.creditor_id</code>.
-     */
-    public void setCreditorId(UUID value) {
-        set(3, value);
-    }
-
-    /**
-     * Getter for <code>public.boon.creditor_id</code>.
-     */
-    public UUID getCreditorId() {
-        return (UUID) get(3);
-    }
-
-    /**
      * Setter for <code>public.boon.index_id</code>.
      */
     public void setIndexId(UUID value) {
-        set(4, value);
+        set(2, value);
     }
 
     /**
      * Getter for <code>public.boon.index_id</code>.
      */
     public UUID getIndexId() {
-        return (UUID) get(4);
+        return (UUID) get(2);
     }
 
     /**
      * Setter for <code>public.boon.granted_at</code>.
      */
     public void setGrantedAt(OffsetDateTime value) {
-        set(5, value);
+        set(3, value);
     }
 
     /**
      * Getter for <code>public.boon.granted_at</code>.
      */
     public OffsetDateTime getGrantedAt() {
-        return (OffsetDateTime) get(5);
+        return (OffsetDateTime) get(3);
     }
 
     /**
      * Setter for <code>public.boon.fulfilled_at</code>.
      */
     public void setFulfilledAt(OffsetDateTime value) {
-        set(6, value);
+        set(4, value);
     }
 
     /**
      * Getter for <code>public.boon.fulfilled_at</code>.
      */
     public OffsetDateTime getFulfilledAt() {
-        return (OffsetDateTime) get(6);
+        return (OffsetDateTime) get(4);
     }
 
     /**
      * Setter for <code>public.boon.created_by</code>.
      */
     public void setCreatedBy(UUID value) {
-        set(7, value);
+        set(5, value);
     }
 
     /**
      * Getter for <code>public.boon.created_by</code>.
      */
     public UUID getCreatedBy() {
-        return (UUID) get(7);
+        return (UUID) get(5);
     }
 
     /**
      * Setter for <code>public.boon.index_data_security_id</code>.
      */
     public void setIndexDataSecurityId(UUID value) {
-        set(8, value);
+        set(6, value);
     }
 
     /**
      * Getter for <code>public.boon.index_data_security_id</code>.
      */
     public UUID getIndexDataSecurityId() {
-        return (UUID) get(8);
+        return (UUID) get(6);
     }
 
     /**
      * Setter for <code>public.boon.privacy_ind</code>.
      */
     public void setPrivacyInd(Boolean value) {
-        set(9, value);
+        set(7, value);
     }
 
     /**
      * Getter for <code>public.boon.privacy_ind</code>.
      */
     public Boolean getPrivacyInd() {
-        return (Boolean) get(9);
+        return (Boolean) get(7);
     }
 
     /**
      * Setter for <code>public.boon.current_ind</code>.
      */
     public void setCurrentInd(Boolean value) {
-        set(10, value);
+        set(8, value);
     }
 
     /**
      * Getter for <code>public.boon.current_ind</code>.
      */
     public Boolean getCurrentInd() {
-        return (Boolean) get(10);
+        return (Boolean) get(8);
     }
 
     /**
      * Setter for <code>public.boon.debtor_entity_id</code>.
      */
     public void setDebtorEntityId(UUID value) {
-        set(11, value);
+        set(9, value);
     }
 
     /**
      * Getter for <code>public.boon.debtor_entity_id</code>.
      */
     public UUID getDebtorEntityId() {
-        return (UUID) get(11);
+        return (UUID) get(9);
     }
 
     /**
      * Setter for <code>public.boon.creditor_entity_id</code>.
      */
     public void setCreditorEntityId(UUID value) {
-        set(12, value);
+        set(10, value);
     }
 
     /**
      * Getter for <code>public.boon.creditor_entity_id</code>.
      */
     public UUID getCreditorEntityId() {
-        return (UUID) get(12);
+        return (UUID) get(10);
     }
 
     // -------------------------------------------------------------------------
@@ -226,13 +198,11 @@ public class BoonRecord extends UpdatableRecordImpl<BoonRecord> {
     /**
      * Create a detached, initialised BoonRecord
      */
-    public BoonRecord(UUID id, UUID entityId, UUID debtorId, UUID creditorId, UUID indexId, OffsetDateTime grantedAt, OffsetDateTime fulfilledAt, UUID createdBy, UUID indexDataSecurityId, Boolean privacyInd, Boolean currentInd, UUID debtorEntityId, UUID creditorEntityId) {
+    public BoonRecord(UUID id, UUID entityId, UUID indexId, OffsetDateTime grantedAt, OffsetDateTime fulfilledAt, UUID createdBy, UUID indexDataSecurityId, Boolean privacyInd, Boolean currentInd, UUID debtorEntityId, UUID creditorEntityId) {
         super(Boon.BOON);
 
         setId(id);
         setEntityId(entityId);
-        setDebtorId(debtorId);
-        setCreditorId(creditorId);
         setIndexId(indexId);
         setGrantedAt(grantedAt);
         setFulfilledAt(fulfilledAt);

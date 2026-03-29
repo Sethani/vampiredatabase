@@ -167,6 +167,50 @@ public class UserPersonSearchLayoutRecord extends UpdatableRecordImpl<UserPerson
         return (OffsetDateTime) get(9);
     }
 
+    /**
+     * Setter for <code>public.user_person_search_layout.show_badges</code>.
+     */
+    public void setShowBadges(Boolean value) {
+        set(10, value);
+    }
+
+    /**
+     * Getter for <code>public.user_person_search_layout.show_badges</code>.
+     */
+    public Boolean getShowBadges() {
+        return (Boolean) get(10);
+    }
+
+    /**
+     * Setter for <code>public.user_person_search_layout.is_shared</code>.
+     */
+    public void setIsShared(Boolean value) {
+        set(11, value);
+    }
+
+    /**
+     * Getter for <code>public.user_person_search_layout.is_shared</code>.
+     */
+    public Boolean getIsShared() {
+        return (Boolean) get(11);
+    }
+
+    /**
+     * Setter for
+     * <code>public.user_person_search_layout.is_global_default</code>.
+     */
+    public void setIsGlobalDefault(Boolean value) {
+        set(12, value);
+    }
+
+    /**
+     * Getter for
+     * <code>public.user_person_search_layout.is_global_default</code>.
+     */
+    public Boolean getIsGlobalDefault() {
+        return (Boolean) get(12);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -190,7 +234,7 @@ public class UserPersonSearchLayoutRecord extends UpdatableRecordImpl<UserPerson
     /**
      * Create a detached, initialised UserPersonSearchLayoutRecord
      */
-    public UserPersonSearchLayoutRecord(UUID id, UUID userId, String name, Boolean isDefault, String sortDirection, String sortPersonField, UUID sortInfoIndexId, UUID sortTagCategoryId, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+    public UserPersonSearchLayoutRecord(UUID id, UUID userId, String name, Boolean isDefault, String sortDirection, String sortPersonField, UUID sortInfoIndexId, UUID sortTagCategoryId, OffsetDateTime createdAt, OffsetDateTime updatedAt, Boolean showBadges, Boolean isShared, Boolean isGlobalDefault) {
         super(UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT);
 
         setId(id);
@@ -203,6 +247,9 @@ public class UserPersonSearchLayoutRecord extends UpdatableRecordImpl<UserPerson
         setSortTagCategoryId(sortTagCategoryId);
         setCreatedAt(createdAt);
         setUpdatedAt(updatedAt);
+        setShowBadges(showBadges);
+        setIsShared(isShared);
+        setIsGlobalDefault(isGlobalDefault);
         resetChangedOnNotNull();
     }
 }

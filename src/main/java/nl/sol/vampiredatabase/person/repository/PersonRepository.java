@@ -19,7 +19,7 @@ import org.jooq.Record;
 public class PersonRepository
     extends AbstractSecuredVersionedTableRepository<PersonVersion, PersonWriteRequest> {
 
-  private static final Field<UUID> ENTITY_ID_FIELD = uuidField("person", "entity_id");
+  private static final Field<UUID> ENTITY_ID_FIELD = PERSON.ENTITY_ID;
 
   public PersonRepository(VersionedMetadataQuery versionedMetadataQuery) {
     super(
@@ -37,7 +37,7 @@ public class PersonRepository
     return new VersionedInsertSpec(
         PERSON,
         new Field<?>[] {
-          PERSON.ID, uuidField("entity_id"), PERSON.INDEX_DATA_SECURITY_ID, PERSON.PRIVACY_IND, PERSON.CURRENT_IND
+          PERSON.ID, PERSON.ENTITY_ID, PERSON.INDEX_DATA_SECURITY_ID, PERSON.PRIVACY_IND, PERSON.CURRENT_IND
         },
         new Object[] {versionId, entityId, request.indexDataSecurityId(), request.privacyInd(), true});
   }

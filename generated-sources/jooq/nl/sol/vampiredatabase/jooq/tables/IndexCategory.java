@@ -83,6 +83,11 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
      */
     public final TableField<IndexCategoryRecord, Integer> VIEW_ORDER = createField(DSL.name("view_order"), SQLDataType.INTEGER.nullable(false).identity(true), this, "");
 
+    /**
+     * The column <code>public.index_category.menu</code>.
+     */
+    public final TableField<IndexCategoryRecord, Boolean> MENU = createField(DSL.name("menu"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
+
     private IndexCategory(Name alias, Table<IndexCategoryRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }

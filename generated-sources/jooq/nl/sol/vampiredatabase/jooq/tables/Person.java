@@ -13,8 +13,6 @@ import nl.sol.vampiredatabase.jooq.Indexes;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
-import nl.sol.vampiredatabase.jooq.tables.Info.InfoPath;
-import nl.sol.vampiredatabase.jooq.tables.Tag.TagPath;
 import nl.sol.vampiredatabase.jooq.tables.records.PersonRecord;
 
 import org.jooq.Condition;
@@ -179,30 +177,6 @@ public class Person extends TableImpl<PersonRecord> {
             _indexDataSecurity = new IndexDataSecurityPath(this, Keys.PERSON__FK_PERSON_SECURITY, null);
 
         return _indexDataSecurity;
-    }
-
-    private transient InfoPath _info;
-
-    /**
-     * Get the implicit to-many join path to the <code>public.info</code> table
-     */
-    public InfoPath info() {
-        if (_info == null)
-            _info = new InfoPath(this, null, Keys.INFO__FK_INFO_PERSON.getInverseKey());
-
-        return _info;
-    }
-
-    private transient TagPath _tag;
-
-    /**
-     * Get the implicit to-many join path to the <code>public.tag</code> table
-     */
-    public TagPath tag() {
-        if (_tag == null)
-            _tag = new TagPath(this, null, Keys.TAG__FK_TAG_PERSON.getInverseKey());
-
-        return _tag;
     }
 
     @Override

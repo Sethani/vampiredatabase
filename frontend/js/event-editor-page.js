@@ -31,13 +31,13 @@ const selectedGuestIds = new Map();
 
 const [templates, domains, people, securityOptions] = await Promise.all([
     referenceApi.eventTemplates().catch(() => []),
-    referenceApi.tagDefinitions().catch(() => []).then((items) => items.filter((item) => item.categoryId)),
+    referenceApi.domainTags().catch(() => []),
     referenceApi.people("", 500).catch(() => []),
     referenceApi.dataSecurity().catch(() => [])
 ]);
 
 populateReferenceSelect(templateSelect, templates, translateLabel(t, "no-template", "No template"));
-populateReferenceSelect(domainSelect, domains, translateLabel(t, "standard-access", "Standard access"), true);
+populateReferenceSelect(domainSelect, domains, translateLabel(t, "event-domain-placeholder", "Select domain"), true);
 populateReferenceSelect(securitySelect, securityOptions, translateLabel(t, "standard-access", "Standard access"), true);
 
 const hostPicker = createPersonReferencePicker({

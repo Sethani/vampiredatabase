@@ -10,11 +10,13 @@ import java.util.List;
 
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
+import nl.sol.vampiredatabase.jooq.tables.IndexBoon.IndexBoonPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexCategory.IndexCategoryPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexInfo.IndexInfoPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexTag.IndexTagPath;
 import nl.sol.vampiredatabase.jooq.tables.SiteElements.SiteElementsPath;
 import nl.sol.vampiredatabase.jooq.tables.Translationrecord.TranslationrecordPath;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsBoon.TranslationsBoonPath;
 import nl.sol.vampiredatabase.jooq.tables.TranslationsCategory.TranslationsCategoryPath;
 import nl.sol.vampiredatabase.jooq.tables.TranslationsInfo.TranslationsInfoPath;
 import nl.sol.vampiredatabase.jooq.tables.TranslationsSiteElements.TranslationsSiteElementsPath;
@@ -177,6 +179,19 @@ public class IndexLanguage extends TableImpl<IndexLanguageRecord> {
         return _users;
     }
 
+    private transient TranslationsBoonPath _translationsBoon;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.translations_boon</code> table
+     */
+    public TranslationsBoonPath translationsBoon() {
+        if (_translationsBoon == null)
+            _translationsBoon = new TranslationsBoonPath(this, null, Keys.TRANSLATIONS_BOON__TRANSLATIONS_BOON_LANGUAGE_ID_FKEY.getInverseKey());
+
+        return _translationsBoon;
+    }
+
     private transient TranslationsCategoryPath _translationsCategory;
 
     /**
@@ -227,6 +242,14 @@ public class IndexLanguage extends TableImpl<IndexLanguageRecord> {
             _translationsTags = new TranslationsTagsPath(this, null, Keys.TRANSLATIONS_TAGS__TRANSLATIONS_TAGS_LANGUAGE_ID_FKEY.getInverseKey());
 
         return _translationsTags;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.index_boon</code> table
+     */
+    public IndexBoonPath indexBoon() {
+        return translationsBoon().indexBoon();
     }
 
     /**

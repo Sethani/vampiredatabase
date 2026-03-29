@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Diagnostics</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
+    <script>
+        document.documentElement.dataset.appState = "loading";
+    </script>
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="admin-sql" data-authenticated-only="true" data-active-only="true" data-required-permission="Developer">
+<div id="app-boot" class="app-boot" aria-live="polite">
+    <p class="app-boot-message app-boot-nojs">This page doesn't run without javascript</p>
+    <p class="app-boot-message app-boot-loading">Loading<span class="app-boot-dots">...</span></p>
+</div>
+<div id="app-shell" hidden>
+    <header class="hero app-hero">
+        <div>
+            <p class="eyebrow">Developer</p>
+            <h1>SQL Diagnostics</h1>
+            <p class="lede">Run emergency SQL against the application datasource for diagnosis and fixes. Keep the endpoint disabled in normal operation.</p>
+        </div>
+        <nav id="top-menu"></nav>
+    </header>
+
+    <main class="content">
+        <section class="card stack">
+            <div>
+                <h2>Query</h2>
+                <p class="hint">Only single-statement `SELECT`, `INSERT`, `UPDATE`, and `DELETE` queries are accepted. Schema changes and multi-statement input are rejected by the backend.</p>
+            </div>
+
+            <form id="sql-diagnostics-form" class="stack">
+                <label for="sql-diagnostics-input">
+                    <span>SQL</span>
+                    <textarea id="sql-diagnostics-input" class="sql-diagnostics-input" rows="10" spellcheck="false" placeholder="select now() as server_time, current_database() as database_name"></textarea>
+                </label>
+                <div class="toolbar">
+                    <button id="sql-diagnostics-submit" type="submit">Run query</button>
+                </div>
+            </form>
+
+            <p id="sql-diagnostics-status" class="status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="card stack">
+            <div class="panel-header">
+                <div>
+                    <h2>Result</h2>
+                    <p id="sql-diagnostics-meta" class="hint">No query executed yet.</p>
+                </div>
+            </div>
+            <div id="sql-diagnostics-result" class="sql-diagnostics-result">
+                <p class="hint">Results will appear here.</p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script type="module" src="/js/admin-sql-page.js"></script>
+</body>
+</html>

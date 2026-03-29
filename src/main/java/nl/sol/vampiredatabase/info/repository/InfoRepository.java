@@ -19,9 +19,9 @@ import org.jooq.Record;
 public class InfoRepository
     extends AbstractSecuredVersionedTableRepository<InfoVersion, InfoWriteRequest> {
 
-  private static final Field<UUID> ENTITY_ID_FIELD = uuidField("info", "entity_id");
-  private static final Field<UUID> PERSON_ENTITY_ID_FIELD = uuidField("info", "person_entity_id");
-  private static final Field<Boolean> STATUS_CURRENT_IND_FIELD = booleanField("info", "status_current_ind");
+  private static final Field<UUID> ENTITY_ID_FIELD = INFO.ENTITY_ID;
+  private static final Field<UUID> PERSON_ENTITY_ID_FIELD = INFO.PERSON_ENTITY_ID;
+  private static final Field<Boolean> STATUS_CURRENT_IND_FIELD = INFO.STATUS_CURRENT_IND;
 
   public InfoRepository(VersionedMetadataQuery versionedMetadataQuery) {
     super(
@@ -40,10 +40,10 @@ public class InfoRepository
         INFO,
         new Field<?>[] {
           INFO.ID,
-          uuidField("entity_id"),
+          INFO.ENTITY_ID,
           INFO.INDEX_ID,
           INFO.VALUE,
-          uuidField("person_entity_id"),
+          INFO.PERSON_ENTITY_ID,
           INFO.INDEX_DATA_SECURITY_ID,
           INFO.PRIVACY_IND,
           STATUS_CURRENT_IND_FIELD,

@@ -18,15 +18,12 @@ import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
 import org.jooq.impl.DSL;
-import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class AuthRepository {
 
-  private static final Field<UUID> USERS_PERSON_ENTITY_ID =
-      DSL.field(DSL.name("users", "person_entity_id"), SQLDataType.UUID);
-  private static final Field<String> USERS_STYLESHEET =
-      DSL.field(DSL.name("users", "stylesheet"), SQLDataType.CLOB);
+  private static final Field<UUID> USERS_PERSON_ENTITY_ID = USERS.PERSON_ENTITY_ID;
+  private static final Field<String> USERS_STYLESHEET = USERS.STYLESHEET;
 
   private final DSLContext dsl;
 

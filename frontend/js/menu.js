@@ -79,13 +79,23 @@ export async function buildMenu(user, currentPage) {
         const adminChildren = [
             {
                 type: "link",
-                    href: "/admin-translations.html",
-                    label: "Translations",
-                    translationKey: "translations",
-                    icon: "settings",
-                    active: currentPage === "admin-translations"
-                }
-            ];
+                href: "/admin-translations.html",
+                label: "Translations",
+                translationKey: "translations",
+                icon: "settings",
+                active: currentPage === "admin-translations"
+            },
+        ];
+
+        if (isDeveloper) {
+            adminChildren.push({
+                type: "link",
+                href: "/admin-sql.html",
+                label: "SQL Diagnostics",
+                icon: "view",
+                active: currentPage === "admin-sql"
+            });
+        }
 
         if (isAdmin) {
             adminChildren.unshift(

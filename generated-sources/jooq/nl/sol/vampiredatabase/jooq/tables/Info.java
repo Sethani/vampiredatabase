@@ -14,7 +14,6 @@ import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexInfo.IndexInfoPath;
-import nl.sol.vampiredatabase.jooq.tables.Person.PersonPath;
 import nl.sol.vampiredatabase.jooq.tables.records.InfoRecord;
 
 import org.jooq.Condition;
@@ -82,11 +81,6 @@ public class Info extends TableImpl<InfoRecord> {
     public final TableField<InfoRecord, String> VALUE = createField(DSL.name("value"), SQLDataType.CLOB, this, "");
 
     /**
-     * The column <code>public.info.person_id</code>.
-     */
-    public final TableField<InfoRecord, UUID> PERSON_ID = createField(DSL.name("person_id"), SQLDataType.UUID, this, "");
-
-    /**
      * The column <code>public.info.index_data_security_id</code>.
      */
     public final TableField<InfoRecord, UUID> INDEX_DATA_SECURITY_ID = createField(DSL.name("index_data_security_id"), SQLDataType.UUID, this, "");
@@ -105,6 +99,11 @@ public class Info extends TableImpl<InfoRecord> {
      * The column <code>public.info.person_entity_id</code>.
      */
     public final TableField<InfoRecord, UUID> PERSON_ENTITY_ID = createField(DSL.name("person_entity_id"), SQLDataType.UUID.nullable(false), this, "");
+
+    /**
+     * The column <code>public.info.status_current_ind</code>.
+     */
+    public final TableField<InfoRecord, Boolean> STATUS_CURRENT_IND = createField(DSL.name("status_current_ind"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
 
     private Info(Name alias, Table<InfoRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -185,7 +184,7 @@ public class Info extends TableImpl<InfoRecord> {
 
     @Override
     public List<ForeignKey<InfoRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.INFO__FK_INFO_INDEX, Keys.INFO__FK_INFO_PERSON, Keys.INFO__FK_INFO_SECURITY);
+        return Arrays.asList(Keys.INFO__FK_INFO_INDEX, Keys.INFO__FK_INFO_SECURITY);
     }
 
     private transient IndexInfoPath _indexInfo;
@@ -198,18 +197,6 @@ public class Info extends TableImpl<InfoRecord> {
             _indexInfo = new IndexInfoPath(this, Keys.INFO__FK_INFO_INDEX, null);
 
         return _indexInfo;
-    }
-
-    private transient PersonPath _person;
-
-    /**
-     * Get the implicit join path to the <code>public.person</code> table.
-     */
-    public PersonPath person() {
-        if (_person == null)
-            _person = new PersonPath(this, Keys.INFO__FK_INFO_PERSON, null);
-
-        return _person;
     }
 
     private transient IndexDataSecurityPath _indexDataSecurity;

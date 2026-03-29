@@ -21,8 +21,8 @@ import org.jooq.Record;
 public class EventRepository
     extends AbstractSecuredVersionedTableRepository<EventVersion, EventWriteRequest> {
 
-  private static final Field<UUID> ENTITY_ID_FIELD = uuidField("event", "entity_id");
-  private static final Field<UUID> HOST_ENTITY_ID_FIELD = uuidField("event", "host_entity_id");
+  private static final Field<UUID> ENTITY_ID_FIELD = EVENT.ENTITY_ID;
+  private static final Field<UUID> HOST_ENTITY_ID_FIELD = EVENT.HOST_ENTITY_ID;
 
   public EventRepository(VersionedMetadataQuery versionedMetadataQuery) {
     super(
@@ -41,7 +41,7 @@ public class EventRepository
         EVENT,
         new Field<?>[] {
           EVENT.ID,
-          uuidField("entity_id"),
+          EVENT.ENTITY_ID,
           EVENT.NAME,
           EVENT.ADDRESS,
           EVENT.EVENT_DATE,

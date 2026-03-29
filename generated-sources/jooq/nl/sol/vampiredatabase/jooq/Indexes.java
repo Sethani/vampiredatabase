@@ -8,7 +8,7 @@ import nl.sol.vampiredatabase.jooq.tables.Boon;
 import nl.sol.vampiredatabase.jooq.tables.ChangeSet;
 import nl.sol.vampiredatabase.jooq.tables.Event;
 import nl.sol.vampiredatabase.jooq.tables.EventParticipant;
-import nl.sol.vampiredatabase.jooq.tables.FlywaySeedHistory;
+import nl.sol.vampiredatabase.jooq.tables.FlywayDevSeedHistory;
 import nl.sol.vampiredatabase.jooq.tables.HistoryGroup;
 import nl.sol.vampiredatabase.jooq.tables.Info;
 import nl.sol.vampiredatabase.jooq.tables.Metadata;
@@ -36,7 +36,7 @@ public class Indexes {
     // INDEX definitions
     // -------------------------------------------------------------------------
 
-    public static final Index FLYWAY_SEED_HISTORY_S_IDX = Internal.createIndex(DSL.name("flyway_seed_history_s_idx"), FlywaySeedHistory.FLYWAY_SEED_HISTORY, new OrderField[] { FlywaySeedHistory.FLYWAY_SEED_HISTORY.SUCCESS }, false);
+    public static final Index FLYWAY_DEV_SEED_HISTORY_S_IDX = Internal.createIndex(DSL.name("flyway_dev_seed_history_s_idx"), FlywayDevSeedHistory.FLYWAY_DEV_SEED_HISTORY, new OrderField[] { FlywayDevSeedHistory.FLYWAY_DEV_SEED_HISTORY.SUCCESS }, false);
     public static final Index IDX_BOON_ENTITY_ID = Internal.createIndex(DSL.name("idx_boon_entity_id"), Boon.BOON, new OrderField[] { Boon.BOON.ENTITY_ID }, false);
     public static final Index IDX_CHANGE_SET_OWNER_LOOKUP = Internal.createIndex(DSL.name("idx_change_set_owner_lookup"), ChangeSet.CHANGE_SET, new OrderField[] { ChangeSet.CHANGE_SET.OWNER_TYPE, ChangeSet.CHANGE_SET.OWNER_ENTITY_ID }, false);
     public static final Index IDX_CHANGE_SET_ROLLBACK_GROUP_ID = Internal.createIndex(DSL.name("idx_change_set_rollback_group_id"), ChangeSet.CHANGE_SET, new OrderField[] { ChangeSet.CHANGE_SET.ROLLBACK_GROUP_ID }, false);
@@ -68,4 +68,6 @@ public class Indexes {
     public static final Index UQ_PERSON_ENTITY_CURRENT = Internal.createIndex(DSL.name("uq_person_entity_current"), Person.PERSON, new OrderField[] { Person.PERSON.ENTITY_ID }, true);
     public static final Index UQ_TAG_ENTITY_CURRENT = Internal.createIndex(DSL.name("uq_tag_entity_current"), Tag.TAG, new OrderField[] { Tag.TAG.ENTITY_ID }, true);
     public static final Index UQ_USER_PERSON_SEARCH_LAYOUT_DEFAULT = Internal.createIndex(DSL.name("uq_user_person_search_layout_default"), UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT, new OrderField[] { UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT.USER_ID }, true);
+    public static final Index UQ_USER_PERSON_SEARCH_LAYOUT_PERSONAL_NAME = Internal.createIndex(DSL.name("uq_user_person_search_layout_personal_name"), UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT, new OrderField[] { UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT.USER_ID, UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT.NAME }, true);
+    public static final Index UQ_USER_PERSON_SEARCH_LAYOUT_SHARED_NAME = Internal.createIndex(DSL.name("uq_user_person_search_layout_shared_name"), UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT, new OrderField[] { UserPersonSearchLayout.USER_PERSON_SEARCH_LAYOUT.NAME }, true);
 }

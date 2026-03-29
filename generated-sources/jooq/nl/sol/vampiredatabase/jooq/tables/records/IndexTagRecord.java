@@ -146,6 +146,20 @@ public class IndexTagRecord extends UpdatableRecordImpl<IndexTagRecord> {
         return (Integer) get(8);
     }
 
+    /**
+     * Setter for <code>public.index_tag.badge_filename</code>.
+     */
+    public void setBadgeFilename(String value) {
+        set(9, value);
+    }
+
+    /**
+     * Getter for <code>public.index_tag.badge_filename</code>.
+     */
+    public String getBadgeFilename() {
+        return (String) get(9);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -169,7 +183,7 @@ public class IndexTagRecord extends UpdatableRecordImpl<IndexTagRecord> {
     /**
      * Create a detached, initialised IndexTagRecord
      */
-    public IndexTagRecord(UUID id, String name, UUID relatedIndexTagId, UUID relatedCategoryId, UUID parentTagId, UUID categoryId, UUID indexDataSecurityId, Short rankPoints, Integer viewOrder) {
+    public IndexTagRecord(UUID id, String name, UUID relatedIndexTagId, UUID relatedCategoryId, UUID parentTagId, UUID categoryId, UUID indexDataSecurityId, Short rankPoints, Integer viewOrder, String badgeFilename) {
         super(IndexTag.INDEX_TAG);
 
         setId(id);
@@ -181,6 +195,7 @@ public class IndexTagRecord extends UpdatableRecordImpl<IndexTagRecord> {
         setIndexDataSecurityId(indexDataSecurityId);
         setRankPoints(rankPoints);
         setViewOrder(viewOrder);
+        setBadgeFilename(badgeFilename);
         resetChangedOnNotNull();
     }
 }
