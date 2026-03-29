@@ -3,6 +3,7 @@ import { guardPage } from "/js/page-guard.js";
 import { eventApi } from "/js/resources.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
 import { formatDisplayLabel } from "/js/labels.js";
+import { decorateControlWithIcon, setIconOnlyControl } from "/js/ui/icons.js";
 
 const MIN_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 100;
@@ -89,7 +90,7 @@ function renderActions() {
         createLink.href = user.personEntityId
             ? `/event-editor.html?personId=${encodeURIComponent(user.personEntityId)}`
             : "/event-editor.html";
-        createLink.textContent = translateLabel(t, "create-event", "Create event");
+        decorateControlWithIcon(createLink, "event", translateLabel(t, "create-event", "Create event"));
         actions.appendChild(createLink);
     }
 }
@@ -216,11 +217,11 @@ function renderPaginationLabels() {
         if (sizeLabel) {
             sizeLabel.textContent = translateLabel(t, "per-page", "Per page");
         }
-        control.goButton.textContent = translateLabel(t, "go", "Go");
         control.firstButton?.setAttribute("aria-label", translateLabel(t, "first-page", "First page"));
         control.previousButton?.setAttribute("aria-label", translateLabel(t, "previous-page", "Previous page"));
         control.nextButton?.setAttribute("aria-label", translateLabel(t, "next-page", "Next page"));
         control.lastButton?.setAttribute("aria-label", translateLabel(t, "last-page", "Last page"));
+        setIconOnlyControl(control.goButton, "forward", translateLabel(t, "go", "Go"));
     });
 }
 

@@ -33,10 +33,17 @@
 <main class="content">
     <section class="card stack">
         <div class="search-controls-bar">
-            <label class="filter-field">
+            <div class="filter-field sort-builder">
                 <span data-translation-key="sort-boons">Sort boons</span>
-                <select id="boons-sort"></select>
-            </label>
+                <button type="button" id="boons-sort-toggle" class="quiet-button"></button>
+                <div id="boons-sort-panel" class="search-advanced-panel hidden">
+                    <div id="boons-sort-rules" class="sort-rule-list"></div>
+                    <div class="toolbar">
+                        <button type="button" id="boons-sort-apply" class="quiet-button">Apply</button>
+                        <button type="button" id="boons-sort-reset" class="quiet-button">Reset</button>
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="search-results-head">
             <div>

@@ -100,7 +100,12 @@ export const eventApi = {
     }
 };
 
-export const noteApi = createRestResource("/api/note");
+export const noteApi = {
+    ...createRestResource("/api/note"),
+    listByTarget(itemType, itemId, options = {}) {
+        return apiGet(`/api/note/target/${encodeURIComponent(itemType)}/${encodeURIComponent(itemId)}`, options);
+    }
+};
 
 export const personSearchLayoutApi = {
     ...createRestResource("/api/me/person-search-layouts"),

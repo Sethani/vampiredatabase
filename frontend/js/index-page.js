@@ -6,6 +6,7 @@ import { noteApi, personSearchApi, personSearchLayoutApi, referenceApi } from "/
 import { renderTable } from "/js/ui/table.js";
 import { createVerticalReorderController } from "/js/ui/reorderable.js";
 import { loadTranslationsMap, translateLabel } from "/js/translation-site.js";
+import { decorateControlWithIcon, setIconOnlyControl } from "/js/ui/icons.js";
 
 const STORAGE_KEY = "vd.personSearch.state.v2";
 const CUSTOM_LAYOUT_ID = "__custom__";
@@ -149,6 +150,10 @@ prefillLayoutEditor(layoutById.get(selectedLayoutId) || null);
 renderAll();
 renderResultActions();
 updateScopeText(selectedTagDetails);
+decorateControlWithIcon(resetButton, "reset", translateLabel(t, "reset", "Reset"));
+paginationControls.forEach((control) => {
+    setIconOnlyControl(control.goButton, "forward", translateLabel(t, "go", "Go"));
+});
 await runSearch();
 
 searchForm.addEventListener("submit", async (event) => {
