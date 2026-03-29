@@ -1,5 +1,6 @@
 package nl.sol.vampiredatabase.boon.repository;
 
+import static nl.sol.vampiredatabase.jooq.Tables.BOON;
 import static nl.sol.vampiredatabase.jooq.Tables.METADATA;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -15,29 +16,22 @@ import nl.sol.vampiredatabase.common.versioning.VersionedInsertSpec;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
-import org.jooq.Table;
 import org.jooq.impl.DSL;
-import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class BoonRepository extends AbstractSecuredVersionedTableRepository<Boon, BoonWriteRequest> {
 
-  private static final Table<?> BOON = DSL.table(DSL.name("boon"));
-
-  private static final Field<UUID> ID = uuidField("boon", "id");
-  private static final Field<UUID> ENTITY_ID = uuidField("boon", "entity_id");
-  private static final Field<UUID> DEBTOR_ENTITY_ID = uuidField("boon", "debtor_entity_id");
-  private static final Field<UUID> CREDITOR_ENTITY_ID = uuidField("boon", "creditor_entity_id");
-  private static final Field<UUID> INDEX_ID = uuidField("boon", "index_id");
-  private static final Field<OffsetDateTime> GRANTED_AT =
-      DSL.field(DSL.name("boon", "granted_at"), SQLDataType.TIMESTAMPWITHTIMEZONE);
-  private static final Field<OffsetDateTime> FULFILLED_AT =
-      DSL.field(DSL.name("boon", "fulfilled_at"), SQLDataType.TIMESTAMPWITHTIMEZONE);
-  private static final Field<UUID> CREATED_BY = uuidField("boon", "created_by");
-  private static final Field<UUID> INDEX_DATA_SECURITY_ID =
-      uuidField("boon", "index_data_security_id");
-  private static final Field<Boolean> PRIVACY_IND = booleanField("boon", "privacy_ind");
-  private static final Field<Boolean> CURRENT_IND = booleanField("boon", "current_ind");
+  private static final Field<UUID> ID = BOON.ID;
+  private static final Field<UUID> ENTITY_ID = BOON.ENTITY_ID;
+  private static final Field<UUID> DEBTOR_ENTITY_ID = BOON.DEBTOR_ENTITY_ID;
+  private static final Field<UUID> CREDITOR_ENTITY_ID = BOON.CREDITOR_ENTITY_ID;
+  private static final Field<UUID> INDEX_ID = BOON.INDEX_ID;
+  private static final Field<OffsetDateTime> GRANTED_AT = BOON.GRANTED_AT;
+  private static final Field<OffsetDateTime> FULFILLED_AT = BOON.FULFILLED_AT;
+  private static final Field<UUID> CREATED_BY = BOON.CREATED_BY;
+  private static final Field<UUID> INDEX_DATA_SECURITY_ID = BOON.INDEX_DATA_SECURITY_ID;
+  private static final Field<Boolean> PRIVACY_IND = BOON.PRIVACY_IND;
+  private static final Field<Boolean> CURRENT_IND = BOON.CURRENT_IND;
 
   public BoonRepository(VersionedMetadataQuery versionedMetadataQuery) {
     super(versionedMetadataQuery, "boon", BOON, ID, ENTITY_ID, CURRENT_IND, PRIVACY_IND);

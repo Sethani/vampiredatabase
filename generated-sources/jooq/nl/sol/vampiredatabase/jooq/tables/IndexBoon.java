@@ -12,6 +12,8 @@ import java.util.UUID;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
 import nl.sol.vampiredatabase.jooq.tables.Boon.BoonPath;
+import nl.sol.vampiredatabase.jooq.tables.IndexLanguage.IndexLanguagePath;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsBoon.TranslationsBoonPath;
 import nl.sol.vampiredatabase.jooq.tables.records.IndexBoonRecord;
 
 import org.jooq.Condition;
@@ -159,6 +161,27 @@ public class IndexBoon extends TableImpl<IndexBoonRecord> {
             _boon = new BoonPath(this, null, Keys.BOON__FK_BOON_INDEX.getInverseKey());
 
         return _boon;
+    }
+
+    private transient TranslationsBoonPath _translationsBoon;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.translations_boon</code> table
+     */
+    public TranslationsBoonPath translationsBoon() {
+        if (_translationsBoon == null)
+            _translationsBoon = new TranslationsBoonPath(this, null, Keys.TRANSLATIONS_BOON__TRANSLATIONS_BOON_INDEX_ID_FKEY.getInverseKey());
+
+        return _translationsBoon;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.index_language</code> table
+     */
+    public IndexLanguagePath indexLanguage() {
+        return translationsBoon().indexLanguage();
     }
 
     @Override

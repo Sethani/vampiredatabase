@@ -6,11 +6,25 @@ on:
       - production
   workflow_dispatch:
 
+env:
+  PROD_DEPLOY_MODE: ${{ secrets.PROD_DEPLOY_MODE != '' && secrets.PROD_DEPLOY_MODE || 'powershell' }}
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy over SSH
+      - name: Deploy over SSH (PowerShell)
+        if: env.PROD_DEPLOY_MODE == 'powershell'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.PROD_SSH_HOST }}
+          username: ${{ secrets.PROD_SSH_USER }}
+          key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+          port: ${{ secrets.PROD_SSH_PORT || '22' }}
+          script: |
+            powershell -NoProfile -ExecutionPolicy Bypass -File "${{ secrets.PROD_REPO_PATH }}\scripts\deploy-prod.ps1" -Branch production
+      - name: Deploy over SSH (sh)
+        if: env.PROD_DEPLOY_MODE == 'sh'
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.PROD_SSH_HOST }}

@@ -318,6 +318,7 @@ Production deploy automation should target the documented production compose flo
 
 Server-side deploy script:
 
+- [`scripts/deploy-prod.ps1`](/C:/code/vampiredatabase/scripts/deploy-prod.ps1) is the default deploy script for the current Windows-hosted production setup
 - [`scripts/deploy-prod.sh`](/C:/code/vampiredatabase/scripts/deploy-prod.sh) fetches `origin/production`
 - it hard-resets the checked-out server repo to that branch tip
 - it redeploys production with [`docker-compose.prod.yml`](/C:/code/vampiredatabase/docker-compose.prod.yml)
@@ -326,7 +327,7 @@ Server-side deploy script:
 Default server command:
 
 ```text
-sh scripts/deploy-prod.sh
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy-prod.ps1 -Branch production
 ```
 
 That expands to the same production compose command already documented here:
@@ -339,6 +340,8 @@ GitHub Actions workflow:
 
 - [`.github/workflows/deploy-production.yml`](/C:/code/vampiredatabase/.github/workflows/deploy-production.yml) runs on pushes to `production`
 - it SSHes into the server and runs the deploy script in the checked-out repo
+- it defaults to the PowerShell deploy path for the current Windows production host
+- later, when production moves to Linux, set `PROD_DEPLOY_MODE=sh` in GitHub Actions secrets to switch over to [`scripts/deploy-prod.sh`](/C:/code/vampiredatabase/scripts/deploy-prod.sh)
 
 Required GitHub Actions secrets:
 
@@ -347,12 +350,19 @@ Required GitHub Actions secrets:
 - `PROD_SSH_PRIVATE_KEY`
 - `PROD_REPO_PATH`
 - optional: `PROD_SSH_PORT`
+- optional: `PROD_DEPLOY_MODE`
+  - default is `powershell`
+  - set to `sh` after production moves to Linux
 
 Recommended server setup:
 
 1. Clone this repository onto the server once.
 2. Create the real production `.env` in that server checkout.
-3. Verify `sh scripts/deploy-prod.sh` works manually on the server.
+3. Verify the deploy command works on the current production host.
+   On Windows:
+   `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy-prod.ps1 -Branch production`
+   On Linux later:
+   `sh scripts/deploy-prod.sh`
 4. Add the GitHub Actions secrets.
 5. Merge to `production` and let the workflow trigger the redeploy.
 

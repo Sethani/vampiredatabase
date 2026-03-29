@@ -73,16 +73,6 @@ public class Boon extends TableImpl<BoonRecord> {
     public final TableField<BoonRecord, UUID> ENTITY_ID = createField(DSL.name("entity_id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
-     * The column <code>public.boon.debtor_id</code>.
-     */
-    public final TableField<BoonRecord, UUID> DEBTOR_ID = createField(DSL.name("debtor_id"), SQLDataType.UUID, this, "");
-
-    /**
-     * The column <code>public.boon.creditor_id</code>.
-     */
-    public final TableField<BoonRecord, UUID> CREDITOR_ID = createField(DSL.name("creditor_id"), SQLDataType.UUID, this, "");
-
-    /**
      * The column <code>public.boon.index_id</code>.
      */
     public final TableField<BoonRecord, UUID> INDEX_ID = createField(DSL.name("index_id"), SQLDataType.UUID.nullable(false), this, "");

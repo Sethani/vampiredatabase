@@ -8,7 +8,7 @@ import nl.sol.vampiredatabase.jooq.tables.Boon;
 import nl.sol.vampiredatabase.jooq.tables.ChangeSet;
 import nl.sol.vampiredatabase.jooq.tables.Event;
 import nl.sol.vampiredatabase.jooq.tables.EventParticipant;
-import nl.sol.vampiredatabase.jooq.tables.FlywaySeedHistory;
+import nl.sol.vampiredatabase.jooq.tables.FlywayDevSeedHistory;
 import nl.sol.vampiredatabase.jooq.tables.HistoryGroup;
 import nl.sol.vampiredatabase.jooq.tables.IndexBoon;
 import nl.sol.vampiredatabase.jooq.tables.IndexCategory;
@@ -28,6 +28,7 @@ import nl.sol.vampiredatabase.jooq.tables.RollbackGroupTarget;
 import nl.sol.vampiredatabase.jooq.tables.SiteElements;
 import nl.sol.vampiredatabase.jooq.tables.Tag;
 import nl.sol.vampiredatabase.jooq.tables.Translationrecord;
+import nl.sol.vampiredatabase.jooq.tables.TranslationsBoon;
 import nl.sol.vampiredatabase.jooq.tables.TranslationsCategory;
 import nl.sol.vampiredatabase.jooq.tables.TranslationsInfo;
 import nl.sol.vampiredatabase.jooq.tables.TranslationsSiteElements;
@@ -67,9 +68,9 @@ public class Tables {
     public static final EventParticipant EVENT_PARTICIPANT = EventParticipant.EVENT_PARTICIPANT;
 
     /**
-     * The table <code>public.flyway_seed_history</code>.
+     * The table <code>public.flyway_dev_seed_history</code>.
      */
-    public static final FlywaySeedHistory FLYWAY_SEED_HISTORY = FlywaySeedHistory.FLYWAY_SEED_HISTORY;
+    public static final FlywayDevSeedHistory FLYWAY_DEV_SEED_HISTORY = FlywayDevSeedHistory.FLYWAY_DEV_SEED_HISTORY;
 
     /**
      * The table <code>public.history_group</code>.
@@ -165,6 +166,11 @@ public class Tables {
      * The table <code>public.translationrecord</code>.
      */
     public static final Translationrecord TRANSLATIONRECORD = Translationrecord.TRANSLATIONRECORD;
+
+    /**
+     * The table <code>public.translations_boon</code>.
+     */
+    public static final TranslationsBoon TRANSLATIONS_BOON = TranslationsBoon.TRANSLATIONS_BOON;
 
     /**
      * The table <code>public.translations_category</code>.

@@ -15,24 +15,17 @@ import nl.sol.vampiredatabase.tag.model.TagVersion;
 import nl.sol.vampiredatabase.tag.model.TagWriteRequest;
 import org.jooq.Field;
 import org.jooq.Record;
-import org.jooq.impl.DSL;
-import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class TagRepository
     extends AbstractSecuredVersionedTableRepository<TagVersion, TagWriteRequest> {
 
-  private static final Field<UUID> ENTITY_ID_FIELD = uuidField("tag", "entity_id");
-  private static final Field<UUID> PERSON_ENTITY_ID_FIELD = uuidField("tag", "person_entity_id");
-  private static final Field<UUID> INDEX_ID_FIELD = uuidField("tag", "index_id");
-  private static final Field<UUID> RELATED_TAG_ENTITY_ID_FIELD =
-      uuidField("tag", "related_tag_entity_id");
-  private static final Field<UUID> RELATED_INDEX_TAG_ID_FIELD =
-      uuidField("tag", "related_index_tag_id");
-  private static final Field<Boolean> STATUS_CURRENT_IND_FIELD =
-      booleanField("tag", "status_current_ind");
-  private static final Field<UUID> RELATED_PERSON_ENTITY_ID_FIELD =
-      DSL.field(DSL.name("related_tag", "person_entity_id"), SQLDataType.UUID);
+  private static final Field<UUID> ENTITY_ID_FIELD = TAG.ENTITY_ID;
+  private static final Field<UUID> PERSON_ENTITY_ID_FIELD = TAG.PERSON_ENTITY_ID;
+  private static final Field<UUID> INDEX_ID_FIELD = TAG.INDEX_ID;
+  private static final Field<UUID> RELATED_TAG_ENTITY_ID_FIELD = TAG.RELATED_TAG_ENTITY_ID;
+  private static final Field<UUID> RELATED_INDEX_TAG_ID_FIELD = TAG.RELATED_INDEX_TAG_ID;
+  private static final Field<Boolean> STATUS_CURRENT_IND_FIELD = TAG.STATUS_CURRENT_IND;
 
   public TagRepository(VersionedMetadataQuery versionedMetadataQuery) {
     super(
@@ -51,7 +44,7 @@ public class TagRepository
         TAG,
         new Field<?>[] {
           TAG.ID,
-          uuidField("entity_id"),
+          TAG.ENTITY_ID,
           INDEX_ID_FIELD,
           PERSON_ENTITY_ID_FIELD,
           RELATED_TAG_ENTITY_ID_FIELD,
@@ -272,29 +265,29 @@ public class TagRepository
   }
 
   public Optional<UUID> findRelatedPersonEntityId(org.jooq.DSLContext dsl, UUID relatedTagVersionId) {
+    var relatedTag = TAG.as("related_tag");
     return Optional.ofNullable(
-        dsl.select(RELATED_PERSON_ENTITY_ID_FIELD)
-            .from(TAG.as("related_tag"))
-            .where(DSL.field(DSL.name("related_tag", "entity_id"), SQLDataType.UUID).eq(relatedTagVersionId))
-            .fetchOne(RELATED_PERSON_ENTITY_ID_FIELD));
+        dsl.select(relatedTag.PERSON_ENTITY_ID)
+            .from(relatedTag)
+            .where(relatedTag.ENTITY_ID.eq(relatedTagVersionId))
+            .fetchOne(relatedTag.PERSON_ENTITY_ID));
   }
 
   public Optional<UUID> findRelatedPersonEntityIdAt(
       org.jooq.DSLContext dsl, UUID relatedTagEntityId, OffsetDateTime timestamp) {
-    Field<UUID> relatedTagEntityField = DSL.field(DSL.name("related_tag", "entity_id"), SQLDataType.UUID);
-    Field<UUID> relatedTagVersionField = DSL.field(DSL.name("related_tag", "id"), SQLDataType.UUID);
+    var relatedTag = TAG.as("related_tag");
 
     return Optional.ofNullable(
-        dsl.select(RELATED_PERSON_ENTITY_ID_FIELD)
-            .from(TAG.as("related_tag"))
+        dsl.select(relatedTag.PERSON_ENTITY_ID)
+            .from(relatedTag)
             .join(METADATA)
             .on(METADATA.ITEM_TYPE.eq("tag"))
-            .and(METADATA.ITEM_ID.eq(relatedTagVersionField))
+            .and(METADATA.ITEM_ID.eq(relatedTag.ID))
             .and(METADATA.SEEN_FROM.le(timestamp))
             .and(METADATA.SEEN_UNTIL.gt(timestamp))
-            .where(relatedTagEntityField.eq(relatedTagEntityId))
+            .where(relatedTag.ENTITY_ID.eq(relatedTagEntityId))
             .orderBy(METADATA.SEEN_FROM.desc())
-            .fetchOne(RELATED_PERSON_ENTITY_ID_FIELD));
+            .fetchOne(relatedTag.PERSON_ENTITY_ID));
   }
 
 

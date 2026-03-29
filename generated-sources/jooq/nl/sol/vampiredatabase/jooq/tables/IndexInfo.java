@@ -88,6 +88,11 @@ public class IndexInfo extends TableImpl<IndexInfoRecord> {
      */
     public final TableField<IndexInfoRecord, Boolean> BASE_INFO = createField(DSL.name("base_info"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("false"), SQLDataType.BOOLEAN)), this, "");
 
+    /**
+     * The column <code>public.index_info.computed_kind</code>.
+     */
+    public final TableField<IndexInfoRecord, String> COMPUTED_KIND = createField(DSL.name("computed_kind"), SQLDataType.CLOB, this, "");
+
     private IndexInfo(Name alias, Table<IndexInfoRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }

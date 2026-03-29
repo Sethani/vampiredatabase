@@ -14,10 +14,8 @@ import org.jooq.impl.SQLDataType;
 public class MetadataRepository {
 
   private static final OffsetDateTime OPEN_ENDED = OffsetDateTime.parse("9999-12-31T00:00:00Z");
-  private static final Field<UUID> CREATED_CHANGE_SET_ID =
-      DSL.field(DSL.name("metadata", "created_change_set_id"), SQLDataType.UUID);
-  private static final Field<UUID> DELETED_CHANGE_SET_ID =
-      DSL.field(DSL.name("metadata", "deleted_change_set_id"), SQLDataType.UUID);
+  private static final Field<UUID> CREATED_CHANGE_SET_ID = METADATA.CREATED_CHANGE_SET_ID;
+  private static final Field<UUID> DELETED_CHANGE_SET_ID = METADATA.DELETED_CHANGE_SET_ID;
 
   public UUID create(DSLContext dsl, String itemType, UUID itemId, VersioningContext context) {
     UUID metadataId = UUID.randomUUID();

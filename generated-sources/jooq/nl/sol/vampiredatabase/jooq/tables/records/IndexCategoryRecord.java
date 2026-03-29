@@ -76,6 +76,20 @@ public class IndexCategoryRecord extends UpdatableRecordImpl<IndexCategoryRecord
         return (Integer) get(3);
     }
 
+    /**
+     * Setter for <code>public.index_category.menu</code>.
+     */
+    public void setMenu(Boolean value) {
+        set(4, value);
+    }
+
+    /**
+     * Getter for <code>public.index_category.menu</code>.
+     */
+    public Boolean getMenu() {
+        return (Boolean) get(4);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -99,13 +113,14 @@ public class IndexCategoryRecord extends UpdatableRecordImpl<IndexCategoryRecord
     /**
      * Create a detached, initialised IndexCategoryRecord
      */
-    public IndexCategoryRecord(UUID id, String name, UUID indexDataSecurityId, Integer viewOrder) {
+    public IndexCategoryRecord(UUID id, String name, UUID indexDataSecurityId, Integer viewOrder, Boolean menu) {
         super(IndexCategory.INDEX_CATEGORY);
 
         setId(id);
         setName(name);
         setIndexDataSecurityId(indexDataSecurityId);
         setViewOrder(viewOrder);
+        setMenu(menu);
         resetChangedOnNotNull();
     }
 }

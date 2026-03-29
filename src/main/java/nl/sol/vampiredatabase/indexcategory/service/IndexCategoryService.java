@@ -68,6 +68,12 @@ public class IndexCategoryService {
         .orElseThrow(() -> new NoSuchElementException("Index category not found"));
   }
 
+  public IndexCategory getByName(String name) {
+    return repository
+        .findByName(dsl, name)
+        .orElseThrow(() -> new NoSuchElementException("Index category not found"));
+  }
+
   @Transactional
   public IndexCategory create(IndexCategoryWriteRequest request) {
     Integer requestedViewOrder = request.viewOrder();

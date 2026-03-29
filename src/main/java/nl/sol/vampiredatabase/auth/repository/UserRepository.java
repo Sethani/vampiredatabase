@@ -16,16 +16,13 @@ import nl.sol.vampiredatabase.auth.model.UserUpsertCommand;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.impl.DSL;
-import org.jooq.impl.SQLDataType;
 import org.jooq.Record;
 
 @ApplicationScoped
 public class UserRepository {
 
-  private static final Field<UUID> USERS_PERSON_ENTITY_ID =
-      DSL.field(DSL.name("users", "person_entity_id"), SQLDataType.UUID);
-  private static final Field<String> USERS_STYLESHEET =
-      DSL.field(DSL.name("users", "stylesheet"), SQLDataType.CLOB);
+  private static final Field<UUID> USERS_PERSON_ENTITY_ID = USERS.PERSON_ENTITY_ID;
+  private static final Field<String> USERS_STYLESHEET = USERS.STYLESHEET;
 
   private final DSLContext dsl;
 
@@ -34,7 +31,147 @@ public class UserRepository {
   }
 
   public Optional<UserProfile> findById(UUID id) {
-    return dsl.select(
+    return findById(dsl, id);
+  }
+
+  public Optional<UserProfile> findById(DSLContext tx, UUID id) {
+    return findByIdInternal(tx, id);
+  }
+
+  public UserProfile insert(UserUpsertCommand command) {
+    return insert(dsl, command);
+  }
+
+  public UserProfile insert(DSLContext tx, UserUpsertCommand command) {
+    UUID id = UUID.randomUUID();
+    tx.insertInto(USERS)
+        .columns(
+            USERS.ID,
+            USERS.USERNAME,
+            USERS.DISPLAY_NAME,
+            USERS.EMAIL,
+            USERS.LANGUAGE_ID,
+            USERS_PERSON_ENTITY_ID,
+            USERS.ESCAPE_WEBSITE,
+            USERS_STYLESHEET,
+            USERS.PASSWORD_HASH,
+            USERS.ACTIVE)
+        .values(
+            id,
+            command.username(),
+            command.displayName(),
+            command.email(),
+            command.languageId(),
+            command.personEntityId(),
+            command.escapeWebsite(),
+            command.stylesheet(),
+            command.passwordHash(),
+            command.active())
+        .execute();
+    return findByIdInternal(tx, id).orElseThrow();
+  }
+
+  public UserProfile update(UUID id, UserUpsertCommand command) {
+    return update(dsl, id, command);
+  }
+
+  public UserProfile update(DSLContext tx, UUID id, UserUpsertCommand command) {
+    boolean updated =
+        tx.update(USERS)
+                .set(USERS.USERNAME, command.username())
+                .set(USERS.DISPLAY_NAME, command.displayName())
+                .set(USERS.EMAIL, command.email())
+                .set(USERS.LANGUAGE_ID, command.languageId())
+                .set(USERS_PERSON_ENTITY_ID, command.personEntityId())
+                .set(USERS.ESCAPE_WEBSITE, command.escapeWebsite())
+                .set(USERS_STYLESHEET, command.stylesheet())
+                .set(USERS.PASSWORD_HASH, command.passwordHash())
+                .set(USERS.ACTIVE, command.active())
+                .where(USERS.ID.eq(id))
+                .execute()
+            == 1;
+
+    if (!updated) {
+      return null;
+    }
+
+    return findByIdInternal(tx, id).orElseThrow();
+  }
+
+  public Set<String> findPermissionNamesByUserId(UUID userId) {
+    return findPermissionNamesByUserId(dsl, userId);
+  }
+
+  public Set<String> findPermissionNamesByUserId(DSLContext tx, UUID userId) {
+    return new LinkedHashSet<>(
+        tx.select(INDEX_USER_PERMISSION.NAME)
+            .from(USER_PERMISSION)
+            .join(INDEX_USER_PERMISSION)
+            .on(USER_PERMISSION.INDEX_USER_PERMISSION_ID.eq(INDEX_USER_PERMISSION.ID))
+            .where(USER_PERMISSION.USER_ID.eq(userId))
+            .orderBy(INDEX_USER_PERMISSION.NAME.asc())
+            .fetch(INDEX_USER_PERMISSION.NAME));
+  }
+
+  public Set<UUID> findUserIdsByPermissionName(String permissionName) {
+    return new LinkedHashSet<>(
+        dsl.select(USER_PERMISSION.USER_ID)
+            .from(USER_PERMISSION)
+            .join(INDEX_USER_PERMISSION)
+            .on(USER_PERMISSION.INDEX_USER_PERMISSION_ID.eq(INDEX_USER_PERMISSION.ID))
+            .where(INDEX_USER_PERMISSION.NAME.eq(permissionName))
+            .orderBy(USER_PERMISSION.USER_ID.asc())
+            .fetch(USER_PERMISSION.USER_ID));
+  }
+
+  public void replacePermissions(UUID userId, Set<String> permissionNames) {
+    replacePermissions(dsl, userId, permissionNames);
+  }
+
+  public void replacePermissions(DSLContext tx, UUID userId, Set<String> permissionNames) {
+    tx.deleteFrom(USER_PERMISSION).where(USER_PERMISSION.USER_ID.eq(userId)).execute();
+
+    if (permissionNames.isEmpty()) {
+      return;
+    }
+
+    tx.insertInto(USER_PERMISSION)
+        .columns(USER_PERMISSION.ID, USER_PERMISSION.USER_ID, USER_PERMISSION.INDEX_USER_PERMISSION_ID)
+        .select(
+            tx.select(
+                DSL.field("gen_random_uuid()", UUID.class),
+                DSL.val(userId),
+                INDEX_USER_PERMISSION.ID)
+                .from(INDEX_USER_PERMISSION)
+                .where(INDEX_USER_PERMISSION.NAME.in(permissionNames)))
+        .execute();
+  }
+
+  public void replaceDataSecurityIds(UUID userId, Set<UUID> dataSecurityIds) {
+    replaceDataSecurityIds(dsl, userId, dataSecurityIds);
+  }
+
+  public void replaceDataSecurityIds(DSLContext tx, UUID userId, Set<UUID> dataSecurityIds) {
+    tx.deleteFrom(USER_DATA_SECURITY).where(USER_DATA_SECURITY.USER_ID.eq(userId)).execute();
+
+    if (dataSecurityIds.isEmpty()) {
+      return;
+    }
+
+    tx.insertInto(USER_DATA_SECURITY)
+        .columns(
+            USER_DATA_SECURITY.ID,
+            USER_DATA_SECURITY.USER_ID,
+            USER_DATA_SECURITY.INDEX_DATA_SECURITY_ID)
+        .valuesOfRows(
+            dataSecurityIds.stream()
+                .map(id -> DSL.row(UUID.randomUUID(), userId, id))
+                .toList())
+        .execute();
+  }
+
+  private Optional<UserProfile> findByIdInternal(DSLContext tx, UUID id) {
+    return tx.select(
             USERS.ID,
             USERS.USERNAME,
             USERS.DISPLAY_NAME,
@@ -63,58 +200,6 @@ public class UserRepository {
         .from(USERS)
         .orderBy(USERS.USERNAME.asc())
         .fetch(this::mapProfile);
-  }
-
-  public UserProfile insert(UserUpsertCommand command) {
-    UUID id = UUID.randomUUID();
-    dsl.insertInto(USERS)
-        .columns(
-            USERS.ID,
-            USERS.USERNAME,
-            USERS.DISPLAY_NAME,
-            USERS.EMAIL,
-            USERS.LANGUAGE_ID,
-            USERS_PERSON_ENTITY_ID,
-            USERS.ESCAPE_WEBSITE,
-            USERS_STYLESHEET,
-            USERS.PASSWORD_HASH,
-            USERS.ACTIVE)
-        .values(
-            id,
-            command.username(),
-            command.displayName(),
-            command.email(),
-            command.languageId(),
-            command.personEntityId(),
-            command.escapeWebsite(),
-            command.stylesheet(),
-            command.passwordHash(),
-            command.active())
-        .execute();
-    return findById(id).orElseThrow();
-  }
-
-  public UserProfile update(UUID id, UserUpsertCommand command) {
-    boolean updated =
-        dsl.update(USERS)
-                .set(USERS.USERNAME, command.username())
-                .set(USERS.DISPLAY_NAME, command.displayName())
-                .set(USERS.EMAIL, command.email())
-                .set(USERS.LANGUAGE_ID, command.languageId())
-                .set(USERS_PERSON_ENTITY_ID, command.personEntityId())
-                .set(USERS.ESCAPE_WEBSITE, command.escapeWebsite())
-                .set(USERS_STYLESHEET, command.stylesheet())
-                .set(USERS.PASSWORD_HASH, command.passwordHash())
-                .set(USERS.ACTIVE, command.active())
-                .where(USERS.ID.eq(id))
-                .execute()
-            == 1;
-
-    if (!updated) {
-      return null;
-    }
-
-    return findById(id).orElseThrow();
   }
 
   public boolean delete(UUID id) {
@@ -168,17 +253,6 @@ public class UserRepository {
         dsl.selectOne().from(USERS).where(USERS.USERNAME.eq(username.trim())));
   }
 
-  public Set<String> findPermissionNamesByUserId(UUID userId) {
-    return new LinkedHashSet<>(
-        dsl.select(INDEX_USER_PERMISSION.NAME)
-            .from(USER_PERMISSION)
-            .join(INDEX_USER_PERMISSION)
-            .on(USER_PERMISSION.INDEX_USER_PERMISSION_ID.eq(INDEX_USER_PERMISSION.ID))
-            .where(USER_PERMISSION.USER_ID.eq(userId))
-            .orderBy(INDEX_USER_PERMISSION.NAME.asc())
-            .fetch(INDEX_USER_PERMISSION.NAME));
-  }
-
   public Set<UUID> findDataSecurityIdsByUserId(UUID userId) {
     return new LinkedHashSet<>(
         dsl.select(USER_DATA_SECURITY.INDEX_DATA_SECURITY_ID)
@@ -225,44 +299,6 @@ public class UserRepository {
         .from(INDEX_DATA_SECURITY)
         .orderBy(INDEX_DATA_SECURITY.NAME.asc())
         .fetchMap(INDEX_DATA_SECURITY.NAME, INDEX_DATA_SECURITY.ID);
-  }
-
-  public void replacePermissions(UUID userId, Set<String> permissionNames) {
-    dsl.deleteFrom(USER_PERMISSION).where(USER_PERMISSION.USER_ID.eq(userId)).execute();
-
-    if (permissionNames.isEmpty()) {
-      return;
-    }
-
-    dsl.insertInto(USER_PERMISSION)
-        .columns(USER_PERMISSION.ID, USER_PERMISSION.USER_ID, USER_PERMISSION.INDEX_USER_PERMISSION_ID)
-        .select(
-            dsl.select(
-                DSL.field("gen_random_uuid()", UUID.class),
-                DSL.val(userId),
-                INDEX_USER_PERMISSION.ID)
-                .from(INDEX_USER_PERMISSION)
-                .where(INDEX_USER_PERMISSION.NAME.in(permissionNames)))
-        .execute();
-  }
-
-  public void replaceDataSecurityIds(UUID userId, Set<UUID> dataSecurityIds) {
-    dsl.deleteFrom(USER_DATA_SECURITY).where(USER_DATA_SECURITY.USER_ID.eq(userId)).execute();
-
-    if (dataSecurityIds.isEmpty()) {
-      return;
-    }
-
-    dsl.insertInto(USER_DATA_SECURITY)
-        .columns(
-            USER_DATA_SECURITY.ID,
-            USER_DATA_SECURITY.USER_ID,
-            USER_DATA_SECURITY.INDEX_DATA_SECURITY_ID)
-        .valuesOfRows(
-            dataSecurityIds.stream()
-                .map(id -> DSL.row(UUID.randomUUID(), userId, id))
-                .toList())
-        .execute();
   }
 
   private UserProfile mapProfile(Record record) {

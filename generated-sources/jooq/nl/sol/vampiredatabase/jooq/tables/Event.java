@@ -103,11 +103,6 @@ public class Event extends TableImpl<EventRecord> {
     public final TableField<EventRecord, UUID> DOMAIN_ID = createField(DSL.name("domain_id"), SQLDataType.UUID, this, "");
 
     /**
-     * The column <code>public.event.host_id</code>.
-     */
-    public final TableField<EventRecord, UUID> HOST_ID = createField(DSL.name("host_id"), SQLDataType.UUID, this, "");
-
-    /**
      * The column <code>public.event.description</code>.
      */
     public final TableField<EventRecord, String> DESCRIPTION = createField(DSL.name("description"), SQLDataType.CLOB, this, "");

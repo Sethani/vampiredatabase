@@ -119,6 +119,22 @@ public class UserPersonSearchLayout extends TableImpl<UserPersonSearchLayoutReco
      */
     public final TableField<UserPersonSearchLayoutRecord, OffsetDateTime> UPDATED_AT = createField(DSL.name("updated_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "");
 
+    /**
+     * The column <code>public.user_person_search_layout.show_badges</code>.
+     */
+    public final TableField<UserPersonSearchLayoutRecord, Boolean> SHOW_BADGES = createField(DSL.name("show_badges"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("false"), SQLDataType.BOOLEAN)), this, "");
+
+    /**
+     * The column <code>public.user_person_search_layout.is_shared</code>.
+     */
+    public final TableField<UserPersonSearchLayoutRecord, Boolean> IS_SHARED = createField(DSL.name("is_shared"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("false"), SQLDataType.BOOLEAN)), this, "");
+
+    /**
+     * The column
+     * <code>public.user_person_search_layout.is_global_default</code>.
+     */
+    public final TableField<UserPersonSearchLayoutRecord, Boolean> IS_GLOBAL_DEFAULT = createField(DSL.name("is_global_default"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("false"), SQLDataType.BOOLEAN)), this, "");
+
     private UserPersonSearchLayout(Name alias, Table<UserPersonSearchLayoutRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -190,17 +206,12 @@ public class UserPersonSearchLayout extends TableImpl<UserPersonSearchLayoutReco
 
     @Override
     public List<Index> getIndexes() {
-        return Arrays.asList(Indexes.UQ_USER_PERSON_SEARCH_LAYOUT_DEFAULT);
+        return Arrays.asList(Indexes.UQ_USER_PERSON_SEARCH_LAYOUT_DEFAULT, Indexes.UQ_USER_PERSON_SEARCH_LAYOUT_PERSONAL_NAME, Indexes.UQ_USER_PERSON_SEARCH_LAYOUT_SHARED_NAME);
     }
 
     @Override
     public UniqueKey<UserPersonSearchLayoutRecord> getPrimaryKey() {
         return Keys.USER_PERSON_SEARCH_LAYOUT_PKEY;
-    }
-
-    @Override
-    public List<UniqueKey<UserPersonSearchLayoutRecord>> getUniqueKeys() {
-        return Arrays.asList(Keys.USER_PERSON_SEARCH_LAYOUT_USER_ID_NAME_KEY);
     }
 
     @Override
@@ -274,6 +285,8 @@ public class UserPersonSearchLayout extends TableImpl<UserPersonSearchLayoutReco
     @Override
     public List<Check<UserPersonSearchLayoutRecord>> getChecks() {
         return Arrays.asList(
+            Internal.createCheck(this, DSL.name("ck_user_person_search_layout_global_default"), "(((NOT is_global_default) OR is_shared))", true),
+            Internal.createCheck(this, DSL.name("ck_user_person_search_layout_shared_default"), "(((NOT is_shared) OR (NOT is_default)))", true),
             Internal.createCheck(this, DSL.name("ck_user_person_search_layout_sort_direction"), "(((sort_direction IS NULL) OR (sort_direction = ANY (ARRAY['asc'::text, 'desc'::text]))))", true),
             Internal.createCheck(this, DSL.name("ck_user_person_search_layout_sort_target"), "((((((sort_person_field IS NOT NULL))::integer + ((sort_info_index_id IS NOT NULL))::integer) + ((sort_tag_category_id IS NOT NULL))::integer) = ANY (ARRAY[0, 1])))", true)
         );

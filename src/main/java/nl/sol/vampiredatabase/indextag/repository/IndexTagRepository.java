@@ -1,6 +1,7 @@
 package nl.sol.vampiredatabase.indextag.repository;
 
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_TAG;
+import static nl.sol.vampiredatabase.jooq.Tables.TRANSLATIONS_TAGS;
 import static nl.sol.vampiredatabase.jooq.Tables.USER_DATA_SECURITY;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -13,39 +14,20 @@ import nl.sol.vampiredatabase.indextag.model.IndexTagReference;
 import nl.sol.vampiredatabase.indextag.model.IndexTagWriteRequest;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
-import org.jooq.Field;
 import org.jooq.Record;
 import org.jooq.impl.DSL;
-import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class IndexTagRepository {
-
-  private static final org.jooq.Table<?> TRANSLATIONS_TAGS =
-      DSL.table(DSL.name("translations_tags"));
-  private static final org.jooq.Field<UUID> RELATED_INDEX_TAG_ID =
-      DSL.field(DSL.name("index_tag", "related_index_tag_id"), SQLDataType.UUID);
-  private static final org.jooq.Field<UUID> RELATED_CATEGORY_ID =
-      DSL.field(DSL.name("index_tag", "related_category_id"), SQLDataType.UUID);
-  private static final Field<String> BADGE_FILENAME =
-      DSL.field(DSL.name("index_tag", "badge_filename"), SQLDataType.CLOB);
-  private static final Field<UUID> TRANSLATION_TEXT_ID =
-      DSL.field(DSL.name("text_id"), SQLDataType.UUID);
-  private static final Field<UUID> TRANSLATION_INDEX_ID =
-      DSL.field(DSL.name("index_id"), SQLDataType.UUID);
-  private static final Field<String> TRANSLATION_LANGUAGE_ID =
-      DSL.field(DSL.name("language_id"), SQLDataType.CHAR(2));
-  private static final Field<String> TRANSLATION_INPUT =
-      DSL.field(DSL.name("input"), SQLDataType.VARCHAR);
 
   public Optional<IndexTagDefinition> findById(DSLContext dsl, UUID id) {
     return dsl.select(
             INDEX_TAG.ID,
             INDEX_TAG.NAME,
-            BADGE_FILENAME,
+            INDEX_TAG.BADGE_FILENAME,
             INDEX_TAG.PARENT_TAG_ID,
-            RELATED_INDEX_TAG_ID,
-            RELATED_CATEGORY_ID,
+            INDEX_TAG.RELATED_INDEX_TAG_ID,
+            INDEX_TAG.RELATED_CATEGORY_ID,
             INDEX_TAG.CATEGORY_ID,
             INDEX_TAG.INDEX_DATA_SECURITY_ID,
             INDEX_TAG.RANK_POINTS,
@@ -59,10 +41,10 @@ public class IndexTagRepository {
     return dsl.select(
             INDEX_TAG.ID,
             INDEX_TAG.NAME,
-            BADGE_FILENAME,
+            INDEX_TAG.BADGE_FILENAME,
             INDEX_TAG.PARENT_TAG_ID,
-            RELATED_INDEX_TAG_ID,
-            RELATED_CATEGORY_ID,
+            INDEX_TAG.RELATED_INDEX_TAG_ID,
+            INDEX_TAG.RELATED_CATEGORY_ID,
             INDEX_TAG.CATEGORY_ID,
             INDEX_TAG.INDEX_DATA_SECURITY_ID,
             INDEX_TAG.RANK_POINTS,
@@ -76,19 +58,8 @@ public class IndexTagRepository {
       DSLContext dsl, String languageId, Set<UUID> grantedSecurityTags, boolean privileged) {
     var requestedTranslation = TRANSLATIONS_TAGS.as("requested_translation");
     var englishTranslation = TRANSLATIONS_TAGS.as("english_translation");
-    Field<UUID> requestedIndexId =
-        DSL.field(DSL.name("requested_translation", "index_id"), SQLDataType.UUID);
-    Field<String> requestedLanguageId =
-        DSL.field(DSL.name("requested_translation", "language_id"), SQLDataType.CHAR(2));
-    Field<String> requestedInput =
-        DSL.field(DSL.name("requested_translation", "input"), SQLDataType.VARCHAR);
-    Field<UUID> englishIndexId =
-        DSL.field(DSL.name("english_translation", "index_id"), SQLDataType.UUID);
-    Field<String> englishLanguageId =
-        DSL.field(DSL.name("english_translation", "language_id"), SQLDataType.CHAR(2));
-    Field<String> englishInput =
-        DSL.field(DSL.name("english_translation", "input"), SQLDataType.VARCHAR);
-    Field<String> displayName = DSL.coalesce(requestedInput, englishInput, INDEX_TAG.NAME);
+    org.jooq.Field<String> displayName =
+        DSL.coalesce(requestedTranslation.INPUT, englishTranslation.INPUT, INDEX_TAG.NAME);
 
     Condition visibilityCondition = DSL.trueCondition();
     if (!privileged) {
@@ -100,9 +71,9 @@ public class IndexTagRepository {
     return dsl.select(INDEX_TAG.ID, displayName)
         .from(INDEX_TAG)
         .leftJoin(requestedTranslation)
-        .on(requestedIndexId.eq(INDEX_TAG.ID).and(requestedLanguageId.eq(languageId)))
+        .on(requestedTranslation.INDEX_ID.eq(INDEX_TAG.ID).and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
         .leftJoin(englishTranslation)
-        .on(englishIndexId.eq(INDEX_TAG.ID).and(englishLanguageId.eq("EN")))
+        .on(englishTranslation.INDEX_ID.eq(INDEX_TAG.ID).and(englishTranslation.LANGUAGE_ID.eq("EN")))
         .where(visibilityCondition)
         .orderBy(INDEX_TAG.VIEW_ORDER.asc(), displayName.asc())
         .fetch(record -> new IndexTagReference(record.get(INDEX_TAG.ID), record.get(displayName)));
@@ -115,26 +86,15 @@ public class IndexTagRepository {
   public Optional<IndexTagReference> findReferenceById(DSLContext dsl, UUID id, String languageId) {
     var requestedTranslation = TRANSLATIONS_TAGS.as("requested_translation");
     var englishTranslation = TRANSLATIONS_TAGS.as("english_translation");
-    Field<UUID> requestedIndexId =
-        DSL.field(DSL.name("requested_translation", "index_id"), SQLDataType.UUID);
-    Field<String> requestedLanguageId =
-        DSL.field(DSL.name("requested_translation", "language_id"), SQLDataType.CHAR(2));
-    Field<String> requestedInput =
-        DSL.field(DSL.name("requested_translation", "input"), SQLDataType.VARCHAR);
-    Field<UUID> englishIndexId =
-        DSL.field(DSL.name("english_translation", "index_id"), SQLDataType.UUID);
-    Field<String> englishLanguageId =
-        DSL.field(DSL.name("english_translation", "language_id"), SQLDataType.CHAR(2));
-    Field<String> englishInput =
-        DSL.field(DSL.name("english_translation", "input"), SQLDataType.VARCHAR);
-    Field<String> displayName = DSL.coalesce(requestedInput, englishInput, INDEX_TAG.NAME);
+    org.jooq.Field<String> displayName =
+        DSL.coalesce(requestedTranslation.INPUT, englishTranslation.INPUT, INDEX_TAG.NAME);
 
     return dsl.select(INDEX_TAG.ID, displayName)
         .from(INDEX_TAG)
         .leftJoin(requestedTranslation)
-        .on(requestedIndexId.eq(INDEX_TAG.ID).and(requestedLanguageId.eq(languageId)))
+        .on(requestedTranslation.INDEX_ID.eq(INDEX_TAG.ID).and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
         .leftJoin(englishTranslation)
-        .on(englishIndexId.eq(INDEX_TAG.ID).and(englishLanguageId.eq("EN")))
+        .on(englishTranslation.INDEX_ID.eq(INDEX_TAG.ID).and(englishTranslation.LANGUAGE_ID.eq("EN")))
         .where(INDEX_TAG.ID.eq(id))
         .fetchOptional(record -> new IndexTagReference(record.get(INDEX_TAG.ID), record.get(displayName)));
   }
@@ -145,10 +105,10 @@ public class IndexTagRepository {
         .columns(
             INDEX_TAG.ID,
             INDEX_TAG.NAME,
-            BADGE_FILENAME,
+            INDEX_TAG.BADGE_FILENAME,
             INDEX_TAG.PARENT_TAG_ID,
-            RELATED_INDEX_TAG_ID,
-            RELATED_CATEGORY_ID,
+            INDEX_TAG.RELATED_INDEX_TAG_ID,
+            INDEX_TAG.RELATED_CATEGORY_ID,
             INDEX_TAG.CATEGORY_ID,
             INDEX_TAG.INDEX_DATA_SECURITY_ID,
             INDEX_TAG.RANK_POINTS)
@@ -171,10 +131,10 @@ public class IndexTagRepository {
     boolean updated =
         dsl.update(INDEX_TAG)
                 .set(INDEX_TAG.NAME, request.name())
-                .set(BADGE_FILENAME, request.badgeFilename())
+                .set(INDEX_TAG.BADGE_FILENAME, request.badgeFilename())
                 .set(INDEX_TAG.PARENT_TAG_ID, request.parentTagId())
-                .set(RELATED_INDEX_TAG_ID, request.relatedIndexTagId())
-                .set(RELATED_CATEGORY_ID, request.relatedCategoryId())
+                .set(INDEX_TAG.RELATED_INDEX_TAG_ID, request.relatedIndexTagId())
+                .set(INDEX_TAG.RELATED_CATEGORY_ID, request.relatedCategoryId())
                 .set(INDEX_TAG.CATEGORY_ID, request.categoryId())
                 .set(INDEX_TAG.INDEX_DATA_SECURITY_ID, request.indexDataSecurityId())
                 .set(INDEX_TAG.RANK_POINTS, request.rankPoints())
@@ -206,10 +166,10 @@ public class IndexTagRepository {
     return new IndexTagDefinition(
         record.get(INDEX_TAG.ID),
         record.get(INDEX_TAG.NAME),
-        record.get(BADGE_FILENAME),
+        record.get(INDEX_TAG.BADGE_FILENAME),
         record.get(INDEX_TAG.PARENT_TAG_ID),
-        record.get(RELATED_INDEX_TAG_ID),
-        record.get(RELATED_CATEGORY_ID),
+        record.get(INDEX_TAG.RELATED_INDEX_TAG_ID),
+        record.get(INDEX_TAG.RELATED_CATEGORY_ID),
         record.get(INDEX_TAG.CATEGORY_ID),
         record.get(INDEX_TAG.INDEX_DATA_SECURITY_ID),
         record.get(INDEX_TAG.RANK_POINTS),
@@ -219,14 +179,14 @@ public class IndexTagRepository {
   private void upsertEnglishTranslation(DSLContext dsl, UUID tagId, String input) {
     dsl.insertInto(TRANSLATIONS_TAGS)
         .columns(
-            TRANSLATION_TEXT_ID,
-            TRANSLATION_INDEX_ID,
-            TRANSLATION_LANGUAGE_ID,
-            TRANSLATION_INPUT)
+            TRANSLATIONS_TAGS.TEXT_ID,
+            TRANSLATIONS_TAGS.INDEX_ID,
+            TRANSLATIONS_TAGS.LANGUAGE_ID,
+            TRANSLATIONS_TAGS.INPUT)
         .values(UUID.randomUUID(), tagId, "EN", input)
-        .onConflict(TRANSLATION_INDEX_ID, TRANSLATION_LANGUAGE_ID)
+        .onConflict(TRANSLATIONS_TAGS.INDEX_ID, TRANSLATIONS_TAGS.LANGUAGE_ID)
         .doUpdate()
-        .set(TRANSLATION_INPUT, input)
+        .set(TRANSLATIONS_TAGS.INPUT, input)
         .execute();
   }
 }

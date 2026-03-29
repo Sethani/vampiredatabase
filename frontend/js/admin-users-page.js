@@ -152,14 +152,24 @@ function renderPersonOptions(selectedId) {
 function renderChecklist(root, options, selectedValues, kind) {
     root.replaceChildren();
     (options || []).forEach((option) => {
+        const optionValue = kind === "permission" ? option.displayName : option.id;
+        const ownerPermission = kind === "permission" && option.displayName === "Owner";
+        const ownerSelectable =
+            ownerPermission
+            && Array.isArray(user?.permissions)
+            && user.permissions.includes("Owner")
+            && Boolean(state.selectedAccess?.user?.id)
+            && String(state.selectedAccess.user.id) !== String(user.id);
+
         const label = document.createElement("label");
         label.className = "checklist-option";
 
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
-        checkbox.value = kind === "permission" ? option.displayName : option.id;
-        checkbox.checked = selectedValues.has(kind === "permission" ? option.displayName : option.id);
+        checkbox.value = optionValue;
+        checkbox.checked = selectedValues.has(optionValue);
         checkbox.dataset.kind = kind;
+        checkbox.disabled = ownerPermission && !ownerSelectable;
 
         const text = document.createElement("span");
         text.textContent = formatDisplayLabel(option.displayName || option.id || "");

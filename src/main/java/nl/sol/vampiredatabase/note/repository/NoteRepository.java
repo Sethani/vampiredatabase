@@ -14,21 +14,17 @@ import nl.sol.vampiredatabase.note.model.NoteVersion;
 import nl.sol.vampiredatabase.note.model.NoteWriteRequest;
 import org.jooq.Field;
 import org.jooq.Record;
-import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class NoteRepository extends AbstractSecuredVersionedTableRepository<NoteVersion, NoteWriteRequest> {
 
-  private static final Field<UUID> ENTITY_ID_FIELD = uuidField("note", "entity_id");
-  private static final Field<UUID> INDEX_DATA_SECURITY_ID_FIELD =
-      uuidField("note", "index_data_security_id");
-  private static final Field<Boolean> PRIVACY_IND_FIELD = booleanField("note", "privacy_ind");
-  private static final Field<Boolean> CURRENT_IND_FIELD = booleanField("note", "current_ind");
-  private static final Field<String> ITEM_TYPE_FIELD =
-      org.jooq.impl.DSL.field(org.jooq.impl.DSL.name("note", "item_type"), SQLDataType.CLOB);
-  private static final Field<UUID> ITEM_ID_FIELD = uuidField("note", "item_id");
-  private static final Field<String> VALUE_FIELD =
-      org.jooq.impl.DSL.field(org.jooq.impl.DSL.name("note", "value"), SQLDataType.CLOB);
+  private static final Field<UUID> ENTITY_ID_FIELD = NOTE.ENTITY_ID;
+  private static final Field<UUID> INDEX_DATA_SECURITY_ID_FIELD = NOTE.INDEX_DATA_SECURITY_ID;
+  private static final Field<Boolean> PRIVACY_IND_FIELD = NOTE.PRIVACY_IND;
+  private static final Field<Boolean> CURRENT_IND_FIELD = NOTE.CURRENT_IND;
+  private static final Field<String> ITEM_TYPE_FIELD = NOTE.ITEM_TYPE;
+  private static final Field<UUID> ITEM_ID_FIELD = NOTE.ITEM_ID;
+  private static final Field<String> VALUE_FIELD = NOTE.VALUE;
 
   public NoteRepository(VersionedMetadataQuery versionedMetadataQuery) {
     super(
@@ -47,7 +43,7 @@ public class NoteRepository extends AbstractSecuredVersionedTableRepository<Note
         NOTE,
         new Field<?>[] {
           NOTE.ID,
-          uuidField("entity_id"),
+          NOTE.ENTITY_ID,
           NOTE.ITEM_TYPE,
           NOTE.ITEM_ID,
           NOTE.VALUE,

@@ -1335,6 +1335,15 @@ select[multiple] {
     min-width: 0;
 }
 
+.sql-diagnostics-input {
+    min-height: 16rem;
+    font-family: Consolas, "Courier New", monospace;
+}
+
+.sql-diagnostics-result {
+    min-height: 8rem;
+}
+
 .field-full {
     grid-column: 1 / -1;
 }

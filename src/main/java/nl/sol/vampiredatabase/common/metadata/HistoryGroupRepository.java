@@ -1,5 +1,9 @@
 package nl.sol.vampiredatabase.common.metadata;
 
+import static nl.sol.vampiredatabase.jooq.Tables.HISTORY_GROUP;
+import static nl.sol.vampiredatabase.jooq.Tables.ROLLBACK_GROUP;
+import static nl.sol.vampiredatabase.jooq.Tables.ROLLBACK_GROUP_TARGET;
+import static nl.sol.vampiredatabase.jooq.Tables.USERS;
 import static org.jooq.impl.SQLDataType.TIMESTAMPWITHTIMEZONE;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -12,33 +16,21 @@ import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
-import org.jooq.Table;
 import org.jooq.impl.DSL;
-import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class HistoryGroupRepository {
 
-  private static final Table<?> HISTORY_GROUP = DSL.table(DSL.name("history_group"));
-  private static final Table<?> ROLLBACK_GROUP = DSL.table(DSL.name("rollback_group"));
-  private static final Table<?> ROLLBACK_GROUP_TARGET =
-      DSL.table(DSL.name("rollback_group_target"));
-  private static final Field<UUID> HISTORY_GROUP_ID =
-      DSL.field(DSL.name("history_group", "id"), SQLDataType.UUID);
-  private static final Field<OffsetDateTime> OCCURRED_AT =
-      DSL.field(DSL.name("history_group", "occurred_at"), TIMESTAMPWITHTIMEZONE);
-  private static final Field<UUID> ACTOR_USER_ID =
-      DSL.field(DSL.name("history_group", "actor_user_id"), SQLDataType.UUID);
-  private static final Field<UUID> ROLLBACK_GROUP_HISTORY_GROUP_ID =
-      DSL.field(DSL.name("rollback_group", "history_group_id"), SQLDataType.UUID);
+  private static final Field<UUID> HISTORY_GROUP_ID = HISTORY_GROUP.ID;
+  private static final Field<OffsetDateTime> OCCURRED_AT = HISTORY_GROUP.OCCURRED_AT;
+  private static final Field<UUID> ACTOR_USER_ID = HISTORY_GROUP.ACTOR_USER_ID;
+  private static final Field<UUID> ROLLBACK_GROUP_HISTORY_GROUP_ID = ROLLBACK_GROUP.HISTORY_GROUP_ID;
   private static final Field<UUID> ROLLBACK_GROUP_TARGET_ROLLBACK_GROUP_ID =
-      DSL.field(DSL.name("rollback_group_target", "rollback_group_id"), SQLDataType.UUID);
-  private static final Field<String> ROLLBACK_GROUP_TARGET_TYPE =
-      DSL.field(DSL.name("rollback_group_target", "target_type"), SQLDataType.VARCHAR);
-  private static final Field<UUID> ROLLBACK_GROUP_TARGET_ENTITY_ID =
-      DSL.field(DSL.name("rollback_group_target", "target_entity_id"), SQLDataType.UUID);
+      ROLLBACK_GROUP_TARGET.ROLLBACK_GROUP_ID;
+  private static final Field<String> ROLLBACK_GROUP_TARGET_TYPE = ROLLBACK_GROUP_TARGET.TARGET_TYPE;
+  private static final Field<UUID> ROLLBACK_GROUP_TARGET_ENTITY_ID = ROLLBACK_GROUP_TARGET.TARGET_ENTITY_ID;
 
-  private final Users actorUser = nl.sol.vampiredatabase.jooq.Tables.USERS.as("history_group_user");
+  private final Users actorUser = USERS.as("history_group_user");
   private final Field<String> actorDisplayName =
       DSL.coalesce(actorUser.DISPLAY_NAME, actorUser.USERNAME).as("history_group_display_name");
 
@@ -137,8 +129,7 @@ public class HistoryGroupRepository {
         DSL.selectOne()
             .from(ROLLBACK_GROUP)
             .join(ROLLBACK_GROUP_TARGET)
-            .on(ROLLBACK_GROUP_TARGET_ROLLBACK_GROUP_ID.eq(
-                DSL.field(DSL.name("rollback_group", "id"), SQLDataType.UUID)))
+            .on(ROLLBACK_GROUP_TARGET_ROLLBACK_GROUP_ID.eq(ROLLBACK_GROUP.ID))
             .where(ROLLBACK_GROUP_HISTORY_GROUP_ID.eq(HISTORY_GROUP_ID))
             .and(ROLLBACK_GROUP_TARGET_TYPE.eq(targetType))
             .and(ROLLBACK_GROUP_TARGET_ENTITY_ID.eq(targetEntityId)));

@@ -264,6 +264,77 @@ class UserResourceTest {
   }
 
   @Test
+  void ownerCanTransferOwnerRoleToAnotherUser() {
+    String ownerUserId = registerUser("bootstrap_admin", "Secret123!");
+    String targetUserId = registerUser("target_user", "Secret123!");
+    insertPermission("Owner");
+    String adminAccessToken = loginAndGetAccessToken("bootstrap_admin", "Secret123!");
+    UUID ownerPermissionId =
+        dsl.select(field(name("id"), UUID.class))
+            .from(table(name("index_user_permission")))
+            .where(field(name("name")).eq("Owner"))
+            .fetchOne(field(name("id"), UUID.class));
+
+    dsl.insertInto(table(name("user_permission")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+        .values(UUID.randomUUID(), UUID.fromString(ownerUserId), ownerPermissionId)
+        .execute();
+
+    given()
+        .auth()
+        .oauth2(adminAccessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "active": false,
+              "permissions": ["Owner"],
+              "dataSecurityIds": []
+            }
+            """)
+        .when()
+        .put("/api/admin/users/{id}/access", targetUserId)
+        .then()
+        .statusCode(200)
+        .body("permissions", hasItems("Owner"));
+
+    given()
+        .auth()
+        .oauth2(adminAccessToken)
+        .when()
+        .get("/api/admin/users/{id}/access", ownerUserId)
+        .then()
+        .statusCode(200)
+        .body("permissions.size()", equalTo(1))
+        .body("permissions[0]", equalTo("Admin"));
+  }
+
+  @Test
+  void nonOwnerCannotAssignOwnerRole() {
+    registerUser("bootstrap_admin", "Secret123!");
+    String targetUserId = registerUser("target_user", "Secret123!");
+    insertPermission("Owner");
+    String adminAccessToken = loginAndGetAccessToken("bootstrap_admin", "Secret123!");
+
+    given()
+        .auth()
+        .oauth2(adminAccessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "active": false,
+              "permissions": ["Owner"],
+              "dataSecurityIds": []
+            }
+            """)
+        .when()
+        .put("/api/admin/users/{id}/access", targetUserId)
+        .then()
+        .statusCode(403);
+  }
+
+  @Test
   void deletingUserCascadesAccessRowsAndNullsAuditReferences() {
     registerUser("bootstrap_admin", "Secret123!");
     UUID doomedUserId = insertUser("doomed_user", "Secret123!", "Read");
@@ -391,6 +462,8 @@ class UserResourceTest {
     dsl.insertInto(table(name("index_user_permission")))
         .columns(field(name("id")), field(name("name")))
         .values(UUID.randomUUID(), permissionName)
+        .onConflict(field(name("name")))
+        .doNothing()
         .execute();
   }
 
