@@ -114,8 +114,7 @@ class AdminDiagnosticsResourceDisabledTest {
     public Map<String, String> getConfigOverrides() {
       return Map.of(
           "app.diagnostics.sql.enabled", "false",
-          "app.sample-users.enabled", "false",
-          "app.sample-users.folder", "sampleusers");
+          "app.sample-users.enabled", "false");
     }
   }
 }
