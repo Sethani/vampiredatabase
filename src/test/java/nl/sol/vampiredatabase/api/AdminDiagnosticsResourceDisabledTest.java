@@ -49,7 +49,7 @@ class AdminDiagnosticsResourceDisabledTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"select 1 as value\"}")
+        .body("{\"sql\":\"select 1 as value\",\"dryRun\":true,\"confirmMutating\":false}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()

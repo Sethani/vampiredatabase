@@ -1384,6 +1384,7 @@ function renderTagContext(details) {
 function createTagNoteCard(details, note) {
     const block = document.createElement("article");
     block.className = "note-card stack";
+    const locked = isPrivacyPiercedNote(note);
 
     const visibility = document.createElement("span");
     visibility.className = `note-privacy-badge${note.privacyInd ? " is-private" : ""}`;
@@ -1396,7 +1397,9 @@ function createTagNoteCard(details, note) {
     body.textContent = note.value || "";
     block.appendChild(body);
 
-    if (canWriteTagNotes()) {
+    appendNoteOwnerHint(block, note, "note-owner", "Private note of");
+
+    if (canWriteTagNotes() && !locked) {
         const actions = document.createElement("div");
         actions.className = "toolbar";
 
@@ -1519,6 +1522,21 @@ function createTagNoteEditor(details, existingNote = null) {
     });
 
     return wrapper;
+}
+
+function isPrivacyPiercedNote(note) {
+    return Boolean(note?.privacyInd && note?.lastEdit?.userId && note.lastEdit.userId !== user?.id);
+}
+
+function appendNoteOwnerHint(container, note, translationKey, fallbackLabel) {
+    if (!isPrivacyPiercedNote(note)) {
+        return;
+    }
+    container.appendChild(
+        createMetaLine(
+            `${translateLabel(t, translationKey, fallbackLabel)}: ${note.lastEdit.displayName || note.lastEdit.username || translateLabel(t, "unknown", "Unknown")}`
+        )
+    );
 }
 
 function updateScopeText(tagDetails) {

@@ -2150,6 +2150,12 @@ components:
         value:
           type: string
           nullable: true
+        privacyInd:
+          type: boolean
+        lastEdit:
+          allOf:
+            - $ref: "#/components/schemas/Edit"
+          nullable: true
       additionalProperties: false
 
     ReferenceTagDetails:
@@ -2228,6 +2234,10 @@ components:
           type: boolean
         privacyInd:
           type: boolean
+        lastEdit:
+          allOf:
+            - $ref: "#/components/schemas/Edit"
+          nullable: true
       additionalProperties: false
 
     PersonReference:
@@ -2299,6 +2309,10 @@ components:
           type: boolean
         privacyInd:
           type: boolean
+        lastEdit:
+          allOf:
+            - $ref: "#/components/schemas/Edit"
+          nullable: true
         children:
           type: array
           items:

@@ -14,6 +14,8 @@ public record EventParticipantVersion(
     UUID eventEntityId,
     UUID participantEntityId,
     String status,
+    boolean hospitalityGranted,
+    String hospitalityComment,
     boolean currentInd)
     implements VersionedEntity {
 

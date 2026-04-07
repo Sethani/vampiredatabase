@@ -16,27 +16,27 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import java.util.NoSuchElementException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
 import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.common.model.PageResult;
 import nl.sol.vampiredatabase.common.security.SecurityTagAccessService;
 import nl.sol.vampiredatabase.event.model.EnrichedEventParticipant;
+import nl.sol.vampiredatabase.event.model.EventParticipantEntryWriteRequest;
 import nl.sol.vampiredatabase.event.model.EventParticipantsWriteRequest;
 import nl.sol.vampiredatabase.event.model.EventWriteRequest;
 import nl.sol.vampiredatabase.event.service.EnrichedEventService;
 import nl.sol.vampiredatabase.event.service.EventService;
 import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantWriteRequest;
 import nl.sol.vampiredatabase.eventparticipant.service.EventParticipantService;
-import nl.sol.vampiredatabase.generated.model.PageResponsePersonSearchResult;
-import nl.sol.vampiredatabase.generated.model.PersonSearchFilters;
-import nl.sol.vampiredatabase.generated.model.PersonSearchRequest;
-import nl.sol.vampiredatabase.generated.model.TagFilter;
 import nl.sol.vampiredatabase.person.repository.PersonRepository;
 import nl.sol.vampiredatabase.person.service.PersonSearchService;
+import nl.sol.vampiredatabase.tag.model.TagVersion;
 import nl.sol.vampiredatabase.tag.repository.TagRepository;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
@@ -158,14 +158,20 @@ public class EventResource {
     try {
       var actor = authService.activeAuthenticatedUser(jsonWebToken);
       UUID eventEntityId = eventService.getById(actor, id).entityId();
-      LinkedHashSet<UUID> desiredIds =
-          new LinkedHashSet<>(
-              request == null || request.participantIds() == null
-                  ? List.<UUID>of()
-                  : request.participantIds());
-
-      desiredIds.forEach(this::requireCurrentPersonExists);
-      return Response.ok(replaceParticipants(actor, eventEntityId, desiredIds)).build();
+      LinkedHashMap<UUID, EventParticipantEntryWriteRequest> desiredParticipants = new LinkedHashMap<>();
+      for (EventParticipantEntryWriteRequest participant :
+          request == null || request.participants() == null
+              ? List.<EventParticipantEntryWriteRequest>of()
+              : request.participants()) {
+        if (participant == null || participant.participantId() == null) {
+          throw new IllegalArgumentException("Participant id is required");
+        }
+        requireCurrentPersonExists(participant.participantId());
+        desiredParticipants.put(participant.participantId(), participant);
+      }
+      return Response.ok(
+              replaceParticipants(actor, eventEntityId, new ArrayList<>(desiredParticipants.values())))
+          .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
     } catch (IllegalArgumentException exception) {
@@ -184,13 +190,25 @@ public class EventResource {
     try {
       var actor = authService.activeAuthenticatedUser(jsonWebToken);
       UUID eventEntityId = eventService.getById(actor, id).entityId();
-      LinkedHashSet<UUID> participantIds = new LinkedHashSet<>();
+      LinkedHashMap<UUID, EventParticipantEntryWriteRequest> participantRequests = new LinkedHashMap<>();
       enrichedEventService.getCurrent(actor, eventEntityId).participants().stream()
-          .map(entry -> entry.participant().participantEntityId())
-          .forEach(participantIds::add);
-      participantIds.addAll(findParticipantIdsForDomain(actor, domainId));
-      participantIds.forEach(this::requireCurrentPersonExists);
-      return Response.ok(replaceParticipants(actor, eventEntityId, participantIds)).build();
+          .forEach(
+              entry ->
+                  participantRequests.put(
+                      entry.participant().participantEntityId(),
+                      new EventParticipantEntryWriteRequest(
+                          entry.participant().participantEntityId(),
+                          entry.participant().hospitalityGranted(),
+                          entry.participant().hospitalityComment())));
+      findParticipantIdsForDomain(actor, domainId)
+          .forEach(
+              participantId ->
+                  participantRequests.putIfAbsent(
+                      participantId, new EventParticipantEntryWriteRequest(participantId, true, null)));
+      participantRequests.keySet().forEach(this::requireCurrentPersonExists);
+      return Response.ok(
+              replaceParticipants(actor, eventEntityId, new ArrayList<>(participantRequests.values())))
+          .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
     } catch (IllegalArgumentException exception) {
@@ -203,7 +221,7 @@ public class EventResource {
   private List<EnrichedEventParticipant> replaceParticipants(
       nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor,
       UUID eventEntityId,
-      LinkedHashSet<UUID> desiredIds) {
+      List<EventParticipantEntryWriteRequest> desiredParticipants) {
     var currentParticipants = enrichedEventService.getCurrent(actor, eventEntityId).participants();
     var currentByParticipantId =
         currentParticipants.stream()
@@ -215,15 +233,38 @@ public class EventResource {
                     java.util.LinkedHashMap::new));
 
     currentParticipants.stream()
-        .filter(entry -> !desiredIds.contains(entry.participant().participantEntityId()))
+        .filter(
+            entry ->
+                desiredParticipants.stream()
+                    .noneMatch(
+                        desired -> desired.participantId().equals(entry.participant().participantEntityId())))
         .forEach(entry -> eventParticipantService.delete(actor, entry.participant().entityId()));
 
-    desiredIds.stream()
-        .filter(participantId -> !currentByParticipantId.containsKey(participantId))
-        .forEach(
-            participantId ->
-                eventParticipantService.create(
-                    actor, new EventParticipantWriteRequest(eventEntityId, participantId, "guest")));
+    desiredParticipants.forEach(
+        desired -> {
+          var current = currentByParticipantId.get(desired.participantId());
+          if (current == null) {
+            eventParticipantService.create(
+                actor,
+                new EventParticipantWriteRequest(
+                    eventEntityId,
+                    desired.participantId(),
+                    "guest",
+                    desired.hospitalityGranted(),
+                    desired.hospitalityComment()));
+            return;
+          }
+
+          eventParticipantService.update(
+              actor,
+              current.participant().entityId(),
+              new EventParticipantWriteRequest(
+                  eventEntityId,
+                  desired.participantId(),
+                  current.participant().status(),
+                  desired.hospitalityGranted(),
+                  desired.hospitalityComment()));
+        });
 
     return enrichedEventService.getCurrent(actor, eventEntityId).participants();
   }
@@ -232,37 +273,7 @@ public class EventResource {
       nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor, UUID domainId) {
     LinkedHashSet<UUID> participantIds = new LinkedHashSet<>();
     Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(dsl, actor.id());
-    int page = 0;
-    PageResponsePersonSearchResult response;
-    int totalPages;
-    do {
-      response =
-          personSearchService.search(
-              actor,
-              new PersonSearchRequest()
-                  .page(page)
-                  .size(100)
-                  .filters(
-                      new PersonSearchFilters()
-                          .tags(List.of(new TagFilter().indexId(domainId)))));
-      totalPages = response.getTotalPages() == null ? 0 : response.getTotalPages();
-      if (response.getContent() != null) {
-        response.getContent().stream()
-            .map(result -> result.getId())
-            .filter(personId -> hasVisibleCurrentDomainTag(actor, personId, domainId, grantedTags))
-            .forEach(participantIds::add);
-      }
-      page++;
-    } while (response.getContent() != null && !response.getContent().isEmpty() && page < totalPages);
-    return participantIds;
-  }
-
-  private boolean hasVisibleCurrentDomainTag(
-      nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor,
-      UUID personEntityId,
-      UUID domainId,
-      Set<UUID> grantedTags) {
-    return tagRepository.findCurrentByPersonIdAnyAccess(dsl, personEntityId).stream()
+    tagRepository.findAllCurrent(dsl, actor.id()).stream()
         .filter(
             tag ->
                 securityTagAccessService.canAccess(
@@ -271,7 +282,14 @@ public class EventResource {
                     tag.indexDataSecurityId(),
                     tag.privacyInd(),
                     grantedTags))
-        .anyMatch(tag -> domainId.equals(tag.indexId()) && tag.statusCurrentInd());
+        .filter(TagVersion::statusCurrentInd)
+        .filter(
+            tag ->
+                domainId.equals(tag.indexId()) || domainId.equals(tag.relatedIndexTagId()))
+        .map(TagVersion::personId)
+        .filter(java.util.Objects::nonNull)
+        .forEach(participantIds::add);
+    return participantIds;
   }
 
   private void requireCurrentPersonExists(UUID personEntityId) {

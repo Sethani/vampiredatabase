@@ -50,11 +50,14 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"select current_database() as db_name, 42 as answer\"}")
+        .body("{\"sql\":\"select current_database() as db_name, 42 as answer\",\"dryRun\":true,\"confirmMutating\":false}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
         .statusCode(200)
+        .body("statementType", equalTo("select"))
+        .body("mutating", equalTo(false))
+        .body("dryRun", equalTo(true))
         .body("columns", hasSize(2))
         .body("columns[0]", equalTo("db_name"))
         .body("columns[1]", equalTo("answer"))
@@ -73,7 +76,7 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"select 1 as value\"}")
+        .body("{\"sql\":\"select 1 as value\",\"dryRun\":true,\"confirmMutating\":false}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -91,7 +94,7 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"select 1 as value\"}")
+        .body("{\"sql\":\"select 1 as value\",\"dryRun\":true,\"confirmMutating\":false}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -100,7 +103,7 @@ class AdminDiagnosticsResourceTest {
   }
 
   @Test
-  void developerCanRunDeleteSql() {
+  void mutatingSqlRequiresExplicitConfirmation() {
     insertUser("developer_user", "secret123");
     insertPermission("developer_user", "Developer");
     insertUser("cleanup_target", "secret123");
@@ -110,15 +113,81 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"delete from users where username = 'cleanup_target'\"}")
+        .body("{\"sql\":\"delete from users where username = 'cleanup_target'\",\"dryRun\":false,\"confirmMutating\":false}")
+        .when()
+        .post("/api/admin/diagnostics/sql")
+        .then()
+        .statusCode(400)
+        .body("message", equalTo("Mutating SQL requires explicit confirmation"));
+  }
+
+  @Test
+  void developerCanRunDeleteSqlAsDryRun() {
+    insertUser("developer_user", "secret123");
+    insertPermission("developer_user", "Developer");
+    insertUser("cleanup_target", "secret123");
+    String accessToken = loginAndGetAccessToken("developer_user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"sql\":\"delete from users where username = 'cleanup_target'\",\"dryRun\":true,\"confirmMutating\":true}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
         .statusCode(200)
+        .body("statementType", equalTo("delete"))
+        .body("mutating", equalTo(true))
+        .body("dryRun", equalTo(true))
         .body("columns", hasSize(0))
         .body("rows", hasSize(0))
         .body("rowCount", equalTo(1))
         .body("truncated", equalTo(false));
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"sql\":\"select count(*) as total from users where username = 'cleanup_target'\",\"dryRun\":true,\"confirmMutating\":false}")
+        .when()
+        .post("/api/admin/diagnostics/sql")
+        .then()
+        .statusCode(200)
+        .body("rows[0].total", equalTo(1));
+  }
+
+  @Test
+  void developerCanRunDeleteSqlCommitted() {
+    insertUser("developer_user", "secret123");
+    insertPermission("developer_user", "Developer");
+    insertUser("cleanup_target", "secret123");
+    String accessToken = loginAndGetAccessToken("developer_user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"sql\":\"delete from users where username = 'cleanup_target'\",\"dryRun\":false,\"confirmMutating\":true}")
+        .when()
+        .post("/api/admin/diagnostics/sql")
+        .then()
+        .statusCode(200)
+        .body("statementType", equalTo("delete"))
+        .body("mutating", equalTo(true))
+        .body("dryRun", equalTo(false))
+        .body("rowCount", equalTo(1));
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"sql\":\"select count(*) as total from users where username = 'cleanup_target'\",\"dryRun\":true,\"confirmMutating\":false}")
+        .when()
+        .post("/api/admin/diagnostics/sql")
+        .then()
+        .statusCode(200)
+        .body("rows[0].total", equalTo(0));
   }
 
   @Test
@@ -131,7 +200,7 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"alter table users add column nope text\"}")
+        .body("{\"sql\":\"alter table users add column nope text\",\"dryRun\":false,\"confirmMutating\":true}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -139,6 +208,24 @@ class AdminDiagnosticsResourceTest {
         .body(
             "message",
             equalTo("Only SELECT, INSERT, UPDATE, and DELETE style SQL statements are allowed"));
+  }
+
+  @Test
+  void selectContainingDomitorIsNotRejectedAsMutating() {
+    insertUser("developer_user", "secret123");
+    insertPermission("developer_user", "Developer");
+    String accessToken = loginAndGetAccessToken("developer_user", "secret123");
+
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"sql\":\"select 'domitor' as relationship_name\",\"dryRun\":true,\"confirmMutating\":false}")
+        .when()
+        .post("/api/admin/diagnostics/sql")
+        .then()
+        .statusCode(200)
+        .body("rows[0].relationship_name", equalTo("domitor"));
   }
 
   private void insertUser(String username, String password) {

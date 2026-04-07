@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import nl.sol.vampiredatabase.generated.model.Edit;
 import nl.sol.vampiredatabase.generated.model.TagTarget;
 import jakarta.validation.constraints.*;
 import jakarta.validation.Valid;
@@ -20,7 +21,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="A current title/tag on a person. `id` is the tag aggregate id that can be used for delete operations. `target` describes the direct thing this title points at when known. `children` contains reverse-linked titles such as an Elder's Ancilla or a Sire's Childer. ")
 @JsonTypeName("Tag")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-29T23:00:43.602153+02:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-04-07T12:30:05.329091+02:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class Tag   {
   private UUID id;
   private UUID indexId;
@@ -29,6 +30,7 @@ public class Tag   {
   private UUID indexDataSecurityId;
   private Boolean currentInd;
   private Boolean privacyInd;
+  private Edit lastEdit;
   private @Valid List<@Valid Tag> children = new ArrayList<>();
 
   public Tag() {
@@ -184,6 +186,25 @@ public class Tag   {
 
   /**
    **/
+  public Tag lastEdit(Edit lastEdit) {
+    this.lastEdit = lastEdit;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("lastEdit")
+  @Valid public Edit getLastEdit() {
+    return lastEdit;
+  }
+
+  @JsonProperty("lastEdit")
+  public void setLastEdit(Edit lastEdit) {
+    this.lastEdit = lastEdit;
+  }
+
+  /**
+   **/
   public Tag children(List<@Valid Tag> children) {
     this.children = children;
     return this;
@@ -234,12 +255,13 @@ public class Tag   {
         Objects.equals(this.indexDataSecurityId, tag.indexDataSecurityId) &&
         Objects.equals(this.currentInd, tag.currentInd) &&
         Objects.equals(this.privacyInd, tag.privacyInd) &&
+        Objects.equals(this.lastEdit, tag.lastEdit) &&
         Objects.equals(this.children, tag.children);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, indexId, name, target, indexDataSecurityId, currentInd, privacyInd, children);
+    return Objects.hash(id, indexId, name, target, indexDataSecurityId, currentInd, privacyInd, lastEdit, children);
   }
 
   @Override
@@ -254,6 +276,7 @@ public class Tag   {
     sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
     sb.append("    currentInd: ").append(toIndentedString(currentInd)).append("\n");
     sb.append("    privacyInd: ").append(toIndentedString(privacyInd)).append("\n");
+    sb.append("    lastEdit: ").append(toIndentedString(lastEdit)).append("\n");
     sb.append("    children: ").append(toIndentedString(children)).append("\n");
     sb.append("}");
     return sb.toString();

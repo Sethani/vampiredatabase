@@ -91,17 +91,45 @@ public class EventParticipantRecord extends UpdatableRecordImpl<EventParticipant
     }
 
     /**
+     * Setter for <code>public.event_participant.hospitality_granted</code>.
+     */
+    public void setHospitalityGranted(Boolean value) {
+        set(5, value);
+    }
+
+    /**
+     * Getter for <code>public.event_participant.hospitality_granted</code>.
+     */
+    public Boolean getHospitalityGranted() {
+        return (Boolean) get(5);
+    }
+
+    /**
+     * Setter for <code>public.event_participant.hospitality_comment</code>.
+     */
+    public void setHospitalityComment(String value) {
+        set(6, value);
+    }
+
+    /**
+     * Getter for <code>public.event_participant.hospitality_comment</code>.
+     */
+    public String getHospitalityComment() {
+        return (String) get(6);
+    }
+
+    /**
      * Setter for <code>public.event_participant.current_ind</code>.
      */
     public void setCurrentInd(Boolean value) {
-        set(5, value);
+        set(7, value);
     }
 
     /**
      * Getter for <code>public.event_participant.current_ind</code>.
      */
     public Boolean getCurrentInd() {
-        return (Boolean) get(5);
+        return (Boolean) get(7);
     }
 
     // -------------------------------------------------------------------------
@@ -127,7 +155,7 @@ public class EventParticipantRecord extends UpdatableRecordImpl<EventParticipant
     /**
      * Create a detached, initialised EventParticipantRecord
      */
-    public EventParticipantRecord(UUID id, UUID entityId, UUID eventEntityId, UUID participantEntityId, String status, Boolean currentInd) {
+    public EventParticipantRecord(UUID id, UUID entityId, UUID eventEntityId, UUID participantEntityId, String status, Boolean hospitalityGranted, String hospitalityComment, Boolean currentInd) {
         super(EventParticipant.EVENT_PARTICIPANT);
 
         setId(id);
@@ -135,6 +163,8 @@ public class EventParticipantRecord extends UpdatableRecordImpl<EventParticipant
         setEventEntityId(eventEntityId);
         setParticipantEntityId(participantEntityId);
         setStatus(status);
+        setHospitalityGranted(hospitalityGranted);
+        setHospitalityComment(hospitalityComment);
         setCurrentInd(currentInd);
         resetChangedOnNotNull();
     }

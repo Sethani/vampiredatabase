@@ -684,7 +684,7 @@ public class PersonSearchService {
     return versions.stream()
         .filter(
             version ->
-                securityTagAccessService.canAccess(
+                securityTagAccessService.canRead(
                     actor,
                     version.lastEdit().userId(),
                     version.indexDataSecurityId(),

@@ -107,7 +107,7 @@ public class InfoRepository
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(PERSON_ENTITY_ID_FIELD.eq(personId))
         .and(INFO.CURRENT_IND.eq(true))
-        .and(INFO.PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(METADATA.SEEN_FROM.asc())
         .fetch(this::mapRecord);
   }
@@ -126,7 +126,7 @@ public class InfoRepository
         .leftJoin(nextEditUser())
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(PERSON_ENTITY_ID_FIELD.eq(personId))
-        .and(INFO.PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(METADATA.SEEN_FROM.asc())
         .fetch(this::mapRecord);
   }
@@ -142,7 +142,7 @@ public class InfoRepository
         .leftJoin(nextEditUser())
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(PERSON_ENTITY_ID_FIELD.eq(personId))
-        .and(INFO.PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(METADATA.SEEN_FROM.asc())
         .fetch(this::mapRecord);
   }
@@ -159,7 +159,7 @@ public class InfoRepository
         .leftJoin(nextEditUser())
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(INFO.CURRENT_IND.eq(true))
-        .and(INFO.PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(PERSON_ENTITY_ID_FIELD.asc(), METADATA.SEEN_FROM.asc())
         .fetch(this::mapRecord);
   }

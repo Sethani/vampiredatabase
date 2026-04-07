@@ -125,6 +125,7 @@ function renderInfos(infos) {
         value.className = "detail-value";
         value.textContent = info.value || "";
         row.appendChild(value);
+        appendPrivacyOwnerHint(row, info, "field-owner", "Private field of");
 
         infoList.appendChild(row);
     });
@@ -188,6 +189,7 @@ function renderTagNode(tag) {
     }
 
     node.appendChild(line);
+    appendPrivacyOwnerHint(node, tag, "tag-owner", "Private tag of");
 
     if (hasChildren) {
         const children = document.createElement("ul");
@@ -431,6 +433,21 @@ function formatBoonDate(value) {
 function localizedOwnershipWord() {
     const languageId = String(user?.languageId || "EN").toUpperCase();
     return languageId === "NL" ? "van" : translateLabel(t, "of", "of");
+}
+
+function isPrivacyPierced(item) {
+    return Boolean(item?.privacyInd && item?.lastEdit?.userId && item.lastEdit.userId !== user?.id);
+}
+
+function appendPrivacyOwnerHint(container, item, translationKey, fallbackLabel) {
+    if (!isPrivacyPierced(item)) {
+        return;
+    }
+    container.appendChild(
+        createMetaLine(
+            `${translateLabel(t, translationKey, fallbackLabel)}: ${item.lastEdit.displayName || item.lastEdit.username || translateLabel(t, "unknown", "Unknown")}`
+        )
+    );
 }
 
 function setStatus(message, isError) {
