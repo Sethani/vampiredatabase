@@ -79,6 +79,18 @@ Production is the only environment that should import the legacy dataset.
 
 ## Protocol: Start Dev
 
+### TLDR
+
+  - Optional: Pull dev branche
+  - Start docker
+  - Optional: Modify user(s) and .env
+  - Powershell command
+    - cd {directory}
+    - docker compose ...
+  - After change: Git commit + push
+  - Optional: Merge to test
+
+### Detailed version
 Start or rebuild development:
 
 ```text
