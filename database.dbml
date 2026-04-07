@@ -320,6 +320,8 @@ Table event_participant {
   event_entity_id uuid [not null]
   participant_entity_id uuid [not null]
   status text [not null, default: "'maybe'"]
+  hospitality_granted boolean [not null, default: true]
+  hospitality_comment text
   current_ind boolean [not null, default: true]
 
   indexes {

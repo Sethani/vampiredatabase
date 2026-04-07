@@ -21,7 +21,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="A compact person row shaped according to the requested search projection. ")
 @JsonTypeName("PersonSearchResult")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-29T23:00:43.602153+02:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-04-07T12:30:05.329091+02:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class PersonSearchResult   {
   private UUID id;
   private @Valid List<@Valid SearchInfo> infos = new ArrayList<>();

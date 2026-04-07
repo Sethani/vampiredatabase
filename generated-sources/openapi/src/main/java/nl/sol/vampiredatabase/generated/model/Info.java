@@ -1,6 +1,7 @@
 package nl.sol.vampiredatabase.generated.model;
 
 import java.util.UUID;
+import nl.sol.vampiredatabase.generated.model.Edit;
 import jakarta.validation.constraints.*;
 import jakarta.validation.Valid;
 
@@ -14,7 +15,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("Info")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-29T23:00:43.602153+02:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-04-07T12:30:05.329091+02:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class Info   {
   private UUID id;
   private UUID indexId;
@@ -22,6 +23,7 @@ public class Info   {
   private UUID indexDataSecurityId;
   private Boolean currentInd;
   private Boolean privacyInd;
+  private Edit lastEdit;
 
   public Info() {
   }
@@ -155,6 +157,25 @@ public class Info   {
     this.privacyInd = privacyInd;
   }
 
+  /**
+   **/
+  public Info lastEdit(Edit lastEdit) {
+    this.lastEdit = lastEdit;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("lastEdit")
+  @Valid public Edit getLastEdit() {
+    return lastEdit;
+  }
+
+  @JsonProperty("lastEdit")
+  public void setLastEdit(Edit lastEdit) {
+    this.lastEdit = lastEdit;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -170,12 +191,13 @@ public class Info   {
         Objects.equals(this.value, info.value) &&
         Objects.equals(this.indexDataSecurityId, info.indexDataSecurityId) &&
         Objects.equals(this.currentInd, info.currentInd) &&
-        Objects.equals(this.privacyInd, info.privacyInd);
+        Objects.equals(this.privacyInd, info.privacyInd) &&
+        Objects.equals(this.lastEdit, info.lastEdit);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, indexId, value, indexDataSecurityId, currentInd, privacyInd);
+    return Objects.hash(id, indexId, value, indexDataSecurityId, currentInd, privacyInd, lastEdit);
   }
 
   @Override
@@ -189,6 +211,7 @@ public class Info   {
     sb.append("    indexDataSecurityId: ").append(toIndentedString(indexDataSecurityId)).append("\n");
     sb.append("    currentInd: ").append(toIndentedString(currentInd)).append("\n");
     sb.append("    privacyInd: ").append(toIndentedString(privacyInd)).append("\n");
+    sb.append("    lastEdit: ").append(toIndentedString(lastEdit)).append("\n");
     sb.append("}");
     return sb.toString();
   }

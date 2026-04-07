@@ -357,7 +357,9 @@ class PersonResourceTest {
             .entityId();
     EventParticipantVersion attendance =
         eventParticipantService.create(
-            actor, new EventParticipantWriteRequest(eventEntityId, removedPerson.entityId(), "guest"));
+            actor,
+            new EventParticipantWriteRequest(
+                eventEntityId, removedPerson.entityId(), "guest", false, null));
 
     String accessToken = loginAndGetAccessToken("remover", "secret123");
 

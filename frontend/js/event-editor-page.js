@@ -27,7 +27,7 @@ const guestSelect = document.getElementById("event-guest-select");
 const guestPickerMount = document.getElementById("event-guest-picker");
 const guestList = document.getElementById("event-guest-list");
 const addDomainGuestsButton = document.getElementById("event-add-domain-guests");
-const selectedGuestIds = new Map();
+const selectedGuests = new Map();
 
 const [templates, domains, people, securityOptions] = await Promise.all([
     referenceApi.eventTemplates().catch(() => []),
@@ -62,7 +62,7 @@ guestPickerMount.replaceChildren(guestPicker.container);
 
 if (personId) {
     hostPicker.setSelected(personId, "");
-    cancelLink.href = `/person.html?id=${encodeURIComponent(personId)}#events`;
+    cancelLink.href = "/events.html";
 }
 
 updateSubtitle();
@@ -86,7 +86,11 @@ document.getElementById("event-add-guest").addEventListener("click", () => {
     }
     const person = people.find((item) => item.id === selectedGuestId)
         || { id: selectedGuestId, displayName: guestSelect.selectedOptions[0]?.textContent || selectedGuestId };
-    selectedGuestIds.set(person.id, person.displayName || person.name || person.id);
+    selectedGuests.set(person.id, {
+        label: person.displayName || person.name || person.id,
+        hospitalityGranted: true,
+        hospitalityComment: ""
+    });
     guestPicker.setSelected("", "");
     renderGuests();
 });
@@ -116,7 +120,7 @@ addDomainGuestsButton.addEventListener("click", async () => {
 });
 
 if (duplicateId) {
-    cancelLink.href = `/event.html?id=${encodeURIComponent(duplicateId)}`;
+    cancelLink.href = "/events.html";
 }
 
 if (currentEventId) {
@@ -131,7 +135,7 @@ form.addEventListener("submit", async (event) => {
     try {
         const payload = buildPayload();
         await saveEvent({ redirectAfterSave: true });
-        window.location.href = `/person.html?id=${encodeURIComponent(payload.hostId)}#events`;
+        window.location.href = "/events.html";
     } catch (error) {
         setStatus(error.message || translateLabel(t, "event-save-failed", "Event save failed."), true);
     }
@@ -186,7 +190,7 @@ async function saveEvent({ redirectAfterSave }) {
         ? await eventApi.replace(currentEventId, payload)
         : await eventApi.create(payload);
     const targetId = saved?.event?.entityId || saved?.entityId || currentEventId;
-    await eventApi.replaceParticipants(targetId, { participantIds: [...selectedGuestIds.keys()] });
+    await eventApi.replaceParticipants(targetId, { participants: serializeSelectedGuests() });
 
     if (!currentEventId && targetId) {
         currentEventId = targetId;
@@ -219,16 +223,28 @@ function buildPayload() {
 }
 
 async function syncGuestsFromParticipants(participants) {
-    selectedGuestIds.clear();
+    selectedGuests.clear();
     await Promise.all((participants || []).map(async (entry) => {
         const person = entry.person;
         const participantId = person?.entityId || person?.id || entry.participant?.participantEntityId;
         if (participantId) {
             const personLabel = await resolvePersonLabel(participantId, person?.displayName);
-            selectedGuestIds.set(participantId, personLabel);
+            selectedGuests.set(participantId, {
+                label: personLabel,
+                hospitalityGranted: Boolean(entry.participant?.hospitalityGranted),
+                hospitalityComment: entry.participant?.hospitalityComment || ""
+            });
         }
     }));
     renderGuests();
+}
+
+function serializeSelectedGuests() {
+    return [...selectedGuests.entries()].map(([participantId, guest]) => ({
+        participantId,
+        hospitalityGranted: Boolean(guest.hospitalityGranted),
+        hospitalityComment: emptyToNull((guest.hospitalityComment || "").trim())
+    }));
 }
 
 function populateReferenceSelect(select, items, emptyLabel, allowEmpty = false) {
@@ -278,7 +294,7 @@ async function resolvePersonLabel(value, fallbackLabel) {
 
 function renderGuests() {
     guestList.replaceChildren();
-    if (!selectedGuestIds.size) {
+    if (!selectedGuests.size) {
         const hint = document.createElement("p");
         hint.className = "hint";
         hint.textContent = translateLabel(t, "no-guests", "No guests selected.");
@@ -286,25 +302,65 @@ function renderGuests() {
         return;
     }
 
-    [...selectedGuestIds.entries()].forEach(([id, label]) => {
-        const row = document.createElement("div");
-        row.className = "toolbar";
+    [...selectedGuests.entries()].forEach(([id, guest]) => {
+        const card = document.createElement("article");
+        card.className = "relation-card stack";
 
-        const text = document.createElement("span");
-        text.textContent = label;
-        row.appendChild(text);
+        const header = document.createElement("div");
+        header.className = "relation-card-head";
+
+        const text = document.createElement("h3");
+        text.textContent = guest.label;
+        header.appendChild(text);
 
         const removeButton = document.createElement("button");
         removeButton.type = "button";
         removeButton.className = "quiet-button";
         setIconOnlyControl(removeButton, "remove", translateLabel(t, "remove-guest", "Remove"));
         removeButton.addEventListener("click", () => {
-            selectedGuestIds.delete(id);
+            selectedGuests.delete(id);
             renderGuests();
         });
-        row.appendChild(removeButton);
+        header.appendChild(removeButton);
+        card.appendChild(header);
 
-        guestList.appendChild(row);
+        const grantedLabel = document.createElement("label");
+        grantedLabel.className = "editor-checkbox";
+        const grantedCheckbox = document.createElement("input");
+        grantedCheckbox.type = "checkbox";
+        grantedCheckbox.checked = Boolean(guest.hospitalityGranted);
+        grantedCheckbox.addEventListener("change", () => {
+            const current = selectedGuests.get(id);
+            if (current) {
+                current.hospitalityGranted = grantedCheckbox.checked;
+            }
+        });
+        const grantedText = document.createElement("span");
+        grantedText.textContent = translateLabel(t, "hospitality-granted-label", "Hospitality granted");
+        grantedLabel.append(grantedCheckbox, grantedText);
+        card.appendChild(grantedLabel);
+
+        const commentLabel = document.createElement("label");
+        const commentText = document.createElement("span");
+        commentText.textContent = translateLabel(t, "hospitality-comment", "Hospitality comment");
+        const commentField = document.createElement("textarea");
+        commentField.rows = 3;
+        commentField.placeholder = translateLabel(
+            t,
+            "hospitality-comment-placeholder",
+            "Paste the hospitality message here."
+        );
+        commentField.value = guest.hospitalityComment || "";
+        commentField.addEventListener("input", () => {
+            const current = selectedGuests.get(id);
+            if (current) {
+                current.hospitalityComment = commentField.value;
+            }
+        });
+        commentLabel.append(commentText, commentField);
+        card.appendChild(commentLabel);
+
+        guestList.appendChild(card);
     });
 }
 

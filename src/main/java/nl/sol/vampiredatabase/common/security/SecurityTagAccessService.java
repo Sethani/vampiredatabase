@@ -8,6 +8,28 @@ import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 @ApplicationScoped
 public class SecurityTagAccessService {
 
+  public boolean canRead(
+      AuthenticatedUser user, UUID indexDataSecurityId, boolean privacyInd, Set<UUID> grantedTags) {
+    return canRead(user, null, indexDataSecurityId, privacyInd, grantedTags);
+  }
+
+  public boolean canRead(
+      AuthenticatedUser user,
+      UUID createdByUserId,
+      UUID indexDataSecurityId,
+      boolean privacyInd,
+      Set<UUID> grantedTags) {
+    if (privacyInd) {
+      return user.id().equals(createdByUserId) || isPrivileged(user);
+    }
+
+    if (isPrivileged(user)) {
+      return true;
+    }
+
+    return indexDataSecurityId == null || grantedTags.contains(indexDataSecurityId);
+  }
+
   public boolean canAccess(
       AuthenticatedUser user, UUID indexDataSecurityId, boolean privacyInd, Set<UUID> grantedTags) {
     return canAccess(user, null, indexDataSecurityId, privacyInd, grantedTags);

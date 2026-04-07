@@ -1,6 +1,7 @@
 package nl.sol.vampiredatabase.generated.model;
 
 import java.util.UUID;
+import nl.sol.vampiredatabase.generated.model.Edit;
 import jakarta.validation.constraints.*;
 import jakarta.validation.Valid;
 
@@ -14,10 +15,12 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("ReferenceTagNote")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-03-29T23:00:43.602153+02:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", date = "2026-04-07T12:30:05.329091+02:00[Europe/Amsterdam]", comments = "Generator version: 7.14.0")
 public class ReferenceTagNote   {
   private UUID id;
   private String value;
+  private Boolean privacyInd;
+  private Edit lastEdit;
 
   public ReferenceTagNote() {
   }
@@ -67,6 +70,44 @@ public class ReferenceTagNote   {
     this.value = value;
   }
 
+  /**
+   **/
+  public ReferenceTagNote privacyInd(Boolean privacyInd) {
+    this.privacyInd = privacyInd;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("privacyInd")
+  public Boolean getPrivacyInd() {
+    return privacyInd;
+  }
+
+  @JsonProperty("privacyInd")
+  public void setPrivacyInd(Boolean privacyInd) {
+    this.privacyInd = privacyInd;
+  }
+
+  /**
+   **/
+  public ReferenceTagNote lastEdit(Edit lastEdit) {
+    this.lastEdit = lastEdit;
+    return this;
+  }
+
+  
+  @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
+  @JsonProperty("lastEdit")
+  @Valid public Edit getLastEdit() {
+    return lastEdit;
+  }
+
+  @JsonProperty("lastEdit")
+  public void setLastEdit(Edit lastEdit) {
+    this.lastEdit = lastEdit;
+  }
+
 
   @Override
   public boolean equals(Object o) {
@@ -78,12 +119,14 @@ public class ReferenceTagNote   {
     }
     ReferenceTagNote referenceTagNote = (ReferenceTagNote) o;
     return Objects.equals(this.id, referenceTagNote.id) &&
-        Objects.equals(this.value, referenceTagNote.value);
+        Objects.equals(this.value, referenceTagNote.value) &&
+        Objects.equals(this.privacyInd, referenceTagNote.privacyInd) &&
+        Objects.equals(this.lastEdit, referenceTagNote.lastEdit);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, value);
+    return Objects.hash(id, value, privacyInd, lastEdit);
   }
 
   @Override
@@ -93,6 +136,8 @@ public class ReferenceTagNote   {
     
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
     sb.append("    value: ").append(toIndentedString(value)).append("\n");
+    sb.append("    privacyInd: ").append(toIndentedString(privacyInd)).append("\n");
+    sb.append("    lastEdit: ").append(toIndentedString(lastEdit)).append("\n");
     sb.append("}");
     return sb.toString();
   }

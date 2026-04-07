@@ -149,7 +149,7 @@ public class ReferencesResource {
       var tag = indexTagService.getVisibleReferenceById(actor, id);
       List<IndexTagNoteReference> notes =
           noteService.getCurrentForTarget(actor, "index_tag", id).stream()
-              .map(note -> new IndexTagNoteReference(note.entityId(), note.value(), note.privacyInd()))
+              .map(note -> new IndexTagNoteReference(note.entityId(), note.value(), note.privacyInd(), note.lastEdit()))
               .toList();
 
       return Response.ok(new IndexTagDetails(tag.id(), tag.displayName(), notes)).build();

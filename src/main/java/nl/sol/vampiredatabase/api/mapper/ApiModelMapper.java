@@ -293,7 +293,8 @@ public class ApiModelMapper {
         .value(info.value())
         .indexDataSecurityId(info.indexDataSecurityId())
         .currentInd(info.currentInd())
-        .privacyInd(info.privacyInd());
+        .privacyInd(info.privacyInd())
+        .lastEdit(toEdit(info.lastEdit()));
   }
 
   public Tag toTag(TagView tag) {
@@ -305,6 +306,7 @@ public class ApiModelMapper {
         .currentInd(tag.currentInd())
         .privacyInd(tag.privacyInd())
         .target(toTagTarget(tag.target()))
+        .lastEdit(toEdit(tag.lastEdit()))
         .children(tag.childTags().stream().map(this::toTag).toList());
   }
 

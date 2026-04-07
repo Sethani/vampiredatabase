@@ -366,11 +366,39 @@ public abstract class AbstractVersionedTableRepository<
         record.get(lastEditDisplayName));
   }
 
-  private Condition visibleTo(UUID callerUserId) {
+  protected final Condition visibleTo(UUID callerUserId) {
     if (privacyIndField == null) {
       return DSL.trueCondition();
     }
-    return privacyIndField.eq(false).or(METADATA.CREATED_BY.eq(callerUserId));
+    return privacyIndField
+        .eq(false)
+        .or(METADATA.CREATED_BY.eq(callerUserId))
+        .or(ownerPermissionCondition(callerUserId));
+  }
+
+  private Condition ownerPermissionCondition(UUID callerUserId) {
+    if (callerUserId == null) {
+      return DSL.falseCondition();
+    }
+
+    Table<?> userPermission = DSL.table(DSL.name("user_permission"));
+    Table<?> indexUserPermission = DSL.table(DSL.name("index_user_permission"));
+    Field<UUID> userPermissionUserId =
+        DSL.field(DSL.name("user_permission", "user_id"), SQLDataType.UUID);
+    Field<UUID> userPermissionPermissionId =
+        DSL.field(DSL.name("user_permission", "index_user_permission_id"), SQLDataType.UUID);
+    Field<UUID> indexUserPermissionId =
+        DSL.field(DSL.name("index_user_permission", "id"), SQLDataType.UUID);
+    Field<String> indexUserPermissionName =
+        DSL.field(DSL.name("index_user_permission", "name"), SQLDataType.VARCHAR);
+
+    return DSL.exists(
+        DSL.selectOne()
+            .from(userPermission)
+            .join(indexUserPermission)
+            .on(userPermissionPermissionId.eq(indexUserPermissionId))
+            .where(userPermissionUserId.eq(callerUserId))
+            .and(indexUserPermissionName.eq("Owner")));
   }
 
   protected abstract Field<?>[] selectFields();

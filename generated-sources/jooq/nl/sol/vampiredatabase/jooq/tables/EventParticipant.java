@@ -80,6 +80,16 @@ public class EventParticipant extends TableImpl<EventParticipantRecord> {
     public final TableField<EventParticipantRecord, String> STATUS = createField(DSL.name("status"), SQLDataType.CLOB.nullable(false).defaultValue(DSL.field(DSL.raw("'maybe'::text"), SQLDataType.CLOB)), this, "");
 
     /**
+     * The column <code>public.event_participant.hospitality_granted</code>.
+     */
+    public final TableField<EventParticipantRecord, Boolean> HOSPITALITY_GRANTED = createField(DSL.name("hospitality_granted"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
+
+    /**
+     * The column <code>public.event_participant.hospitality_comment</code>.
+     */
+    public final TableField<EventParticipantRecord, String> HOSPITALITY_COMMENT = createField(DSL.name("hospitality_comment"), SQLDataType.CLOB, this, "");
+
+    /**
      * The column <code>public.event_participant.current_ind</code>.
      */
     public final TableField<EventParticipantRecord, Boolean> CURRENT_IND = createField(DSL.name("current_ind"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");

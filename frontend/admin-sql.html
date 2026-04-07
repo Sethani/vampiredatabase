@@ -36,13 +36,17 @@
         <section class="card stack">
             <div>
                 <h2>Query</h2>
-                <p class="hint">Only single-statement `SELECT`, `INSERT`, `UPDATE`, and `DELETE` queries are accepted. Schema changes and multi-statement input are rejected by the backend.</p>
+                <p class="hint">Only single-statement `SELECT`, `INSERT`, `UPDATE`, and `DELETE` queries are accepted. Schema changes and multi-statement input are still rejected by the backend. Mutating SQL requires explicit confirmation; dry run executes inside a transaction and rolls back before commit.</p>
             </div>
 
             <form id="sql-diagnostics-form" class="stack">
                 <label for="sql-diagnostics-input">
                     <span>SQL</span>
                     <textarea id="sql-diagnostics-input" class="sql-diagnostics-input" rows="10" spellcheck="false" placeholder="select now() as server_time, current_database() as database_name"></textarea>
+                </label>
+                <label for="sql-diagnostics-dry-run" class="editor-checkbox">
+                    <input id="sql-diagnostics-dry-run" type="checkbox" checked>
+                    <span>Dry run mutating statements</span>
                 </label>
                 <div class="toolbar">
                     <button id="sql-diagnostics-submit" type="submit">Run query</button>

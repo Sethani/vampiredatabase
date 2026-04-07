@@ -107,7 +107,7 @@ public class NoteRepository extends AbstractSecuredVersionedTableRepository<Note
         .where(ITEM_TYPE_FIELD.eq(itemType))
         .and(ITEM_ID_FIELD.eq(itemId))
         .and(CURRENT_IND_FIELD.eq(true))
-        .and(PRIVACY_IND_FIELD.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(METADATA.SEEN_FROM.asc(), NOTE.ID.asc())
         .fetch(this::mapRecord);
   }
@@ -131,7 +131,7 @@ public class NoteRepository extends AbstractSecuredVersionedTableRepository<Note
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(ITEM_TYPE_FIELD.eq(itemType))
         .and(ITEM_ID_FIELD.eq(itemId))
-        .and(PRIVACY_IND_FIELD.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(METADATA.SEEN_FROM.asc(), NOTE.ID.asc())
         .fetch(this::mapRecord);
   }
@@ -149,7 +149,7 @@ public class NoteRepository extends AbstractSecuredVersionedTableRepository<Note
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(ITEM_TYPE_FIELD.eq(itemType))
         .and(ITEM_ID_FIELD.eq(itemId))
-        .and(PRIVACY_IND_FIELD.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(METADATA.SEEN_FROM.asc(), NOTE.ID.asc())
         .fetch(this::mapRecord);
   }
