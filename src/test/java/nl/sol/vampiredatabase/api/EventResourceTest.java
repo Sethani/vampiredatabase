@@ -375,7 +375,13 @@ class EventResourceTest {
         .body(
             """
             {
-              "participantIds": ["%s"]
+              "participants": [
+                {
+                  "participantId": "%s",
+                  "hospitalityGranted": true,
+                  "hospitalityComment": "Granted for this gathering"
+                }
+              ]
             }
             """
                 .formatted(guestEntityId))
@@ -386,6 +392,8 @@ class EventResourceTest {
         .body("$", hasSize(1))
         .body("[0].participant.entityId", notNullValue())
         .body("[0].participant.participantEntityId", equalTo(guestEntityId.toString()))
+        .body("[0].participant.hospitalityGranted", equalTo(true))
+        .body("[0].participant.hospitalityComment", equalTo("Granted for this gathering"))
         .body("[0].person.displayName", equalTo("Guest Name"));
 
     given()
@@ -399,6 +407,8 @@ class EventResourceTest {
         .body("participants", hasSize(1))
         .body("host.displayName", equalTo("Host Name"))
         .body("participants[0].participant.participantEntityId", equalTo(guestEntityId.toString()))
+        .body("participants[0].participant.hospitalityGranted", equalTo(true))
+        .body("participants[0].participant.hospitalityComment", equalTo("Granted for this gathering"))
         .body("participants[0].person.displayName", equalTo("Guest Name"));
   }
 

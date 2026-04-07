@@ -63,14 +63,20 @@ class EventParticipantServiceTest {
     UUID participantEntityId = insertPerson();
 
     EventParticipantVersion created =
-        service.create(actor, new EventParticipantWriteRequest(eventEntityId, participantEntityId, "maybe"));
+        service.create(
+            actor,
+            new EventParticipantWriteRequest(
+                eventEntityId, participantEntityId, "maybe", true, "Granted for praxis"));
     OffsetDateTime afterCreate = OffsetDateTime.now();
 
     Thread.sleep(20);
 
     EventParticipantVersion updated =
         service.update(
-            actor, created.entityId(), new EventParticipantWriteRequest(eventEntityId, participantEntityId, "yes"));
+            actor,
+            created.entityId(),
+            new EventParticipantWriteRequest(
+                eventEntityId, participantEntityId, "yes", false, "Denied because of feeding rights"));
     OffsetDateTime afterUpdate = OffsetDateTime.now();
 
     assertNotEquals(created.id(), updated.id());
@@ -80,6 +86,10 @@ class EventParticipantServiceTest {
     EventParticipantVersion visibleAfterUpdate = service.getVersionAt(actor, created.entityId(), afterUpdate);
     assertEquals("maybe", visibleAfterCreate.status());
     assertEquals("yes", visibleAfterUpdate.status());
+    assertTrue(visibleAfterCreate.hospitalityGranted());
+    assertEquals("Granted for praxis", visibleAfterCreate.hospitalityComment());
+    assertFalse(visibleAfterUpdate.hospitalityGranted());
+    assertEquals("Denied because of feeding rights", visibleAfterUpdate.hospitalityComment());
     assertEquals(actor.id(), visibleAfterCreate.lastEdit().userId());
     assertEquals(actor.username(), visibleAfterCreate.lastEdit().username());
     assertTrue(visibleAfterCreate.nextEdit().isPresent());
@@ -106,11 +116,17 @@ class EventParticipantServiceTest {
     UUID participantEntityId = insertPerson();
 
     EventParticipantVersion created =
-        service.create(actor, new EventParticipantWriteRequest(eventEntityId, participantEntityId, "maybe"));
+        service.create(
+            actor,
+            new EventParticipantWriteRequest(
+                eventEntityId, participantEntityId, "maybe", false, null));
 
     EventParticipantVersion unchanged =
         service.update(
-            actor, created.entityId(), new EventParticipantWriteRequest(eventEntityId, participantEntityId, "maybe"));
+            actor,
+            created.entityId(),
+            new EventParticipantWriteRequest(
+                eventEntityId, participantEntityId, "maybe", false, null));
 
     assertEquals(created.id(), unchanged.id());
     assertTrue(isCurrentVersion(created.id()));

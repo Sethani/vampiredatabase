@@ -157,8 +157,8 @@ export const adminApi = {
     users(options = {}) {
         return apiGet("/api/admin/users", options);
     },
-    runSql(sql, options = {}) {
-        return apiPost("/api/admin/diagnostics/sql", { sql }, options);
+    runSql(payload, options = {}) {
+        return apiPost("/api/admin/diagnostics/sql", payload, options);
     },
     userAccess(id, options = {}) {
         return apiGet(`/api/admin/users/${encodeURIComponent(id)}/access`, options);

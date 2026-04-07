@@ -72,7 +72,9 @@ public class EventParticipantService
       EventParticipantVersion current, EventParticipantWriteRequest request) {
     return java.util.Objects.equals(current.eventEntityId(), request.eventEntityId())
         && java.util.Objects.equals(current.participantEntityId(), request.participantEntityId())
-        && java.util.Objects.equals(current.status(), request.status());
+        && java.util.Objects.equals(current.status(), request.status())
+        && current.hospitalityGranted() == request.hospitalityGranted()
+        && java.util.Objects.equals(current.hospitalityComment(), request.hospitalityComment());
   }
 
   @Override

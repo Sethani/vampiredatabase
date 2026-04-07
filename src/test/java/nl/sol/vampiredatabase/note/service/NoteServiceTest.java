@@ -47,48 +47,53 @@ class NoteServiceTest {
   }
 
   @Test
-  void notesOnIndexTagAreVersionedAndPrivateNotesAreCreatorOnly() throws InterruptedException {
+  void notesOnIndexTagAreVersionedAndPrivateNotesAreVisibleToOwnerButEditableByCreatorOnly()
+      throws InterruptedException {
     UUID privateSecurityTagId = insertSecurityTag("note_test_private");
     insertLanguage("EN", "English");
     UUID categoryId = insertCategory("note_test_domain");
     UUID tagId = insertIndexTag("note_test_utrecht", categoryId);
-    AuthenticatedUser owner = insertUser("owner", Set.of(), Set.of(), Set.of(privateSecurityTagId));
-    AuthenticatedUser other = insertUser("other", Set.of("Admin"), Set.of(), Set.of(privateSecurityTagId));
+    AuthenticatedUser creator = insertUser("owner", Set.of(), Set.of(), Set.of(privateSecurityTagId));
+    AuthenticatedUser owner = insertUser("other", Set.of(), Set.of("Owner"), Set.of(privateSecurityTagId));
 
     NoteVersion shared =
         noteService.create(
-            owner, new NoteWriteRequest("index_tag", tagId, "Shared domain note", null, false));
+            creator, new NoteWriteRequest("index_tag", tagId, "Shared domain note", null, false));
     OffsetDateTime afterShared = OffsetDateTime.now();
     Thread.sleep(20);
     NoteVersion personal =
         noteService.create(
-            owner,
+            creator,
             new NoteWriteRequest("index_tag", tagId, "Private domain note", privateSecurityTagId, true));
 
+    assertEquals(2, noteService.getCurrentForTarget(creator, "index_tag", tagId).size());
     assertEquals(2, noteService.getCurrentForTarget(owner, "index_tag", tagId).size());
-    assertEquals(1, noteService.getCurrentForTarget(other, "index_tag", tagId).size());
-    assertEquals("Shared domain note", noteService.getCurrentForTarget(other, "index_tag", tagId).getFirst().value());
-    assertEquals(1, noteService.getForTargetAt(other, "index_tag", tagId, afterShared).size());
+    assertEquals(1, noteService.getForTargetAt(owner, "index_tag", tagId, afterShared).size());
+    assertThrows(
+        SecurityException.class,
+        () ->
+            noteService.update(
+                owner,
+                personal.entityId(),
+                new NoteWriteRequest("index_tag", tagId, "Owner edit", privateSecurityTagId, true)));
 
     NoteVersion updated =
         noteService.update(
-            owner,
+            creator,
             shared.entityId(),
             new NoteWriteRequest("index_tag", tagId, "Shared domain note updated", null, false));
 
     assertEquals(shared.entityId(), updated.entityId());
-    assertEquals(2, noteService.getAllForTarget(owner, "index_tag", tagId).stream()
+    assertEquals(2, noteService.getAllForTarget(creator, "index_tag", tagId).stream()
         .filter(note -> note.entityId().equals(shared.entityId()))
         .count());
 
-    noteService.delete(owner, personal.entityId());
+    noteService.delete(creator, personal.entityId());
 
     assertTrue(
-        noteService.getCurrentForTarget(owner, "index_tag", tagId).stream()
+        noteService.getCurrentForTarget(creator, "index_tag", tagId).stream()
             .noneMatch(note -> note.entityId().equals(personal.entityId())));
-    assertThrows(
-        java.util.NoSuchElementException.class,
-        () -> noteService.getCurrent(other, personal.entityId()));
+    assertThrows(java.util.NoSuchElementException.class, () -> noteService.getCurrent(owner, personal.entityId()));
   }
 
   private AuthenticatedUser insertUser(
@@ -114,6 +119,14 @@ class NoteServiceTest {
           .execute();
     }
 
+    for (String permissionName : permissions) {
+      UUID permissionId = ensurePermission(permissionName);
+      dsl.insertInto(table(name("user_permission")))
+          .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+          .values(UUID.randomUUID(), userId, permissionId)
+          .execute();
+    }
+
     return new AuthenticatedUser(
         userId,
         username,
@@ -136,6 +149,24 @@ class NoteServiceTest {
     dsl.insertInto(table(name("index_category")))
         .columns(field(name("id")), field(name("name")))
         .values(id, categoryName)
+        .execute();
+    return id;
+  }
+
+  private UUID ensurePermission(String permissionName) {
+    UUID existingId =
+        dsl.select(field(name("id"), UUID.class))
+            .from(table(name("index_user_permission")))
+            .where(field(name("name")).eq(permissionName))
+            .fetchOne(field(name("id"), UUID.class));
+    if (existingId != null) {
+      return existingId;
+    }
+
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_user_permission")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, permissionName)
         .execute();
     return id;
   }

@@ -524,11 +524,19 @@ Use those only when you intentionally want to wipe the database volume.
 
 ## Pending Work
 
+Recently completed:
+
+- Event participants now have hospitality fields: `hospitality_granted` and `hospitality_comment`.
+- Hospitality is visible on the event page and editable on the event editor page.
+- New event participants now default `hospitality_granted` to `true`.
+- Event and boon editors now return to their list pages after save/cancel instead of a person page.
+- Owner-role privacy piercing now shows who a private info field, tag, or note belongs to while keeping it read-only for non-creators.
+- Person editor info/tag rows now keep advanced controls in a collapsible tray to reduce UI clutter on desktop and mobile.
+
 - Admin pages still need cleaner user/person permission assignment workflows where needed.
 - Boon history should be polished further if the current first pass needs UX improvement.
 - Fix broken admin person history and rollback
 - Currently accidentally adding a related person to a tag that isn't supposed to have one (Elder/Sire) breaks the website, instead of rmoving it and cleanly adding the child tag pointing to the elder tag.
 - Add Duplicate option for persons, events and boons
-- Make private notes possible for events
 - When adding domain people to gathering, ignore former tags
 - Overzicht boons weergeven als kolommen met Size, Debtor, Creditor en data ipv per card

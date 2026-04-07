@@ -59,6 +59,7 @@ class EnrichedPersonServiceTest {
   @BeforeEach
   void setUp() {
     dsl.deleteFrom(table(name("boon"))).execute();
+    dsl.deleteFrom(table(name("translations_boon"))).execute();
     dsl.deleteFrom(table(name("metadata"))).execute();
     dsl.deleteFrom(table(name("change_set"))).execute();
     dsl.deleteFrom(table(name("rollback_group_target"))).execute();
@@ -171,6 +172,7 @@ class EnrichedPersonServiceTest {
     UUID categoryId = insertCategory("sect", null);
     UUID tagIndexId = insertIndexTag("camarilla", categoryId, null);
     AuthenticatedUser owner = insertUser("owner", Set.of(securityTagId), Set.of());
+    AuthenticatedUser privilegedOwner = insertUser("keeper", Set.of(securityTagId), Set.of("Owner"));
     AuthenticatedUser other = insertUser("other", Set.of(securityTagId), Set.of());
 
     PersonVersion person = personService.create(owner, new PersonWriteRequest(securityTagId, false));
@@ -186,6 +188,7 @@ class EnrichedPersonServiceTest {
         new NoteWriteRequest("index_tag", tagIndexId, "owner private note", securityTagId, true));
 
     EnrichedPerson ownerView = enrichedPersonService.getCurrent(owner, person.entityId());
+    EnrichedPerson privilegedOwnerView = enrichedPersonService.getCurrent(privilegedOwner, person.entityId());
     EnrichedPerson otherView = enrichedPersonService.getCurrent(other, person.entityId());
 
     assertEquals(1, ownerView.infos().size());
@@ -193,6 +196,12 @@ class EnrichedPersonServiceTest {
     assertEquals(owner.id(), ownerView.infos().getFirst().lastEdit().userId());
     assertEquals(owner.id(), ownerView.tags().getFirst().lastEdit().userId());
     assertEquals(1, ownerView.tags().getFirst().notes().size());
+    assertEquals(1, privilegedOwnerView.infos().size());
+    assertEquals(1, privilegedOwnerView.tags().size());
+    assertEquals(owner.id(), privilegedOwnerView.infos().getFirst().lastEdit().userId());
+    assertEquals(owner.id(), privilegedOwnerView.tags().getFirst().lastEdit().userId());
+    assertEquals(1, privilegedOwnerView.tags().getFirst().notes().size());
+    assertEquals(owner.id(), privilegedOwnerView.tags().getFirst().notes().getFirst().lastEdit().userId());
     assertEquals(0, otherView.infos().size());
     assertEquals(0, otherView.tags().size());
   }
@@ -343,6 +352,14 @@ class EnrichedPersonServiceTest {
           .execute();
     }
 
+    for (String role : roles) {
+      UUID permissionId = ensurePermission(role);
+      dsl.insertInto(table(name("user_permission")))
+          .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+          .values(UUID.randomUUID(), userId, permissionId)
+          .execute();
+    }
+
     return new AuthenticatedUser(userId, username, username, "EN", roles);
   }
 
@@ -358,6 +375,24 @@ class EnrichedPersonServiceTest {
     dsl.insertInto(table(name("index_data_security")))
         .columns(field(name("id")), field(name("name")))
         .values(id, securityName)
+        .execute();
+    return id;
+  }
+
+  private UUID ensurePermission(String permissionName) {
+    UUID existingId =
+        dsl.select(field(name("id"), UUID.class))
+            .from(table(name("index_user_permission")))
+            .where(field(name("name")).eq(permissionName))
+            .fetchOne(field(name("id"), UUID.class));
+    if (existingId != null) {
+      return existingId;
+    }
+
+    UUID id = UUID.randomUUID();
+    dsl.insertInto(table(name("index_user_permission")))
+        .columns(field(name("id")), field(name("name")))
+        .values(id, permissionName)
         .execute();
     return id;
   }

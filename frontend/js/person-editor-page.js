@@ -135,7 +135,8 @@ async function loadPerson(id, { duplicateMode = false } = {}) {
             value: info.value || "",
             indexDataSecurityId: info.indexDataSecurityId || null,
             privacyInd: Boolean(info.privacyInd),
-            currentInd: info.currentInd !== false
+            currentInd: info.currentInd !== false,
+            lastEdit: duplicateMode ? null : (info.lastEdit || null)
         }));
         state.tags = (person.tags || []).map((tag) => mapExistingTag(tag, { duplicateMode })).filter(Boolean);
         await render();
@@ -160,6 +161,7 @@ function renderInfos() {
     }
 
     state.infos.forEach((row, index) => {
+        const locked = isPrivacyPierced(row);
         const wrapper = document.createElement("article");
         wrapper.className = "editor-card-row";
 
@@ -183,6 +185,7 @@ function renderInfos() {
         typeSelect.addEventListener("change", () => {
             row.indexId = typeSelect.value || null;
         });
+        typeSelect.disabled = locked;
         typeLabel.appendChild(typeSelect);
         controls.appendChild(typeLabel);
 
@@ -194,61 +197,29 @@ function renderInfos() {
         valueInput.addEventListener("input", () => {
             row.value = valueInput.value;
         });
+        valueInput.disabled = locked;
         valueLabel.appendChild(valueInput);
         controls.appendChild(valueLabel);
 
-        const securityLabel = document.createElement("label");
-        securityLabel.textContent = translateLabel(t, "field-security", "Field security");
-        securityLabel.hidden = dataSecurityOptions.length === 0;
-        const securitySelect = document.createElement("select");
-        populateSecuritySelect(securitySelect, row.indexDataSecurityId);
-        securitySelect.addEventListener("change", () => {
-            row.indexDataSecurityId = securitySelect.value || null;
-        });
-        securityLabel.appendChild(securitySelect);
-        controls.appendChild(securityLabel);
-
-        const privacyLabel = document.createElement("label");
-        privacyLabel.className = "editor-checkbox";
-        const privacyCheckbox = document.createElement("input");
-        privacyCheckbox.type = "checkbox";
-        privacyCheckbox.checked = Boolean(row.privacyInd);
-        privacyCheckbox.addEventListener("change", () => {
-            row.privacyInd = privacyCheckbox.checked;
-        });
-        const privacyText = document.createElement("span");
-        privacyText.textContent = translateLabel(t, "field-private", "Private field");
-        privacyLabel.appendChild(privacyCheckbox);
-        privacyLabel.appendChild(privacyText);
-        controls.appendChild(privacyLabel);
-
-        const currentLabel = document.createElement("label");
-        currentLabel.className = "editor-checkbox";
-        const currentCheckbox = document.createElement("input");
-        currentCheckbox.type = "checkbox";
-        currentCheckbox.checked = row.currentInd !== false;
-        currentCheckbox.addEventListener("change", () => {
-            row.currentInd = currentCheckbox.checked;
-        });
-        const currentText = document.createElement("span");
-        currentText.textContent = translateLabel(t, "current", "Current");
-        currentLabel.appendChild(currentCheckbox);
-        currentLabel.appendChild(currentText);
-        controls.appendChild(currentLabel);
-
         wrapper.appendChild(controls);
-
-        const actions = document.createElement("div");
-        actions.className = "editor-inline-actions";
-        const removeButton = document.createElement("button");
-        removeButton.type = "button";
-        setIconOnlyControl(removeButton, "remove", translateLabel(t, "remove", "Remove"));
-        removeButton.addEventListener("click", () => {
-            state.infos.splice(index, 1);
-            renderInfos();
-        });
-        actions.appendChild(removeButton);
-        wrapper.appendChild(actions);
+        appendPrivacyOwnerHint(wrapper, row, "field-owner", "Private field of");
+        wrapper.appendChild(
+            createAdvancedTray({
+                open: shouldOpenAdvancedTray(row),
+                rows: [
+                    createSecurityControl(row, locked),
+                    createPrivacyControl(row, locked),
+                    createCurrentControl(row, locked),
+                    createRemoveControl({
+                        locked,
+                        onRemove: () => {
+                            state.infos.splice(index, 1);
+                            renderInfos();
+                        }
+                    })
+                ]
+            })
+        );
 
         infoList.appendChild(wrapper);
     });
@@ -262,6 +233,7 @@ async function renderTags() {
     }
 
     for (const [index, row] of state.tags.entries()) {
+        const locked = isPrivacyPierced(row);
         const wrapper = document.createElement("article");
         wrapper.className = "editor-card-row";
 
@@ -292,6 +264,7 @@ async function renderTags() {
             row.personSearchText = "";
             await renderTags();
         });
+        categorySelect.disabled = locked;
         categoryLabel.appendChild(categorySelect);
         controls.appendChild(categoryLabel);
 
@@ -311,74 +284,42 @@ async function renderTags() {
             row.personSearchText = "";
             await renderTags();
         });
+        typeSelect.disabled = locked;
         typeLabel.appendChild(typeSelect);
         controls.appendChild(typeLabel);
 
-        const securityLabel = document.createElement("label");
-        securityLabel.textContent = translateLabel(t, "field-security", "Field security");
-        securityLabel.hidden = dataSecurityOptions.length === 0;
-        const securitySelect = document.createElement("select");
-        populateSecuritySelect(securitySelect, row.indexDataSecurityId);
-        securitySelect.addEventListener("change", () => {
-            row.indexDataSecurityId = securitySelect.value || null;
-        });
-        securityLabel.appendChild(securitySelect);
-        controls.appendChild(securityLabel);
-
-        const privacyLabel = document.createElement("label");
-        privacyLabel.className = "editor-checkbox";
-        const privacyCheckbox = document.createElement("input");
-        privacyCheckbox.type = "checkbox";
-        privacyCheckbox.checked = Boolean(row.privacyInd);
-        privacyCheckbox.addEventListener("change", () => {
-            row.privacyInd = privacyCheckbox.checked;
-        });
-        const privacyText = document.createElement("span");
-        privacyText.textContent = translateLabel(t, "field-private", "Private field");
-        privacyLabel.appendChild(privacyCheckbox);
-        privacyLabel.appendChild(privacyText);
-        controls.appendChild(privacyLabel);
-
-        const currentLabel = document.createElement("label");
-        currentLabel.className = "editor-checkbox";
-        const currentCheckbox = document.createElement("input");
-        currentCheckbox.type = "checkbox";
-        currentCheckbox.checked = row.currentInd !== false;
-        currentCheckbox.addEventListener("change", () => {
-            row.currentInd = currentCheckbox.checked;
-        });
-        const currentText = document.createElement("span");
-        currentText.textContent = translateLabel(t, "current", "Current");
-        currentLabel.appendChild(currentCheckbox);
-        currentLabel.appendChild(currentText);
-        controls.appendChild(currentLabel);
-
         wrapper.appendChild(controls);
+        appendPrivacyOwnerHint(wrapper, row, "tag-owner", "Private tag of");
 
         const definition = tagDefinitionById.get(row.indexId);
         if (definition?.relatedCategoryId) {
-            wrapper.appendChild(await createRelatedTagSelector(row, definition));
+            wrapper.appendChild(await createRelatedTagSelector(row, definition, locked));
         } else if (definition?.relatedIndexTagId) {
-            wrapper.appendChild(createRelatedPersonSelector(row));
+            wrapper.appendChild(createRelatedPersonSelector(row, locked));
         }
-
-        const actions = document.createElement("div");
-        actions.className = "editor-inline-actions";
-        const removeButton = document.createElement("button");
-        removeButton.type = "button";
-        setIconOnlyControl(removeButton, "remove", translateLabel(t, "remove", "Remove"));
-        removeButton.addEventListener("click", async () => {
-            state.tags.splice(index, 1);
-            await renderTags();
-        });
-        actions.appendChild(removeButton);
-        wrapper.appendChild(actions);
+        wrapper.appendChild(
+            createAdvancedTray({
+                open: shouldOpenAdvancedTray(row),
+                rows: [
+                    createSecurityControl(row, locked),
+                    createPrivacyControl(row, locked),
+                    createCurrentControl(row, locked),
+                    createRemoveControl({
+                        locked,
+                        onRemove: async () => {
+                            state.tags.splice(index, 1);
+                            await renderTags();
+                        }
+                    })
+                ]
+            })
+        );
 
         tagList.appendChild(wrapper);
     }
 }
 
-async function createRelatedTagSelector(row, definition) {
+async function createRelatedTagSelector(row, definition, locked = false) {
     const container = document.createElement("div");
     container.className = "stack";
 
@@ -400,12 +341,13 @@ async function createRelatedTagSelector(row, definition) {
     select.addEventListener("change", () => {
         row.relatedIndexTagId = select.value || null;
     });
+    select.disabled = locked;
     label.appendChild(select);
     container.appendChild(label);
     return container;
 }
 
-function createRelatedPersonSelector(row) {
+function createRelatedPersonSelector(row, locked = false) {
     const container = document.createElement("div");
     container.className = "stack";
 
@@ -425,7 +367,11 @@ function createRelatedPersonSelector(row) {
     peopleLabel.textContent = translateLabel(t, "target-person", "Target person");
     const peopleSelect = document.createElement("select");
     peopleSelect.appendChild(new Option(translateLabel(t, "select-person", "Select a person"), ""));
-    const personOptions = row.personOptions?.length ? row.personOptions : people;
+    const personOptions = dedupePersonOptions(
+        row.personOptions?.length ? row.personOptions : people,
+        row.relatedPersonId,
+        row.relatedPersonLabel
+    );
     personOptions.forEach((option) => {
         peopleSelect.appendChild(new Option(option.displayName, option.id, false, option.id === row.relatedPersonId));
     });
@@ -438,6 +384,7 @@ function createRelatedPersonSelector(row) {
         }
         void renderTags();
     });
+    peopleSelect.disabled = locked;
     peopleLabel.appendChild(peopleSelect);
     container.appendChild(peopleLabel);
 
@@ -446,6 +393,7 @@ function createRelatedPersonSelector(row) {
     const searchInput = document.createElement("input");
     searchInput.type = "text";
     searchInput.value = row.personSearchText || row.relatedPersonLabel || "";
+    searchInput.disabled = locked;
     searchLabel.appendChild(searchInput);
     container.appendChild(searchLabel);
 
@@ -454,10 +402,15 @@ function createRelatedPersonSelector(row) {
     const searchButton = document.createElement("button");
     searchButton.type = "button";
     decorateControlWithIcon(searchButton, "search", translateLabel(t, "search", "Search"));
+    searchButton.disabled = locked;
     searchButton.addEventListener("click", async () => {
         const query = searchInput.value.trim();
         row.personSearchText = query;
-        row.personOptions = await referenceApi.people(query, 20).catch(() => []);
+        row.personOptions = dedupePersonOptions(
+            await referenceApi.people(query, 20).catch(() => []),
+            row.relatedPersonId,
+            row.relatedPersonLabel
+        );
         await renderTags();
     });
     searchActions.appendChild(searchButton);
@@ -465,6 +418,7 @@ function createRelatedPersonSelector(row) {
     const clearButton = document.createElement("button");
     clearButton.type = "button";
     decorateControlWithIcon(clearButton, "clear", translateLabel(t, "clear", "Clear"));
+    clearButton.disabled = locked;
     clearButton.addEventListener("click", async () => {
         row.relatedPersonId = null;
         row.relatedPersonLabel = "";
@@ -541,22 +495,165 @@ function mapExistingTag(tag, { duplicateMode = false } = {}) {
         return null;
     }
     const definition = tagDefinitionById.get(tag.indexId);
-    const relatedPersonLabel = tag.target?.type === "person" ? (tag.target.person?.displayName || translateLabel(t, "person", "Person")) : "";
+    const relatedPersonId = definition?.relatedIndexTagId && tag.target?.type === "person"
+        ? (tag.target.person?.id || tag.target.id || null)
+        : null;
+    const relatedPersonLabel = resolveRelatedPersonLabel(tag, relatedPersonId);
     return {
         id: duplicateMode ? null : (tag.id || null),
         categoryId: definition?.categoryId || null,
         indexId: tag.indexId,
         relatedIndexTagId: definition?.relatedCategoryId ? tag.target?.id || null : null,
-        relatedPersonId: definition?.relatedIndexTagId && tag.target?.type === "person" ? tag.target.id : null,
+        relatedPersonId,
         relatedPersonLabel,
         personSearchText: relatedPersonLabel,
-        personOptions: relatedPersonLabel && tag.target?.id
-            ? [{ id: tag.target.id, displayName: relatedPersonLabel }]
+        personOptions: relatedPersonId
+            ? dedupePersonOptions([{ id: relatedPersonId, displayName: relatedPersonLabel }], relatedPersonId, relatedPersonLabel)
             : [...people],
         indexDataSecurityId: tag.indexDataSecurityId || null,
         privacyInd: Boolean(tag.privacyInd),
-        currentInd: tag.currentInd !== false
+        currentInd: tag.currentInd !== false,
+        lastEdit: duplicateMode ? null : (tag.lastEdit || null)
     };
+}
+
+function resolveRelatedPersonLabel(tag, relatedPersonId) {
+    if (!relatedPersonId) {
+        return "";
+    }
+
+    const fallbackLabel = translateLabel(t, "person", "Person");
+    const selectedOption = people.find((option) => option.id === relatedPersonId);
+    if (selectedOption?.displayName) {
+        return selectedOption.displayName;
+    }
+
+    const targetLabel = tag.target?.person?.displayName?.trim();
+    if (targetLabel && targetLabel !== fallbackLabel) {
+        return targetLabel;
+    }
+
+    return targetLabel || "";
+}
+
+function dedupePersonOptions(options, selectedId = null, selectedLabel = "") {
+    const unique = new Map();
+    (options || []).forEach((option) => {
+        if (option?.id) {
+            unique.set(option.id, {
+                id: option.id,
+                displayName: option.displayName || option.name || option.id
+            });
+        }
+    });
+
+    if (selectedId) {
+        unique.set(selectedId, {
+            id: selectedId,
+            displayName: selectedLabel || unique.get(selectedId)?.displayName || selectedId
+        });
+    }
+
+    return [...unique.values()].sort((left, right) => left.displayName.localeCompare(right.displayName));
+}
+
+function isPrivacyPierced(row) {
+    return Boolean(row?.privacyInd && row?.lastEdit?.userId && row.lastEdit.userId !== user?.id);
+}
+
+function shouldOpenAdvancedTray(row) {
+    return Boolean(row?.indexDataSecurityId || row?.privacyInd || row?.currentInd === false || isPrivacyPierced(row));
+}
+
+function appendPrivacyOwnerHint(container, row, translationKey, fallbackLabel) {
+    if (!isPrivacyPierced(row)) {
+        return;
+    }
+    const ownerLine = document.createElement("p");
+    ownerLine.className = "hint";
+    ownerLine.textContent = `${translateLabel(t, translationKey, fallbackLabel)}: ${row.lastEdit.displayName || row.lastEdit.username || translateLabel(t, "unknown", "Unknown")}`;
+    container.appendChild(ownerLine);
+}
+
+function createAdvancedTray({ open = false, rows = [] }) {
+    const tray = document.createElement("details");
+    tray.className = "editor-advanced-tray";
+    tray.open = open;
+
+    const summary = document.createElement("summary");
+    summary.className = "editor-advanced-toggle";
+    summary.setAttribute("aria-label", translateLabel(t, "more-options", "More options"));
+    const summaryText = document.createElement("span");
+    summaryText.className = "visually-hidden";
+    summaryText.textContent = translateLabel(t, "more-options", "More options");
+    summary.appendChild(summaryText);
+    tray.appendChild(summary);
+
+    const content = document.createElement("div");
+    content.className = "editor-advanced-grid";
+    rows.filter(Boolean).forEach((row) => content.appendChild(row));
+    tray.appendChild(content);
+    return tray;
+}
+
+function createSecurityControl(row, locked) {
+    const securityLabel = document.createElement("label");
+    securityLabel.textContent = translateLabel(t, "field-security", "Field security");
+    securityLabel.hidden = dataSecurityOptions.length === 0;
+    const securitySelect = document.createElement("select");
+    populateSecuritySelect(securitySelect, row.indexDataSecurityId);
+    securitySelect.addEventListener("change", () => {
+        row.indexDataSecurityId = securitySelect.value || null;
+    });
+    securitySelect.disabled = locked;
+    securityLabel.appendChild(securitySelect);
+    return securityLabel;
+}
+
+function createPrivacyControl(row, locked) {
+    const privacyLabel = document.createElement("label");
+    privacyLabel.className = "editor-checkbox";
+    const privacyCheckbox = document.createElement("input");
+    privacyCheckbox.type = "checkbox";
+    privacyCheckbox.checked = Boolean(row.privacyInd);
+    privacyCheckbox.addEventListener("change", () => {
+        row.privacyInd = privacyCheckbox.checked;
+    });
+    privacyCheckbox.disabled = locked;
+    const privacyText = document.createElement("span");
+    privacyText.textContent = translateLabel(t, "field-private", "Private field");
+    privacyLabel.appendChild(privacyCheckbox);
+    privacyLabel.appendChild(privacyText);
+    return privacyLabel;
+}
+
+function createCurrentControl(row, locked) {
+    const currentLabel = document.createElement("label");
+    currentLabel.className = "editor-checkbox";
+    const currentCheckbox = document.createElement("input");
+    currentCheckbox.type = "checkbox";
+    currentCheckbox.checked = row.currentInd !== false;
+    currentCheckbox.addEventListener("change", () => {
+        row.currentInd = currentCheckbox.checked;
+    });
+    currentCheckbox.disabled = locked;
+    const currentText = document.createElement("span");
+    currentText.textContent = translateLabel(t, "current", "Current");
+    currentLabel.appendChild(currentCheckbox);
+    currentLabel.appendChild(currentText);
+    return currentLabel;
+}
+
+function createRemoveControl({ locked, onRemove }) {
+    const actions = document.createElement("div");
+    actions.className = "editor-inline-actions";
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    setIconOnlyControl(removeButton, "remove", translateLabel(t, "remove", "Remove"));
+    removeButton.disabled = locked;
+    removeButton.addEventListener("click", onRemove);
+    actions.appendChild(removeButton);
+    return actions;
 }
 
 function normalizeTagPayload(row) {

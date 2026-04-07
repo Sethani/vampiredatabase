@@ -115,7 +115,7 @@ public class TagRepository
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(PERSON_ENTITY_ID_FIELD.eq(personId))
         .and(TAG.CURRENT_IND.eq(true))
-        .and(TAG.PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(METADATA.SEEN_FROM.asc())
         .fetch(this::mapRecord);
   }
@@ -134,7 +134,7 @@ public class TagRepository
         .leftJoin(nextEditUser())
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(PERSON_ENTITY_ID_FIELD.eq(personId))
-        .and(TAG.PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(METADATA.SEEN_FROM.asc())
         .fetch(this::mapRecord);
   }
@@ -150,7 +150,7 @@ public class TagRepository
         .leftJoin(nextEditUser())
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(PERSON_ENTITY_ID_FIELD.eq(personId))
-        .and(TAG.PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(METADATA.SEEN_FROM.asc())
         .fetch(this::mapRecord);
   }
@@ -167,7 +167,7 @@ public class TagRepository
         .leftJoin(nextEditUser())
         .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
         .where(TAG.CURRENT_IND.eq(true))
-        .and(TAG.PRIVACY_IND.eq(false).or(METADATA.CREATED_BY.eq(callerUserId)))
+        .and(visibleTo(callerUserId))
         .orderBy(PERSON_ENTITY_ID_FIELD.asc(), METADATA.SEEN_FROM.asc())
         .fetch(this::mapRecord);
   }

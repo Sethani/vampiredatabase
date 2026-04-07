@@ -110,7 +110,9 @@ class EnrichedEventServiceTest {
 
     EventParticipantVersion createdParticipant =
         eventParticipantService.create(
-            actor, new EventParticipantWriteRequest(event.entityId(), participant.entityId(), "maybe"));
+            actor,
+            new EventParticipantWriteRequest(
+                event.entityId(), participant.entityId(), "maybe", true, "Approved"));
     OffsetDateTime afterParticipantCreate = OffsetDateTime.now();
 
     Thread.sleep(20);
@@ -119,7 +121,8 @@ class EnrichedEventServiceTest {
         eventParticipantService.update(
             actor,
             createdParticipant.entityId(),
-            new EventParticipantWriteRequest(event.entityId(), participant.entityId(), "yes"));
+            new EventParticipantWriteRequest(
+                event.entityId(), participant.entityId(), "yes", false, "Denied later"));
 
     EnrichedEvent eventOnly =
         enrichedEventService.getVersionAt(actor, event.entityId(), afterEventCreate);
@@ -136,6 +139,8 @@ class EnrichedEventServiceTest {
 
     assertEquals(1, withParticipant.participants().size());
     assertEquals("maybe", withParticipant.participants().getFirst().participant().status());
+    assertTrue(withParticipant.participants().getFirst().participant().hospitalityGranted());
+    assertEquals("Approved", withParticipant.participants().getFirst().participant().hospitalityComment());
     assertTrue(withParticipant.participants().getFirst().person().isPresent());
     assertEquals(
         participant.entityId(),
@@ -147,6 +152,8 @@ class EnrichedEventServiceTest {
 
     assertEquals(1, current.participants().size());
     assertEquals("yes", current.participants().getFirst().participant().status());
+    assertFalse(current.participants().getFirst().participant().hospitalityGranted());
+    assertEquals("Denied later", current.participants().getFirst().participant().hospitalityComment());
     assertTrue(current.participants().getFirst().wasEditedInLastRevision());
     assertEquals(updatedParticipant.lastEdit().editedAt(), current.lastEdit().editedAt());
     assertTrue(current.nextEdit().isEmpty());

@@ -9,8 +9,10 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -85,31 +87,23 @@ public class AdminDiagnosticsResource {
   @Tag(name = "Admin")
   public Response executeSql(SqlDiagnosticsRequest request) {
     AuthenticatedUser actor = requireAllowedActor();
-    String sql = validateSql(request);
-
-    LOG.warnf("Developer SQL diagnostics executed by %s (%s)", actor.username(), actor.id());
+    ValidatedSql validated = validateSql(request);
 
     long startedAt = System.nanoTime();
     SqlDiagnosticsResponse payload =
         dsl.connectionResult(
-            connection -> {
-              try (Statement statement = connection.createStatement()) {
-                statement.setQueryTimeout(queryTimeoutSeconds(diagnosticsSqlConfig.timeout()));
-                statement.setMaxRows(diagnosticsSqlConfig.maxRows() + 1);
-                boolean hasResultSet = statement.execute(sql);
-                if (hasResultSet) {
-                  try (ResultSet resultSet = statement.getResultSet()) {
-                    return readResultSet(resultSet, System.nanoTime() - startedAt);
-                  }
-                }
-                return new SqlDiagnosticsResponse(
-                    List.of(),
-                    List.of(),
-                    statement.getUpdateCount(),
-                    false,
-                    Duration.ofNanos(System.nanoTime() - startedAt).toMillis());
-              }
-            });
+            connection -> executeValidatedSql(connection, validated, startedAt));
+
+    LOG.warnf(
+        "Developer SQL diagnostics executed by %s (%s): type=%s mutating=%s dryRun=%s rows=%d durationMs=%d sql=%s",
+        actor.username(),
+        actor.id(),
+        payload.statementType(),
+        payload.mutating(),
+        payload.dryRun(),
+        payload.rowCount(),
+        payload.durationMs(),
+        abbreviateSql(validated.sql()));
 
     return Response.ok(payload).build();
   }
@@ -126,7 +120,7 @@ public class AdminDiagnosticsResource {
     return actor;
   }
 
-  private String validateSql(SqlDiagnosticsRequest request) {
+  private ValidatedSql validateSql(SqlDiagnosticsRequest request) {
     if (request == null || request.sql() == null || request.sql().isBlank()) {
       throw new BadRequestException("SQL query is required");
     }
@@ -146,12 +140,19 @@ public class AdminDiagnosticsResource {
           "Only SELECT, INSERT, UPDATE, and DELETE style SQL statements are allowed");
     }
     for (String blockedKeyword : BLOCKED_KEYWORDS) {
-      if (normalized.contains(blockedKeyword)) {
+      if (containsKeyword(normalized, blockedKeyword)) {
         throw new BadRequestException("Potentially mutating SQL is not allowed");
       }
     }
+    String statementType = statementType(normalized, firstKeyword);
+    boolean mutating = isMutating(statementType);
+    boolean dryRun = request.dryRun() != null && request.dryRun();
+    boolean confirmMutating = request.confirmMutating() != null && request.confirmMutating();
+    if (mutating && !confirmMutating) {
+      throw new BadRequestException("Mutating SQL requires explicit confirmation");
+    }
 
-    return sql;
+    return new ValidatedSql(sql, statementType, mutating, dryRun);
   }
 
   private SqlDiagnosticsResponse readResultSet(ResultSet resultSet, long durationNanos)
@@ -177,13 +178,17 @@ public class AdminDiagnosticsResource {
     }
 
     return new SqlDiagnosticsResponse(
+        "select",
+        false,
+        false,
         columns, rows, rows.size(), truncated, Duration.ofNanos(durationNanos).toMillis());
   }
 
   private String normalizeSql(String sql) {
     String withoutBlockComments = sql.replaceAll("(?s)/\\*.*?\\*/", " ");
     String withoutLineComments = withoutBlockComments.replaceAll("(?m)--.*?$", " ");
-    return withoutLineComments.replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT);
+    String withoutStrings = withoutLineComments.replaceAll("'(?:''|[^'])*'", " ? ");
+    return withoutStrings.replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT);
   }
 
   private String firstKeyword(String normalized) {
@@ -195,4 +200,127 @@ public class AdminDiagnosticsResource {
     long seconds = Math.max(1L, timeout.toSeconds());
     return Math.toIntExact(seconds);
   }
+
+  private SqlDiagnosticsResponse executeValidatedSql(
+      Connection connection, ValidatedSql validated, long startedAt) throws SQLException {
+    boolean transactional = validated.mutating() || validated.dryRun();
+    boolean originalAutoCommit = connection.getAutoCommit();
+
+    if (transactional) {
+      connection.setAutoCommit(false);
+    }
+
+    try (Statement statement = connection.createStatement()) {
+      statement.setQueryTimeout(queryTimeoutSeconds(diagnosticsSqlConfig.timeout()));
+      statement.setMaxRows(diagnosticsSqlConfig.maxRows() + 1);
+      boolean hasResultSet = statement.execute(validated.sql());
+
+      SqlDiagnosticsResponse payload;
+      if (hasResultSet) {
+        try (ResultSet resultSet = statement.getResultSet()) {
+          payload = readResultSet(resultSet, System.nanoTime() - startedAt, validated);
+        }
+      } else {
+        payload =
+            new SqlDiagnosticsResponse(
+                validated.statementType(),
+                validated.mutating(),
+                validated.dryRun(),
+                List.of(),
+                List.of(),
+                statement.getUpdateCount(),
+                false,
+                Duration.ofNanos(System.nanoTime() - startedAt).toMillis());
+      }
+
+      if (transactional) {
+        if (validated.dryRun()) {
+          connection.rollback();
+        } else {
+          connection.commit();
+        }
+      }
+
+      return payload;
+    } catch (SQLException exception) {
+      if (transactional) {
+        connection.rollback();
+      }
+      throw exception;
+    } finally {
+      if (transactional) {
+        connection.setAutoCommit(originalAutoCommit);
+      }
+    }
+  }
+
+  private SqlDiagnosticsResponse readResultSet(
+      ResultSet resultSet, long durationNanos, ValidatedSql validated) throws SQLException {
+    ResultSetMetaData metaData = resultSet.getMetaData();
+    List<String> columns = new ArrayList<>();
+    for (int index = 1; index <= metaData.getColumnCount(); index++) {
+      columns.add(metaData.getColumnLabel(index));
+    }
+
+    List<Map<String, Object>> rows = new ArrayList<>();
+    boolean truncated = false;
+    while (resultSet.next()) {
+      if (rows.size() >= diagnosticsSqlConfig.maxRows()) {
+        truncated = true;
+        break;
+      }
+      LinkedHashMap<String, Object> row = new LinkedHashMap<>();
+      for (int index = 1; index <= metaData.getColumnCount(); index++) {
+        row.put(columns.get(index - 1), resultSet.getObject(index));
+      }
+      rows.add(row);
+    }
+
+    return new SqlDiagnosticsResponse(
+        validated.statementType(),
+        validated.mutating(),
+        validated.dryRun(),
+        columns,
+        rows,
+        rows.size(),
+        truncated,
+        Duration.ofNanos(durationNanos).toMillis());
+  }
+
+  private boolean containsKeyword(String normalized, String keyword) {
+    String trimmedKeyword = keyword.trim();
+    return java.util.regex.Pattern.compile("\\b" + java.util.regex.Pattern.quote(trimmedKeyword) + "\\b")
+        .matcher(normalized)
+        .find();
+  }
+
+  private String statementType(String normalized, String firstKeyword) {
+    if (!"with".equals(firstKeyword)) {
+      return firstKeyword;
+    }
+    if (containsKeyword(normalized, "delete")) {
+      return "delete";
+    }
+    if (containsKeyword(normalized, "update")) {
+      return "update";
+    }
+    if (containsKeyword(normalized, "insert")) {
+      return "insert";
+    }
+    return "select";
+  }
+
+  private boolean isMutating(String statementType) {
+    return Set.of("insert", "update", "delete").contains(statementType);
+  }
+
+  private String abbreviateSql(String sql) {
+    String compact = sql.replaceAll("\\s+", " ").trim();
+    if (compact.length() <= 240) {
+      return compact;
+    }
+    return compact.substring(0, 237) + "...";
+  }
+
+  private record ValidatedSql(String sql, String statementType, boolean mutating, boolean dryRun) {}
 }

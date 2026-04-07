@@ -24,6 +24,8 @@ public class EventParticipantRepository
   private static final Field<UUID> EVENT_ENTITY_ID_FIELD = EVENT_PARTICIPANT.EVENT_ENTITY_ID;
   private static final Field<UUID> PARTICIPANT_ENTITY_ID_FIELD =
       EVENT_PARTICIPANT.PARTICIPANT_ENTITY_ID;
+  private static final Field<Boolean> HOSPITALITY_GRANTED_FIELD =
+      EVENT_PARTICIPANT.HOSPITALITY_GRANTED;
   private static final Field<Boolean> CURRENT_IND_FIELD = EVENT_PARTICIPANT.CURRENT_IND;
 
   public EventParticipantRepository(VersionedMetadataQuery versionedMetadataQuery) {
@@ -77,6 +79,8 @@ public class EventParticipantRepository
         EVENT_ENTITY_ID_FIELD,
         PARTICIPANT_ENTITY_ID_FIELD,
         EVENT_PARTICIPANT.STATUS,
+        HOSPITALITY_GRANTED_FIELD,
+        EVENT_PARTICIPANT.HOSPITALITY_COMMENT,
         CURRENT_IND_FIELD);
   }
 
@@ -92,6 +96,8 @@ public class EventParticipantRepository
         record.get(EVENT_ENTITY_ID_FIELD),
         record.get(PARTICIPANT_ENTITY_ID_FIELD),
         record.get(EVENT_PARTICIPANT.STATUS),
+        Boolean.TRUE.equals(record.get(HOSPITALITY_GRANTED_FIELD)),
+        record.get(EVENT_PARTICIPANT.HOSPITALITY_COMMENT),
         Boolean.TRUE.equals(record.get(CURRENT_IND_FIELD)));
   }
 
@@ -105,6 +111,8 @@ public class EventParticipantRepository
           EVENT_PARTICIPANT.EVENT_ENTITY_ID,
           EVENT_PARTICIPANT.PARTICIPANT_ENTITY_ID,
           EVENT_PARTICIPANT.STATUS,
+          EVENT_PARTICIPANT.HOSPITALITY_GRANTED,
+          EVENT_PARTICIPANT.HOSPITALITY_COMMENT,
           EVENT_PARTICIPANT.CURRENT_IND
         },
         new Object[] {
@@ -113,6 +121,8 @@ public class EventParticipantRepository
           request.eventEntityId(),
           request.participantEntityId(),
           request.status(),
+          request.hospitalityGranted(),
+          request.hospitalityComment(),
           true
         });
   }

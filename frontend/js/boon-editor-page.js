@@ -55,7 +55,7 @@ creditorPickerMount.replaceChildren(creditorPicker.container);
 
 if (personId) {
     debtorPicker.setSelected(personId, "");
-    cancelLink.href = `/person.html?id=${encodeURIComponent(personId)}#boons`;
+    cancelLink.href = "/boons.html";
 }
 
 subtitle.textContent = boonId
@@ -65,7 +65,7 @@ subtitle.textContent = boonId
         : translateLabel(t, "boon-editor-subtitle", "Create or update a boon.");
 
 if (duplicateId) {
-    cancelLink.href = `/boon.html?id=${encodeURIComponent(duplicateId)}`;
+    cancelLink.href = "/boons.html";
 }
 
 if (boonId) {
@@ -95,7 +95,7 @@ form.addEventListener("submit", async (event) => {
 
     try {
         await (boonId ? boonApi.replace(boonId, payload) : boonApi.create(payload));
-        window.location.href = `/person.html?id=${encodeURIComponent(payload.debtorId)}#boons`;
+        window.location.href = "/boons.html";
     } catch (error) {
         setStatus(error.message || translateLabel(t, "boon-save-failed", "Boon save failed."), true);
     }

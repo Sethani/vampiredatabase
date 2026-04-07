@@ -91,8 +91,9 @@ function renderEvent(item) {
     }
 
     item.participants.forEach((entry) => {
-        const line = document.createElement("p");
-        line.className = "relation-meta";
+        const card = document.createElement("article");
+        card.className = "relation-card stack relation-card-compact";
+
         const link = document.createElement("a");
         const personId = entry.person?.entityId || entry.person?.id;
         link.href = personId ? `/person.html?id=${encodeURIComponent(personId)}` : "#";
@@ -100,8 +101,18 @@ function renderEvent(item) {
         if (!personId) {
             link.removeAttribute("href");
         }
-        line.appendChild(link);
-        participants.appendChild(line);
+        card.appendChild(link);
+        card.appendChild(createMetaLine(
+            entry.participant?.hospitalityGranted
+                ? translateLabel(t, "hospitality-granted", "Hospitality granted")
+                : translateLabel(t, "hospitality-denied", "Hospitality denied")
+        ));
+        if (entry.participant?.hospitalityComment) {
+            card.appendChild(createMetaLine(
+                `${translateLabel(t, "hospitality-comment", "Hospitality comment")}: ${entry.participant.hospitalityComment}`
+            ));
+        }
+        participants.appendChild(card);
     });
 }
 
@@ -123,6 +134,7 @@ function renderNotes(eventNotes) {
 function createEventNoteCard(note) {
     const block = document.createElement("article");
     block.className = "note-card stack";
+    const locked = isPrivacyPiercedNote(note);
 
     const visibility = document.createElement("span");
     visibility.className = `note-privacy-badge${note.privacyInd ? " is-private" : ""}`;
@@ -134,8 +146,9 @@ function createEventNoteCard(note) {
     const body = document.createElement("p");
     body.textContent = note.value || "";
     block.appendChild(body);
+    appendNoteOwnerHint(block, note, "note-owner", "Private note of");
 
-    if (!canWriteEventNotes()) {
+    if (!canWriteEventNotes() || locked) {
         return block;
     }
 
@@ -279,6 +292,21 @@ function createHint(text) {
 
 function canWriteEventNotes() {
     return user.permissions?.includes("Keeper") || user.permissions?.includes("Admin");
+}
+
+function isPrivacyPiercedNote(note) {
+    return Boolean(note?.privacyInd && note?.lastEdit?.userId && note.lastEdit.userId !== user?.id);
+}
+
+function appendNoteOwnerHint(container, note, translationKey, fallbackLabel) {
+    if (!isPrivacyPiercedNote(note)) {
+        return;
+    }
+    container.appendChild(
+        createMetaLine(
+            `${translateLabel(t, translationKey, fallbackLabel)}: ${note.lastEdit.displayName || note.lastEdit.username || translateLabel(t, "unknown", "Unknown")}`
+        )
+    );
 }
 
 function formatDate(value) {
