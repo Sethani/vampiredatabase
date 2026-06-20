@@ -25,6 +25,14 @@ const activeCheckbox = document.getElementById("admin-user-active");
 const permissionsRoot = document.getElementById("admin-user-permissions");
 const securityRoot = document.getElementById("admin-user-security");
 const deleteButton = document.getElementById("admin-user-delete");
+const passwordGenerateCheckbox = document.getElementById("admin-user-password-generate");
+const passwordInput = document.getElementById("admin-user-password");
+const passwordRevokeCheckbox = document.getElementById("admin-user-password-revoke");
+const resetPasswordButton = document.getElementById("admin-user-reset-password");
+const copyPasswordButton = document.getElementById("admin-user-copy-password");
+const passwordResultRow = document.getElementById("admin-user-password-result-row");
+const passwordResultInput = document.getElementById("admin-user-password-result");
+const passwordStatus = document.getElementById("admin-user-password-status");
 
 const state = {
     users: [],
@@ -39,6 +47,9 @@ await Promise.all([loadReferences(), loadUsers()]);
 form.addEventListener("submit", handleSave);
 personSearch.addEventListener("input", handlePersonSearch);
 deleteButton?.addEventListener("click", handleDeleteUser);
+passwordGenerateCheckbox?.addEventListener("change", updatePasswordMode);
+resetPasswordButton?.addEventListener("click", handlePasswordReset);
+copyPasswordButton?.addEventListener("click", handleCopyPassword);
 
 async function loadReferences() {
     const [permissionOptions, securityOptions, peopleOptions] = await Promise.all([
@@ -110,6 +121,8 @@ function renderForm() {
     displayNameInput.value = access.user.displayName || "";
     emailInput.value = access.user.email || "";
     activeCheckbox.checked = Boolean(access.user.active);
+    resetPasswordResult();
+    updatePasswordMode();
     renderPersonOptions(access.user.personEntityId);
     renderChecklist(
         permissionsRoot,
@@ -244,6 +257,110 @@ async function handleDeleteUser() {
     }
 }
 
+async function handlePasswordReset() {
+    if (!state.selectedUserId || !state.selectedAccess?.user) {
+        return;
+    }
+
+    const generatePassword = Boolean(passwordGenerateCheckbox?.checked);
+    const password = passwordInput?.value?.trim() || "";
+    if (!generatePassword && !password) {
+        setPasswordStatus(
+            translateLabel(t, "temporary-password-required", "Enter a temporary password or enable generation."),
+            true
+        );
+        return;
+    }
+
+    const label = state.selectedAccess.user.username || translateLabel(t, "user", "User");
+    const confirmed = window.confirm(
+        `${translateLabel(t, "reset-password-confirmation", "Reset the password for this user?")} ${label}`
+    );
+    if (!confirmed) {
+        return;
+    }
+
+    setPasswordBusy(true);
+    resetPasswordResult();
+    setPasswordStatus(translateLabel(t, "resetting-password", "Resetting password..."), false);
+
+    try {
+        const result = await adminApi.resetUserPassword(state.selectedUserId, {
+            generatePassword,
+            password: generatePassword ? null : password,
+            revokeSessions: Boolean(passwordRevokeCheckbox?.checked)
+        });
+        passwordResultInput.value = result?.temporaryPassword || "";
+        passwordResultRow.classList.remove("hidden");
+        copyPasswordButton.classList.remove("hidden");
+        passwordInput.value = "";
+        setPasswordStatus(
+            translateLabel(
+                t,
+                "password-reset-complete",
+                "Password reset. Copy it now; it will not be shown again after leaving this user."
+            ),
+            false
+        );
+    } catch (error) {
+        setPasswordStatus(error.message || translateLabel(t, "password-reset-failed", "Password could not be reset."), true);
+    } finally {
+        setPasswordBusy(false);
+        updatePasswordMode();
+    }
+}
+
+async function handleCopyPassword() {
+    const value = passwordResultInput?.value || "";
+    if (!value) {
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(value);
+        setPasswordStatus(translateLabel(t, "password-copied", "Temporary password copied."), false);
+    } catch {
+        passwordResultInput.focus();
+        passwordResultInput.select();
+        setPasswordStatus(translateLabel(t, "password-copy-manual", "Select and copy the temporary password."), false);
+    }
+}
+
+function updatePasswordMode() {
+    const generatePassword = Boolean(passwordGenerateCheckbox?.checked);
+    if (passwordInput) {
+        passwordInput.disabled = generatePassword || Boolean(resetPasswordButton?.disabled);
+        passwordInput.required = !generatePassword;
+    }
+}
+
+function resetPasswordResult() {
+    if (passwordResultInput) {
+        passwordResultInput.value = "";
+    }
+    passwordResultRow?.classList.add("hidden");
+    copyPasswordButton?.classList.add("hidden");
+    setPasswordStatus("", false);
+}
+
+function setPasswordBusy(busy) {
+    if (resetPasswordButton) {
+        resetPasswordButton.disabled = busy;
+        resetPasswordButton.textContent = busy
+            ? translateLabel(t, "resetting", "Resetting...")
+            : translateLabel(t, "reset-password", "Reset password");
+    }
+    if (passwordInput && busy) {
+        passwordInput.disabled = true;
+    }
+    if (passwordGenerateCheckbox) {
+        passwordGenerateCheckbox.disabled = busy;
+    }
+    if (passwordRevokeCheckbox) {
+        passwordRevokeCheckbox.disabled = busy;
+    }
+}
+
 function clearForm() {
     title.textContent = translateLabel(t, "admin-user-editor", "Access editor");
     subtitle.textContent = translateLabel(
@@ -257,6 +374,9 @@ function clearForm() {
     personSearch.value = "";
     personSelect.replaceChildren();
     activeCheckbox.checked = false;
+    passwordInput.value = "";
+    resetPasswordResult();
+    updatePasswordMode();
     permissionsRoot.replaceChildren();
     securityRoot.replaceChildren();
 }
@@ -264,4 +384,9 @@ function clearForm() {
 function setStatus(message, isError) {
     status.textContent = message;
     status.classList.toggle("error", Boolean(isError));
+}
+
+function setPasswordStatus(message, isError) {
+    passwordStatus.textContent = message;
+    passwordStatus.classList.toggle("error", Boolean(isError));
 }

@@ -260,6 +260,7 @@
                             <generateSupportingFiles>false</generateSupportingFiles>
                             <configOptions>
                                 <dateLibrary>java8</dateLibrary>
+                                <hideGenerationTimestamp>true</hideGenerationTimestamp>
                                 <generatePom>false</generatePom>
                                 <interfaceOnly>true</interfaceOnly>
                                 <returnResponse>true</returnResponse>

@@ -7,6 +7,7 @@ import static nl.sol.vampiredatabase.jooq.Tables.USER_PERMISSION;
 import static nl.sol.vampiredatabase.jooq.Tables.USERS;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -96,6 +97,22 @@ public class UserRepository {
     }
 
     return findByIdInternal(tx, id).orElseThrow();
+  }
+
+  public UserProfile updatePasswordHash(UUID id, String passwordHash) {
+    boolean updated =
+        dsl.update(USERS)
+                .set(USERS.PASSWORD_HASH, passwordHash)
+                .set(USERS.UPDATED_AT, OffsetDateTime.now())
+                .where(USERS.ID.eq(id))
+                .execute()
+            == 1;
+
+    if (!updated) {
+      return null;
+    }
+
+    return findByIdInternal(dsl, id).orElseThrow();
   }
 
   public Set<String> findPermissionNamesByUserId(UUID userId) {
