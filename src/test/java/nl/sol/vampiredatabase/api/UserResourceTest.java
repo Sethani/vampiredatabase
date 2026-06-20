@@ -9,10 +9,12 @@ import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import nl.sol.vampiredatabase.auth.service.PasswordService;
 import nl.sol.vampiredatabase.testing.PostgresTestResource;
@@ -261,6 +263,121 @@ class UserResourceTest {
         .body("user.personEntityId", equalTo(personEntityId.toString()))
         .body("user.active", equalTo(true))
         .body("user.permissions", hasItems("Admin", "Read"));
+  }
+
+  @Test
+  void adminCanResetUserPasswordAndRevokeRefreshTokens() {
+    registerUser("bootstrap_admin", "Secret123!");
+    String targetUserId = registerUser("target_user", "Secret123!");
+    String adminAccessToken = loginAndGetAccessToken("bootstrap_admin", "Secret123!");
+    UUID refreshTokenId = UUID.randomUUID();
+
+    dsl.insertInto(table(name("refresh_tokens")))
+        .columns(
+            field(name("id")),
+            field(name("user_id")),
+            field(name("token_hash")),
+            field(name("expires_at")))
+        .values(
+            refreshTokenId,
+            UUID.fromString(targetUserId),
+            "hash-" + refreshTokenId,
+            OffsetDateTime.now().plusDays(1))
+        .execute();
+
+    String temporaryPassword =
+        given()
+            .auth()
+            .oauth2(adminAccessToken)
+            .contentType(ContentType.JSON)
+            .body("{\"generatePassword\":true,\"revokeSessions\":true}")
+            .when()
+            .post("/api/admin/users/{id}/password-reset", targetUserId)
+            .then()
+            .statusCode(200)
+            .body("temporaryPassword", notNullValue())
+            .body("user.id", equalTo(targetUserId))
+            .body("revokedRefreshTokenCount", equalTo(1))
+            .extract()
+            .path("temporaryPassword");
+
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"username\":\"target_user\",\"password\":\"Secret123!\"}")
+        .when()
+        .post("/api/auth/login")
+        .then()
+        .statusCode(401);
+
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"username\":\"target_user\",\"password\":\"" + temporaryPassword + "\"}")
+        .when()
+        .post("/api/auth/login")
+        .then()
+        .statusCode(200)
+        .body("user.username", equalTo("target_user"));
+
+    assertNotNull(
+        dsl.select(field(name("revoked_at"), OffsetDateTime.class))
+            .from(table(name("refresh_tokens")))
+            .where(field(name("id"), UUID.class).eq(refreshTokenId))
+            .fetchOne(field(name("revoked_at"), OffsetDateTime.class)));
+  }
+
+  @Test
+  void adminCanSetSpecificTemporaryPasswordWithoutRevokingSessions() {
+    registerUser("bootstrap_admin", "Secret123!");
+    String targetUserId = registerUser("target_user", "Secret123!");
+    String adminAccessToken = loginAndGetAccessToken("bootstrap_admin", "Secret123!");
+
+    given()
+        .auth()
+        .oauth2(adminAccessToken)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "generatePassword": false,
+              "password": "Manual123!",
+              "revokeSessions": false
+            }
+            """)
+        .when()
+        .post("/api/admin/users/{id}/password-reset", targetUserId)
+        .then()
+        .statusCode(200)
+        .body("temporaryPassword", equalTo("Manual123!"))
+        .body("revokedRefreshTokenCount", equalTo(0));
+
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"username\":\"target_user\",\"password\":\"Manual123!\"}")
+        .when()
+        .post("/api/auth/login")
+        .then()
+        .statusCode(200);
+  }
+
+  @Test
+  void nonAdminCannotResetAnotherUsersPassword() {
+    registerUser("bootstrap_admin", "Secret123!");
+    String targetUserId = registerUser("target_user", "Secret123!");
+    UUID plainUserId = insertUser("plain_user", "Secret123!", null);
+    String plainAccessToken = loginAndGetAccessToken("plain_user", "Secret123!");
+
+    given()
+        .auth()
+        .oauth2(plainAccessToken)
+        .contentType(ContentType.JSON)
+        .body("{\"generatePassword\":true}")
+        .when()
+        .post("/api/admin/users/{id}/password-reset", targetUserId)
+        .then()
+        .statusCode(403);
+
+    org.junit.jupiter.api.Assertions.assertTrue(
+        dsl.fetchExists(table(name("users")), field(name("id"), UUID.class).eq(plainUserId)));
   }
 
   @Test

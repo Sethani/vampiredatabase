@@ -4,6 +4,8 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -15,6 +17,8 @@ import java.time.OffsetDateTime;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import nl.sol.vampiredatabase.api.mapper.ApiModelMapper;
+import nl.sol.vampiredatabase.api.model.AdminPasswordResetRequest;
+import nl.sol.vampiredatabase.api.model.AdminPasswordResetResponse;
 import nl.sol.vampiredatabase.auth.service.AuthConfig;
 import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.auth.service.UserService;
@@ -118,5 +122,26 @@ public class AdminResource {
             apiModelMapper.toAdminUserAccessResponse(
                 userService.updateAdminAccess(actor, id, adminUserAccessRequest)))
         .build();
+  }
+
+  @RolesAllowed("Admin")
+  @Tag(name = "Admin")
+  @POST
+  @Path("/users/{id}/password-reset")
+  public Response resetUserPassword(
+      @PathParam("id") UUID id, AdminPasswordResetRequest adminPasswordResetRequest) {
+    try {
+      var result =
+          userService.resetPassword(
+              authService.authenticatedUser(jsonWebToken), id, adminPasswordResetRequest);
+      return Response.ok(
+              new AdminPasswordResetResponse(
+                  result.temporaryPassword(),
+                  apiModelMapper.toUserResponse(result.user()),
+                  result.revokedRefreshTokenCount()))
+          .build();
+    } catch (NoSuchElementException exception) {
+      throw new NotFoundException(exception.getMessage());
+    }
   }
 }
