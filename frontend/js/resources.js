@@ -166,6 +166,9 @@ export const adminApi = {
     replaceUserAccess(id, payload, options = {}) {
         return apiPut(`/api/admin/users/${encodeURIComponent(id)}/access`, payload, options);
     },
+    resetUserPassword(id, payload, options = {}) {
+        return apiPost(`/api/admin/users/${encodeURIComponent(id)}/password-reset`, payload, options);
+    },
     personHistory(id, options = {}) {
         return apiGet(`/api/admin/person/${encodeURIComponent(id)}/history`, options);
     },

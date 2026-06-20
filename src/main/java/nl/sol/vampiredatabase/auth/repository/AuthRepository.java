@@ -118,6 +118,16 @@ public class AuthRepository {
         .execute();
   }
 
+  public int revokeActiveRefreshTokensForUser(UUID userId) {
+    OffsetDateTime revokedAt = OffsetDateTime.now();
+    return dsl.update(REFRESH_TOKENS)
+        .set(REFRESH_TOKENS.REVOKED_AT, revokedAt)
+        .set(REFRESH_TOKENS.LAST_USED_AT, revokedAt)
+        .where(REFRESH_TOKENS.USER_ID.eq(userId))
+        .and(REFRESH_TOKENS.REVOKED_AT.isNull())
+        .execute();
+  }
+
   public void rotateRefreshToken(UUID previousTokenId, UUID nextTokenId) {
     dsl.update(REFRESH_TOKENS)
         .set(REFRESH_TOKENS.REPLACED_BY_TOKEN_ID, nextTokenId)

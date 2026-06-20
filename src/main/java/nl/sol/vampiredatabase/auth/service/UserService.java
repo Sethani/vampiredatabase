@@ -3,6 +3,7 @@ package nl.sol.vampiredatabase.auth.service;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
+import java.security.SecureRandom;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
@@ -11,7 +12,9 @@ import nl.sol.vampiredatabase.auth.model.AdminUserAccess;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.model.UserProfile;
 import nl.sol.vampiredatabase.auth.model.UserUpsertCommand;
+import nl.sol.vampiredatabase.auth.repository.AuthRepository;
 import nl.sol.vampiredatabase.auth.repository.UserRepository;
+import nl.sol.vampiredatabase.api.model.AdminPasswordResetRequest;
 import nl.sol.vampiredatabase.generated.model.AdminUserAccessRequest;
 import nl.sol.vampiredatabase.generated.model.UserCreateRequest;
 import nl.sol.vampiredatabase.generated.model.UserUpdateRequest;
@@ -26,6 +29,9 @@ public class UserService {
   private static final String DEFAULT_LANGUAGE_ID = "EN";
   private static final String DEFAULT_ESCAPE_WEBSITE = "www.domain-utrecht.nl";
   private static final String DEFAULT_STYLESHEET = "business";
+  private static final String GENERATED_PASSWORD_CHARS =
+      "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%?";
+  private static final int GENERATED_PASSWORD_LENGTH = 16;
   private static final java.util.regex.Pattern EMAIL_PATTERN =
       java.util.regex.Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
   private static final java.util.regex.Pattern PASSWORD_LETTER_PATTERN =
@@ -36,18 +42,22 @@ public class UserService {
       java.util.regex.Pattern.compile("[^A-Za-z0-9]");
 
   private final UserRepository userRepository;
+  private final AuthRepository authRepository;
   private final PasswordService passwordService;
   private final AuthConfig authConfig;
   private final PersonRepository personRepository;
   private final DSLContext dsl;
+  private final SecureRandom secureRandom = new SecureRandom();
 
   public UserService(
       UserRepository userRepository,
+      AuthRepository authRepository,
       PasswordService passwordService,
       AuthConfig authConfig,
       PersonRepository personRepository,
       DSLContext dsl) {
     this.userRepository = userRepository;
+    this.authRepository = authRepository;
     this.passwordService = passwordService;
     this.authConfig = authConfig;
     this.personRepository = personRepository;
@@ -253,12 +263,62 @@ public class UserService {
     }
   }
 
+  public PasswordResetResult resetPassword(
+      AuthenticatedUser actor, UUID targetUserId, AdminPasswordResetRequest request) {
+    requireActiveAdmin(actor);
+
+    String temporaryPassword = selectPassword(request);
+    if (!isStrongPassword(temporaryPassword)) {
+      throw new BadRequestException(
+          "Password must be at least 8 characters and include a letter, a number, and a special character");
+    }
+
+    UserProfile updated =
+        userRepository.updatePasswordHash(targetUserId, passwordService.hash(temporaryPassword.trim()));
+    if (updated == null) {
+      throw new NoSuchElementException("User not found");
+    }
+
+    boolean revokeSessions = request == null || request.revokeSessions() == null || request.revokeSessions();
+    int revokedRefreshTokenCount =
+        revokeSessions ? authRepository.revokeActiveRefreshTokensForUser(targetUserId) : 0;
+
+    return new PasswordResetResult(updated, temporaryPassword.trim(), revokedRefreshTokenCount);
+  }
+
   private void requireOwnerTransferActor(AuthenticatedUser actor, UUID targetUserId) {
     if (!actor.permissions().contains(OWNER_PERMISSION)) {
       throw new ForbiddenException("Owner role can only be reassigned by the current owner");
     }
     if (actor.id().equals(targetUserId)) {
       throw new BadRequestException("Owner role can only be reassigned while editing another user");
+    }
+  }
+
+  private void requireActiveAdmin(AuthenticatedUser actor) {
+    if (!actor.active() || !actor.permissions().contains(authConfig.adminRole())) {
+      throw new ForbiddenException("User cannot reset passwords");
+    }
+  }
+
+  private String selectPassword(AdminPasswordResetRequest request) {
+    boolean generatePassword = request == null || request.generatePassword() == null || request.generatePassword();
+    if (generatePassword || request.password() == null || request.password().isBlank()) {
+      return generatePassword();
+    }
+    return request.password().trim();
+  }
+
+  private String generatePassword() {
+    while (true) {
+      StringBuilder password = new StringBuilder(GENERATED_PASSWORD_LENGTH);
+      for (int index = 0; index < GENERATED_PASSWORD_LENGTH; index++) {
+        password.append(GENERATED_PASSWORD_CHARS.charAt(secureRandom.nextInt(GENERATED_PASSWORD_CHARS.length())));
+      }
+      String value = password.toString();
+      if (isStrongPassword(value)) {
+        return value;
+      }
     }
   }
 
@@ -367,4 +427,7 @@ public class UserService {
         && PASSWORD_NUMBER_PATTERN.matcher(trimmed).find()
         && PASSWORD_SPECIAL_PATTERN.matcher(trimmed).find();
   }
+
+  public record PasswordResetResult(
+      UserProfile user, String temporaryPassword, int revokedRefreshTokenCount) {}
 }

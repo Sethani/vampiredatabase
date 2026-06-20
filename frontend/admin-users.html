@@ -81,6 +81,31 @@
                 <div id="admin-user-security" class="checklist-grid"></div>
             </section>
 
+            <section class="stack">
+                <h3 data-translation-key="password-reset">Password reset</h3>
+                <label class="editor-checkbox">
+                    <input id="admin-user-password-generate" type="checkbox" checked>
+                    <span data-translation-key="generate-temporary-password">Generate temporary password</span>
+                </label>
+                <label>
+                    <span data-translation-key="temporary-password">Temporary password</span>
+                    <input id="admin-user-password" type="password" autocomplete="new-password" disabled>
+                </label>
+                <label class="editor-checkbox">
+                    <input id="admin-user-password-revoke" type="checkbox" checked>
+                    <span data-translation-key="revoke-user-sessions">Revoke existing sessions</span>
+                </label>
+                <div class="toolbar">
+                    <button id="admin-user-reset-password" type="button" class="quiet-button" data-translation-key="reset-password">Reset password</button>
+                    <button id="admin-user-copy-password" type="button" class="quiet-button hidden" data-translation-key="copy-password">Copy password</button>
+                </div>
+                <label id="admin-user-password-result-row" class="hidden">
+                    <span data-translation-key="new-temporary-password">New temporary password</span>
+                    <input id="admin-user-password-result" type="text" readonly>
+                </label>
+                <p id="admin-user-password-status" class="status" role="status" aria-live="polite"></p>
+            </section>
+
             <div class="toolbar">
                 <button type="submit" data-translation-key="save-user-access">Save access</button>
                 <button id="admin-user-delete" type="button" class="quiet-button" data-translation-key="delete-user">Delete user</button>
