@@ -1,0 +1,282 @@
+<html lang="en" data-app-state="ready" data-theme="business"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fionanet - Create Person</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+    <meta name="theme-color" content="#edf2f6">
+    <script>
+        document.documentElement.dataset.appState = "loading";
+    </script>    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="person-editor" data-authenticated-only="true" data-active-only="true" data-required-permission-any="Write,Admin" data-translation-title-key="person-editor" title="Person Editor">
+<div id="app-boot" class="app-boot" aria-live="polite" hidden="hidden">
+    <p class="app-boot-message app-boot-nojs">This page doesn't run without javascript</p>
+    <p class="app-boot-message app-boot-loading">Loading<span class="app-boot-dots">...</span></p>
+</div>
+<div id="app-shell"><header class="hero app-hero">
+    <div>
+        <p class="eyebrow" data-translation-key="person">Person</p>
+        <h1 id="editor-title" data-translation-key="person-editor">Create Person</h1>
+        <p id="editor-subtitle" class="lede" data-translation-key="person-editor-subtitle">Create a new person and fill in the initial data.</p>
+    </div>
+    <nav id="top-menu"><a href="/" title="All People" class="icon-text-control menu-item-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10.5V20h13V10.5"></path><path d="M10 20v-5h4v5"></path></svg><span class="icon-label">All People</span></a><a href="/boons.html" title="Boons" class="icon-text-control menu-item-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><circle cx="12" cy="12" r="8"></circle><path d="M9 9.5c0-1 1-1.8 2.2-1.8h1.6c1.2 0 2.2.7 2.2 1.8s-.7 1.5-2.4 2l-1.2.4c-1.7.5-2.4 1.1-2.4 2.2s1 1.8 2.2 1.8h1.6c1.2 0 2.2-.8 2.2-1.8"></path><path d="M12 6.5v11"></path></svg><span class="icon-label">Boons</span></a><a href="/events.html" title="Events" class="icon-text-control menu-item-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4"></path><path d="M16 3v4"></path><path d="M4 10h16"></path></svg><span class="icon-label">Events</span></a><div class="menu-dropdown"><button type="button" class="menu-trigger icon-text-control menu-item-with-icon" title="Categories" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><path d="M3.5 7.5h6l2 2H20.5v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18.5z"></path><path d="M3.5 7.5V6A1.5 1.5 0 0 1 5 4.5h4l2 2h8A1.5 1.5 0 0 1 20.5 8"></path></svg><span class="icon-label">Categories</span></button><div class="menu-panel" hidden="hidden"><button type="button" class="menu-nav-button">Age status</button><button type="button" class="menu-nav-button">Clan</button><button type="button" class="menu-nav-button">Domain</button><button type="button" class="menu-nav-button">Citizen status</button><button type="button" class="menu-nav-button">Title</button><button type="button" class="menu-nav-button">Sect</button><button type="button" class="menu-nav-button">Faction</button><button type="button" class="menu-nav-button">Lineage</button><button type="button" class="menu-nav-button">Blood bond</button></div></div><div class="menu-dropdown"><button type="button" class="menu-trigger icon-text-control menu-item-with-icon" title="Admin" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1 1 0 0 0 .2 1.1l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.1-.2 1 1 0 0 0-.6.9V20a2 2 0 1 1-4 0v-.2a1 1 0 0 0-.6-.9 1 1 0 0 0-1.1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0 .2-1.1 1 1 0 0 0-.9-.6H4a2 2 0 1 1 0-4h.2a1 1 0 0 0 .9-.6 1 1 0 0 0-.2-1.1l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.1.2 1 1 0 0 0 .6-.9V4a2 2 0 1 1 4 0v.2a1 1 0 0 0 .6.9 1 1 0 0 0 1.1-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0-.2 1.1 1 1 0 0 0 .9.6H20a2 2 0 1 1 0 4h-.2a1 1 0 0 0-.9.6Z"></path></svg><span class="icon-label">Admin</span></button><div class="menu-panel" hidden="hidden"><a href="/admin-users.html" title="Users" class="icon-text-control menu-item-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 19a7 7 0 0 1 14 0"></path></svg><span class="icon-label">Users</span></a><a href="/admin-indexes.html" title="Indexes" class="icon-text-control menu-item-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1 1 0 0 0 .2 1.1l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.1-.2 1 1 0 0 0-.6.9V20a2 2 0 1 1-4 0v-.2a1 1 0 0 0-.6-.9 1 1 0 0 0-1.1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0 .2-1.1 1 1 0 0 0-.9-.6H4a2 2 0 1 1 0-4h.2a1 1 0 0 0 .9-.6 1 1 0 0 0-.2-1.1l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.1.2 1 1 0 0 0 .6-.9V4a2 2 0 1 1 4 0v.2a1 1 0 0 0 .6.9 1 1 0 0 0 1.1-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0-.2 1.1 1 1 0 0 0 .9.6H20a2 2 0 1 1 0 4h-.2a1 1 0 0 0-.9.6Z"></path></svg><span class="icon-label">Indexes</span></a><a href="/q/swagger-ui" title="Swagger" class="icon-text-control menu-item-with-icon" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="icon-label">Swagger</span></a><a href="/admin-translations.html" title="Translations" class="icon-text-control menu-item-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1 1 0 0 0 .2 1.1l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.1-.2 1 1 0 0 0-.6.9V20a2 2 0 1 1-4 0v-.2a1 1 0 0 0-.6-.9 1 1 0 0 0-1.1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0 .2-1.1 1 1 0 0 0-.9-.6H4a2 2 0 1 1 0-4h.2a1 1 0 0 0 .9-.6 1 1 0 0 0-.2-1.1l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.1.2 1 1 0 0 0 .6-.9V4a2 2 0 1 1 4 0v.2a1 1 0 0 0 .6.9 1 1 0 0 0 1.1-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0-.2 1.1 1 1 0 0 0 .9.6H20a2 2 0 1 1 0 4h-.2a1 1 0 0 0-.9.6Z"></path></svg><span class="icon-label">Translations</span></a><a href="/admin-sql.html" title="SQL Diagnostics" class="icon-text-control menu-item-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="icon-label">SQL Diagnostics</span></a></div></div><div class="menu-dropdown menu-dropdown-right"><button type="button" class="menu-trigger icon-text-control menu-item-with-icon" title="user" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 19a7 7 0 0 1 14 0"></path></svg><span class="icon-label">user</span></button><div class="menu-panel" hidden="hidden"><a href="/me.html" title="My Profile" class="icon-text-control menu-item-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 19a7 7 0 0 1 14 0"></path></svg><span class="icon-label">My Profile</span></a><a href="/person-editor.html" title="Create Person" class="icon-text-control menu-item-with-icon active"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><path d="M4 20h4.5L19 9.5 14.5 5 4 15.5V20z"></path><path d="m13.5 6.5 4 4"></path></svg><span class="icon-label">Create Person</span></a><a href="/boon-editor.html" title="Create Boon" class="icon-text-control menu-item-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><circle cx="12" cy="12" r="8"></circle><path d="M9 9.5c0-1 1-1.8 2.2-1.8h1.6c1.2 0 2.2.7 2.2 1.8s-.7 1.5-2.4 2l-1.2.4c-1.7.5-2.4 1.1-2.4 2.2s1 1.8 2.2 1.8h1.6c1.2 0 2.2-.8 2.2-1.8"></path><path d="M12 6.5v11"></path></svg><span class="icon-label">Create Boon</span></a><a href="/event-editor.html" title="Create Event" class="icon-text-control menu-item-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4"></path><path d="M16 3v4"></path><path d="M4 10h16"></path></svg><span class="icon-label">Create Event</span></a><button type="button" class="menu-action icon-text-control menu-item-with-icon" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><path d="M6 6l12 12"></path><path d="M18 6 6 18"></path></svg><span class="icon-label">Sign out</span></button></div></div></nav>
+<button type="button" id="mobile-menu-toggle" class="mobile-menu-toggle" aria-expanded="false" aria-label="Menu" title="Menu"><span class="mobile-menu-toggle-icon" aria-hidden="true">☰</span></button></header>
+
+<main class="content person-content">
+    <section class="person-main">
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2 data-translation-key="information">Information</h2>
+                    <p class="hint" data-translation-key="person-editor-info-hint">These rows become versioned info fields on the person.</p>
+                </div>
+                <button id="add-info-button" type="button" data-translation-key="add-info-row" title="Add info" class="icon-text-control"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg><span class="icon-label">Add info</span></button>
+            </div>
+            <div id="editor-info-list" class="editor-stack">
+                <article class="editor-card-row">
+                    <div class="editor-form-grid">
+                        <label>Info type
+                            <select>
+                                <option value="">Select an info type</option>
+                                <option value="2827a1ff-6781-4918-9452-5a3f800c5c90">First name</option>
+                                <option value="6aed57e6-4715-4c53-ab0c-2e043c0efdb2">Middle name</option>
+                                <option value="506ffd2d-1000-4bb6-90f4-75e0d0a7b872">Last name</option>
+                                <option value="3e124d53-46c5-4fe9-bafd-33b229805385">Note</option>
+                                <option value="4581ad90-060f-4423-bb70-cbdeb984ec91">Email address</option>
+                                <option value="b2d29f5c-3abf-4b77-b212-d8f92092377e">Phone number</option>
+                                <option value="97c01541-8e22-4223-a079-a49786b8749f">Appearance</option>
+                                <option value="6e6fcaa4-5676-45c4-be7b-8e4192cbca42">Alias</option>
+                                <option value="bbc88a8e-51dd-44ce-9d9e-04efb9d4ee80">Skills</option>
+                            </select>
+                        </label>
+                        <label>Value
+                            <input type="text">
+                        </label>
+                        <label>Field security
+                            <select>
+                                <option value="">Standard access</option>
+                                <option value="f145435f-4d33-4467-8e18-b46658bc9387">Contact details</option>
+                                <option value="a17aab18-61cf-49b5-8ba4-eb8d7d724b1b">Keeper</option>
+                                <option value="23fe86b5-fa61-454c-9644-2650e24e7e98">Private</option>
+                                <option value="00dbf8e6-1899-4a38-a7cf-511d5238173f">Utrecht specific</option>
+                                <option value="8b4da610-5374-4088-a979-d352ac200161">Utrecht taboo</option>
+                            </select>
+                        </label>
+                        <label class="editor-checkbox">
+                            <input type="checkbox">
+                            <span>Private field</span>
+                        </label>
+                        <label class="editor-checkbox">
+                            <input type="checkbox">
+                            <span>Current</span>
+                        </label>
+                    </div>
+                    <div class="editor-inline-actions">
+                        <button type="button" aria-label="Remove" title="Remove" class="icon-only-control">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon">
+                                <path d="M6 6l12 12"></path>
+                                <path d="M18 6 6 18"></path>
+                            </svg>
+                            <span class="visually-hidden">Remove</span>
+                        </button>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2 data-translation-key="tags">Tags</h2>
+                    <p class="hint" data-translation-key="person-editor-tag-hint">Tag relations can point to another tag or another person.</p>
+                </div>
+                <button id="add-tag-button" type="button" data-translation-key="add-tag-row" title="Add tag" class="icon-text-control"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg><span class="icon-label">Add tag</span></button>
+            </div>
+            <div id="editor-tag-list" class="editor-stack">
+                <!-- Start edit info -->
+                <article class="editor-card-row">
+                    <div class="editor-form-grid">
+                        <label>Tag category
+                            <select>
+                                <option value="">Select a tag category</option>
+                                <option value="aacde58b-f08f-4af2-9e5d-9ee8dc4e3f17">Age status</option>
+                                <option value="048d908d-75fd-4303-ab3a-7fb7686b486d">Clan</option>
+                                <option value="b9fa59b2-05ed-4449-b217-960b745cf289">Domain</option>
+                                <option value="da46a646-bbb3-414b-aa9a-12ef65bceea8">Citizen status</option>
+                                <option value="441cdee5-ea3d-489e-aff5-71145e0d45f0">Title</option>
+                                <option value="826f1dc6-f537-45b6-b5f9-215e2d8f71bd">Sect</option>
+                                <option value="40380b68-7276-4b6b-a255-87568710014f">Faction</option>
+                                <option value="c5bd0cd1-8165-4823-989a-bf39b9bd9efa">Lineage</option>
+                                <option value="3a7aa443-6e13-402c-a64d-5d9a14100fe1">Blood bond</option>
+                            </select>
+                        </label>
+                        <label>Tag
+                            <select>
+                                <option value="">Select a tag</option>
+                                <option value="9e902cb8-9e7e-4df3-bf7e-dd2e14322903">Ancilla</option>
+                                <option value="58c7f49e-ccc0-4c29-a861-ac6f51be7f30">Childe</option>
+                                <option value="40400ed0-bb38-4d15-9f2d-f7952831a0dd">Elder</option>
+                                <option value="5035abe8-16a1-446b-bda4-ed1303547711">Ghoul</option>
+                                <option value="5503b3da-83af-49fc-b1ce-7a5d6c90f1af">Neonate</option>
+                            </select>
+                        </label>
+                        <label>Field security
+                            <select>
+                                <option value="">Standard access</option>
+                                <option value="f145435f-4d33-4467-8e18-b46658bc9387">Contact details</option>
+                                <option value="a17aab18-61cf-49b5-8ba4-eb8d7d724b1b">Keeper</option>
+                                <option value="23fe86b5-fa61-454c-9644-2650e24e7e98">Private</option>
+                                <option value="00dbf8e6-1899-4a38-a7cf-511d5238173f">Utrecht specific</option>
+                                <option value="8b4da610-5374-4088-a979-d352ac200161">Utrecht taboo</option>
+                            </select>
+                        </label>
+                        <label class="editor-checkbox">
+                            <input type="checkbox">
+                            <span>Private field</span>
+                        </label>
+                        <label class="editor-checkbox">
+                            <input type="checkbox">
+                            <span>Current</span>
+                        </label>
+                    </div>
+                    
+                <!-- End edit info -->
+
+                <!-- Start edit tag -->
+                    <div class="stack">
+                        <p class="hint">This tag points to another person through a related tag.</p>
+                        <p class="hint">No related person selected.</p>
+                        <label>Target person
+                            <select>
+                                <option value="">Select a person</option>
+                                <option value="34123c1b-311b-4c7d-a156-5d44e575d6e3">Ada Ashdown</option>
+                                <option value="00e24145-c5a4-4720-91b9-0c27f0db00a6">Ada Orsini</option>
+                                <option value="313d2c1a-de22-49c2-b491-a1d877835ce4">Alaric Ashdown</option>
+                                <option value="3d83aab8-f90e-48c5-9f7f-d442910fc860">Alaric Orsini</option>
+                                <option value="f6ebae21-e4b6-4677-b109-953025a53b1e">Anika Blackwell</option>
+                                <option value="66e9823d-6ab0-4968-adcf-d6576246ad43">Anika Pell</option>
+                                <option value="fe57fb2b-1f51-417f-bca0-d1536f523153">Bram Blackwell</option>
+                                <option value="d34a08e0-75eb-4c9c-9f17-9ef8620b77f2">Bram Pell</option>
+                                <option value="860f7d09-73ff-4582-9e4a-d7571e4e22f4">Cassian Crowhurst</option>
+                                <option value="0b745222-2265-4703-aaa8-ab5cfc2942b5">Cassian Quill</option>
+                                <option value="806308fb-a1fa-4be6-b6e7-a265ddee9eb6">Cleo Crowhurst</option>
+                                <option value="5c9a612d-8380-4257-9fef-e8e34d9c7f3d">Cleo Quill</option>
+                                <option value="1ba4d843-5e18-431e-9324-770156c49042">Dorian Dahl</option>
+                                <option value="01477f36-0cf8-4d36-be58-9722014a0dee">Dorian Roth</option>
+                                <option value="9dba57b3-2058-4dcb-b197-e86932044a59">Elara Dahl</option>
+                                <option value="fab99268-9524-444a-89ab-486c6898f8ab">Elara Roth</option>
+                                <option value="30ac4242-1ed0-45f1-8bd2-315fc9e21713">Felix Draven</option>
+                                <option value="ecf5d178-8c8e-4141-8fda-a6f7527a2d45">Felix Severin</option>
+                                <option value="b4b8e67b-b8c4-45d0-b108-4093400332a4">Gideon Draven</option>
+                                <option value="cd14b493-18a1-4df6-8136-39e2ae767631">Gideon Severin</option>
+                                <option value="6238ffaf-ce4d-425b-9ccc-7879f3a3ce63">Helena Everen</option>
+                                <option value="2a18e507-c320-421d-9267-36e97cd978dc">Helena Thorne</option>
+                                <option value="c7990a80-2682-4906-a3d0-2dcdef18ce5d">Iris Everen</option>
+                                <option value="7dbb4a50-6225-4748-a74c-5539347a41a8">Iris Thorne</option>
+                                <option value="cb28f656-61f6-453b-aa76-d7955b10d920">Jasper Falk</option>
+                                <option value="577b5e41-b723-451c-952c-577f6011adaf">Jasper Ulbrecht</option>
+                                <option value="975572b8-4f13-48e3-8943-f548caf98be3">Julian Falk</option>
+                                <option value="7c098ea3-766a-47b9-be03-370aa2658e68">Julian Ulbrecht</option>
+                                <option value="41fb0854-1fef-4e28-8bbd-479a7e08ab3f">Kaia Galloway</option>
+                                <option value="53deae56-24cb-49ca-b9e5-189177bfac76">Kaia Vale</option>
+                                <option value="ae6be76f-399b-4485-8bad-a946d270623f">Leander Galloway</option>
+                                <option value="28d0e6b5-5977-4a68-b55a-5c034e07a8ce">Leander Vale</option>
+                                <option value="ef719694-454e-4fbd-87bc-241888d80ca1">Liora Graves</option>
+                                <option value="718dd7dc-54b9-4ccd-b6b6-a2bd7088d38f">Liora Voss</option>
+                                <option value="b1a9fed6-80e4-449e-a9ac-16e1d19ea3dc">Lucian Graves</option>
+                                <option value="71dcbb00-62d5-4c75-bc9c-a18cf3173d44">Lucian Voss</option>
+                                <option value="60a705d5-88af-40d8-9a8f-f4a203fc34a5">Mara Hollow</option>
+                                <option value="50dfe93b-1980-4aae-b300-5cc88eca6da9">Mara Wren</option>
+                                <option value="34d57c1b-593c-4ac8-9859-5d6ae4decb3e">Nico Hollow</option>
+                                <option value="611c8c62-d8f1-4a7d-88d4-17672e1a3196">Nico Wren</option>
+                                <option value="469790ca-8ff6-49fd-8d4e-84d7d3a3164c">Octavia Iverson</option>
+                                <option value="621a9056-ccb2-4f8a-8fd1-014b2d286157">Yvette Nightingale</option>
+                                <option value="2e73e101-3646-4fb3-b84b-ad4323304188">Yvette Vandermeer</option>
+                            </select>
+                        </label>
+                        <label>Search person
+                            <input type="text">
+                        </label>
+                        <div class="toolbar">
+                            <button type="button" title="Search" class="icon-text-control">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon">
+                                    <circle cx="11" cy="11" r="6"></circle>
+                                    <path d="m20 20-4.35-4.35"></path>
+                                </svg>
+                                <span class="icon-label">Search</span>
+                            </button>
+                            <button type="button" title="Clear" class="icon-text-control">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon">
+                                    <path d="M6 6l12 12"></path>
+                                    <path d="M18 6 6 18"></path>
+                                </svg>
+                                <span class="icon-label">Clear</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="editor-inline-actions">
+                        <button type="button" aria-label="Remove" title="Remove" class="icon-only-control">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon">
+                                <path d="M6 6l12 12"></path>
+                                <path d="M18 6 6 18"></path>
+                            </svg>
+                            <span class="visually-hidden">Remove</span>
+                        </button>
+                    </div>
+                </article>
+                <!-- End edit tag -->
+            </div>
+        </section>
+    </section>
+
+    <aside class="person-sidebar">
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2 data-translation-key="person-settings">Person Settings</h2>
+                    <p class="hint" data-translation-key="person-settings-hint">These controls affect the person record itself.</p>
+                </div>
+            </div>
+            <div class="stack">
+                <label id="person-security-label">
+                    <span data-translation-key="person-security">Person security</span>
+                    <select id="person-security-select"><option value="">Standard access</option><option value="f145435f-4d33-4467-8e18-b46658bc9387">Contact details</option><option value="a17aab18-61cf-49b5-8ba4-eb8d7d724b1b">Keeper</option><option value="23fe86b5-fa61-454c-9644-2650e24e7e98">Private</option><option value="00dbf8e6-1899-4a38-a7cf-511d5238173f">Utrecht specific</option><option value="8b4da610-5374-4088-a979-d352ac200161">Utrecht taboo</option></select>
+                </label>
+                <label class="editor-checkbox">
+                    <input id="person-private-checkbox" type="checkbox">
+                    <span data-translation-key="person-private">Private person record</span>
+                </label>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="search-results-head">
+                <div>
+                    <h2 data-translation-key="save">Save</h2>
+                    <p class="hint" data-translation-key="person-save-hint">Saving writes one new historical person edit.</p>
+                </div>
+            </div>
+            <div class="stack">
+                <p id="editor-status" class="status" role="status" aria-live="polite"></p>
+                <div class="person-action-bar">
+                    <button id="save-person-button" type="button" data-translation-key="save-person" title="Save Person" class="icon-text-control"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="local-icon"><path d="M5 5h11l3 3v11H5z"></path><path d="M8 5v5h7V5"></path><path d="M8 19v-5h8v5"></path></svg><span class="icon-label">Save Person</span></button>
+                    <button id="remove-person-button" type="button" class="danger-button" data-translation-key="remove-person" hidden="">Remove person</button>
+                    <a id="cancel-person-link" href="/" data-translation-key="cancel">Cancel</a>
+                </div>
+            </div>
+        </section>
+    </aside>
+</main>
+</div>
+
+<script type="module" src="/js/person-editor-page.js"></script>
+
+
+
+<protonpass-root-635a data-protonpass-role="root" data-protonpass-theme="os"></protonpass-root-635a></body></html>
