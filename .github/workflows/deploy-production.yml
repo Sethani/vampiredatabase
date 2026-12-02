@@ -102,13 +102,16 @@ jobs:
           $trustedCheckout = if ($checkoutTarget) { @($checkoutTarget)[0] } else { (Get-Location).Path }
           $env:GIT_CONFIG_VALUE_0 = $trustedCheckout.Replace('\', '/')
           $origin = git remote get-url origin
-          if ($LASTEXITCODE -ne 0 -or $origin -notin @("https://github.com/$env:GITHUB_REPOSITORY", "https://github.com/$env:GITHUB_REPOSITORY.git")) { throw 'Unexpected production Git origin' }
+          if ($LASTEXITCODE -ne 0 -or $origin -notin @("https://github.com/$env:GITHUB_REPOSITORY", "https://github.com/$env:GITHUB_REPOSITORY.git", "git@github.com:$env:GITHUB_REPOSITORY.git")) { throw 'Unexpected production Git origin' }
           if (-not $env:GITHUB_TOKEN) { throw 'Workflow GitHub token missing' }
           $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
           Write-Output "::add-mask::$auth"
-          $env:GIT_CONFIG_COUNT = '2'
+          $env:GIT_CONFIG_COUNT = '3'
           $env:GIT_CONFIG_KEY_1 = 'http.https://github.com/.extraheader'
           $env:GIT_CONFIG_VALUE_1 = "AUTHORIZATION: basic $auth"
+          # Keep the existing SSH origin for rollback; use HTTPS only in this process.
+          $env:GIT_CONFIG_KEY_2 = "url.https://github.com/$env:GITHUB_REPOSITORY.git.insteadOf"
+          $env:GIT_CONFIG_VALUE_2 = "git@github.com:$env:GITHUB_REPOSITORY.git"
           git rev-parse --is-inside-work-tree
           if ($LASTEXITCODE -ne 0) { throw 'Production Git checkout is inaccessible' }
           $branch = git branch --show-current
@@ -135,13 +138,16 @@ jobs:
           $trustedCheckout = if ($checkoutTarget) { @($checkoutTarget)[0] } else { (Get-Location).Path }
           $env:GIT_CONFIG_VALUE_0 = $trustedCheckout.Replace('\', '/')
           $origin = git remote get-url origin
-          if ($LASTEXITCODE -ne 0 -or $origin -notin @("https://github.com/$env:GITHUB_REPOSITORY", "https://github.com/$env:GITHUB_REPOSITORY.git")) { throw 'Unexpected production Git origin' }
+          if ($LASTEXITCODE -ne 0 -or $origin -notin @("https://github.com/$env:GITHUB_REPOSITORY", "https://github.com/$env:GITHUB_REPOSITORY.git", "git@github.com:$env:GITHUB_REPOSITORY.git")) { throw 'Unexpected production Git origin' }
           if (-not $env:GITHUB_TOKEN) { throw 'Workflow GitHub token missing' }
           $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
           Write-Output "::add-mask::$auth"
-          $env:GIT_CONFIG_COUNT = '2'
+          $env:GIT_CONFIG_COUNT = '3'
           $env:GIT_CONFIG_KEY_1 = 'http.https://github.com/.extraheader'
           $env:GIT_CONFIG_VALUE_1 = "AUTHORIZATION: basic $auth"
+          # Keep the existing SSH origin for rollback; use HTTPS only in this process.
+          $env:GIT_CONFIG_KEY_2 = "url.https://github.com/$env:GITHUB_REPOSITORY.git.insteadOf"
+          $env:GIT_CONFIG_VALUE_2 = "git@github.com:$env:GITHUB_REPOSITORY.git"
           git fetch origin production
           if ($LASTEXITCODE -ne 0) { throw 'Git fetch failed' }
           $dirty = git status --porcelain --untracked-files=no
