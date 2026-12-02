@@ -36,9 +36,9 @@ jobs:
         shell: bash
         run: |
           case "$DEPLOY_TRANSPORT" in ''|ssh|runner) ;; *) echo 'Invalid PROD_DEPLOY_TRANSPORT'; exit 1 ;; esac
-          case "$WEB_MODE" in ''|certbot|tunnel) ;; *) echo 'Invalid PROD_WEB_MODE'; exit 1 ;; esac
+          case "$WEB_MODE" in ''|certbot|tunnel|tunnel-container) ;; *) echo 'Invalid PROD_WEB_MODE'; exit 1 ;; esac
           case "$PROD_DEPLOY_MODE" in powershell|sh) ;; *) echo 'Invalid PROD_DEPLOY_MODE'; exit 1 ;; esac
-          if [ "$WEB_MODE" = tunnel ] && [ "$DEPLOY_TRANSPORT" != runner ]; then
+          if { [ "$WEB_MODE" = tunnel ] || [ "$WEB_MODE" = tunnel-container ]; } && [ "$DEPLOY_TRANSPORT" != runner ]; then
             echo 'Tunnel deployment requires runner transport; restore certbot mode for SSH rollback'
             exit 1
           fi
@@ -116,7 +116,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Production Git checkout is inaccessible' }
           $branch = git branch --show-current
           if ($LASTEXITCODE -ne 0 -or $branch -ne 'production') { throw 'PROD_REPO_PATH must be the production checkout' }
-          if ($env:PROD_WEB_MODE -and $env:PROD_WEB_MODE -notin @('certbot', 'tunnel')) { throw 'Invalid PROD_WEB_MODE' }
+          if ($env:PROD_WEB_MODE -and $env:PROD_WEB_MODE -notin @('certbot', 'tunnel', 'tunnel-container')) { throw 'Invalid PROD_WEB_MODE' }
           git ls-remote --exit-code origin refs/heads/production
           if ($LASTEXITCODE -ne 0) { throw 'Cannot authenticate to or read production repository' }
           docker version --format '{{.Server.Version}}'
@@ -163,18 +163,28 @@ jobs:
           git reset --hard $env:DEPLOY_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Git reset failed' }
           $composeFile = 'docker-compose.prod.yml'
-          if ($env:PROD_WEB_MODE -eq 'tunnel') {
+          if ($env:PROD_WEB_MODE -in @('tunnel', 'tunnel-container')) {
             $composeFile = 'docker-compose.tunnel.yml'
           } elseif ($env:PROD_WEB_MODE -and $env:PROD_WEB_MODE -ne 'certbot') {
-            throw 'Unknown PROD_WEB_MODE; expected certbot or tunnel'
+            throw 'Unknown PROD_WEB_MODE; expected certbot, tunnel or tunnel-container'
           }
-          docker compose -p vampiredatabase-prod -f $composeFile config --quiet
+          $composeArgs = @('-p', 'vampiredatabase-prod', '-f', $composeFile)
+          if ($env:PROD_WEB_MODE -eq 'tunnel-container') {
+            $composeArgs += @('-f', 'docker-compose.tunnel-container.yml')
+          }
+          docker compose @composeArgs config --quiet
           if ($LASTEXITCODE -ne 0) { throw 'Compose configuration validation failed' }
-          docker compose -p vampiredatabase-prod -f $composeFile up -d --build --remove-orphans --wait --wait-timeout 180
+          docker compose @composeArgs up -d --build --remove-orphans --wait --wait-timeout 180
           if ($LASTEXITCODE -ne 0) { throw 'Production Docker deployment failed' }
+          # Refresh the API address cached by Nginx when only the API was recreated.
+          docker compose @composeArgs exec -T web nginx -t
+          if ($LASTEXITCODE -ne 0) { throw 'Deployed Nginx configuration is invalid' }
+          docker compose @composeArgs exec -T web nginx -s reload
+          if ($LASTEXITCODE -ne 0) { throw 'Deployed Nginx reload failed' }
+          $healthUrl = if ($env:PROD_WEB_MODE -in @('tunnel', 'tunnel-container')) { 'http://127.0.0.1/api/health' } else { 'http://api:8080/api/health' }
           $ready = $false
           for ($attempt = 0; $attempt -lt 30; $attempt++) {
-            docker compose -p vampiredatabase-prod -f $composeFile exec -T web wget -q -O /dev/null http://api:8080/api/health
+            docker compose @composeArgs exec -T web wget -q -O /dev/null $healthUrl
             if ($LASTEXITCODE -eq 0) { $ready = $true; break }
             Start-Sleep -Seconds 2
           }
