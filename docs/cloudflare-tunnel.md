@@ -30,6 +30,16 @@ Protect the test hostname with Cloudflare Access before publishing it, and verif
 Enable HTTPS redirects at Cloudflare and bypass edge caching for /api/* and authenticated responses. Do not enable a blanket Cache Everything rule.
 Never commit tunnel tokens or credentials. If cloudflared runs inside Docker instead, use a shared private Docker network and web:80 rather than host loopback.
 
+## Confirmed owner requirements (2026-12-02)
+- The purpose is to eliminate repeated HTTP/HTTPS router port-forwarding changes, both when multiple projects run simultaneously and when the laptop changes between docked Ethernet and Wi-Fi (different LAN IPs). The host-level connector must target loopback, not a changing LAN IP. Expect automatic reconnection after network changes, not uninterrupted connections.
+- sethani.nl is registered; Cloudflare nameserver activation was pending at last report. A Windows host-level tunnel is already installed and connected. Do not assume DNS or public routing has been tested.
+- Keep dev-ben and dev-jen independently usable on separate PCs. Existing local Compose, localhost login, sample users, fake data, non-Secure development refresh cookies, and testing workflow must remain unchanged. No cloudflared, Cloudflare account, or public DNS needed for local application functionality.
+- Preserve push-to-production automatic deployment over the existing SSH transport (appleboy/ssh-action, PowerShell and sh). Owner is happy to retain SSH port forwarding and existing reachable SSH endpoint. Do not replace with a self-hosted runner or Cloudflare SSH as part of this migration.
+- Existing deploy-prod.ps1 accepts -ComposeFile; deploy-prod.sh accepts COMPOSE_FILE. After validation, configure the production workflow to select docker-compose.tunnel.yml for both paths, preserving the existing vampiredatabase-prod project name and database volume. Keep the old deployment selectable for rollback. Validate native command failures propagate to CI. Do not change production workflow before validation or owner approval.
+- The SSH endpoint is separate from the website tunnel: do not point the direct SSH action at a normal proxied Cloudflare website hostname. If production remains on a laptop whose LAN IP changes, direct SSH forwarding may still need updating; this migration solves the web-port problem, not SSH mobility.
+- Eventually production may move to dedicated hosting or a home server. Keep hostname and hosting machine independent; use a connector on the actual hosting machine. Separate projects can have independent routes and ports. Do not require the initiative tracker or other projects to share the database deployment.
+- Keep existing web forwarding until public HTTPS, login, backups and automatic deployment are verified; then remove only obsolete HTTP/HTTPS forwards. Leave SSH and gaming forwards alone.
+
 ## Codex follow-up checklist
 - Validate Compose and Nginx syntax, build and run with synthetic data.
 - Verify API routing, login, refresh cookie Secure behavior, logout, CSRF/origin handling, permissions, badge upload, and application URLs under external HTTPS. Audit Quarkus proxy settings; trust forwarded headers only from the actual proxy and don't rely on client-supplied IP headers for authorization.
