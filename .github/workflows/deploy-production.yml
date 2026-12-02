@@ -89,7 +89,7 @@ jobs:
       DEPLOY_SHA: ${{ github.sha }}
     steps:
       - name: Check production checkout, Git and Docker access
-        shell: powershell
+        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:DEPLOY_TRANSPORT -and $env:DEPLOY_TRANSPORT -notin @('runner','ssh')) { throw 'Invalid PROD_DEPLOY_TRANSPORT' }
@@ -124,7 +124,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Existing production Compose configuration is invalid or inaccessible' }
       - name: Deploy production from existing checkout
         if: github.event_name == 'push' || inputs.operation == 'deploy'
-        shell: powershell
+        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"
         run: |
           $ErrorActionPreference = 'Stop'
           Set-Location -LiteralPath $env:PROD_REPO_PATH
