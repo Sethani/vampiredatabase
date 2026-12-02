@@ -176,9 +176,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Compose configuration validation failed' }
           docker compose @composeArgs up -d --build --remove-orphans --wait --wait-timeout 180
           if ($LASTEXITCODE -ne 0) { throw 'Production Docker deployment failed' }
+          # Refresh the API address cached by Nginx when only the API was recreated.
+          docker compose @composeArgs exec -T web nginx -t
+          if ($LASTEXITCODE -ne 0) { throw 'Deployed Nginx configuration is invalid' }
+          docker compose @composeArgs exec -T web nginx -s reload
+          if ($LASTEXITCODE -ne 0) { throw 'Deployed Nginx reload failed' }
+          $healthUrl = if ($env:PROD_WEB_MODE -in @('tunnel', 'tunnel-container')) { 'http://127.0.0.1/api/health' } else { 'http://api:8080/api/health' }
           $ready = $false
           for ($attempt = 0; $attempt -lt 30; $attempt++) {
-            docker compose @composeArgs exec -T web wget -q -O /dev/null http://api:8080/api/health
+            docker compose @composeArgs exec -T web wget -q -O /dev/null $healthUrl
             if ($LASTEXITCODE -eq 0) { $ready = $true; break }
             Start-Sleep -Seconds 2
           }
