@@ -4,7 +4,7 @@ services:
     depends_on:
       - api
     ports:
-      - "8085:80"
+      - "127.0.0.1:${DEV_WEB_PORT:-8085}:80"
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
       - ./frontend/badges:/usr/share/nginx/html/badges
@@ -46,6 +46,6 @@ services:
       POSTGRES_USER: vampire
       POSTGRES_PASSWORD: vampire
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DEV_DB_PORT:-5432}:5432"
     tmpfs:
       - /var/lib/postgresql/data

@@ -32,11 +32,15 @@ services:
       APP_DIAGNOSTICS_SQL_MAX_QUERY_LENGTH: ${APP_DIAGNOSTICS_SQL_MAX_QUERY_LENGTH:-5000}
       APP_DIAGNOSTICS_SQL_TIMEOUT: ${APP_DIAGNOSTICS_SQL_TIMEOUT:-PT5S}
       REFRESH_COOKIE_SECURE: "true"
+      JWT_PUBLIC_KEY_LOCATION: file:/run/jwt/publicKey.pem
+      JWT_PRIVATE_KEY_LOCATION: file:/run/jwt/privateKey.pem
       HTTP_PORT: 8080
       CORS_ENABLED: "false"
       BADGE_STORAGE_DIRECTORY: frontend/badges
     volumes:
       - ./frontend/badges:/app/frontend/badges
+      # Preserve the approved runtime signing key when rolling back from tunnel to Certbot.
+      - ${JWT_KEY_DIRECTORY:-./src/main/resources/keys}:/run/jwt:ro
 
   db:
     image: postgres:17-alpine

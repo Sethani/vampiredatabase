@@ -25,8 +25,27 @@ env:
   PROD_DEPLOY_MODE: ${{ secrets.PROD_DEPLOY_MODE != '' && secrets.PROD_DEPLOY_MODE || 'powershell' }}
 
 jobs:
+  validate-config:
+    if: github.ref == 'refs/heads/production'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_TRANSPORT: ${{ vars.PROD_DEPLOY_TRANSPORT }}
+      WEB_MODE: ${{ vars.PROD_WEB_MODE }}
+    steps:
+      - name: Validate deployment selectors
+        shell: bash
+        run: |
+          case "$DEPLOY_TRANSPORT" in ''|ssh|runner) ;; *) echo 'Invalid PROD_DEPLOY_TRANSPORT'; exit 1 ;; esac
+          case "$WEB_MODE" in ''|certbot|tunnel) ;; *) echo 'Invalid PROD_WEB_MODE'; exit 1 ;; esac
+          case "$PROD_DEPLOY_MODE" in powershell|sh) ;; *) echo 'Invalid PROD_DEPLOY_MODE'; exit 1 ;; esac
+          if [ "$WEB_MODE" = tunnel ] && [ "$DEPLOY_TRANSPORT" != runner ]; then
+            echo 'Tunnel deployment requires runner transport; restore certbot mode for SSH rollback'
+            exit 1
+          fi
+
   deploy:
-    if: github.ref == 'refs/heads/production' && (github.event_name == 'push' || inputs.operation == 'deploy') && vars.PROD_DEPLOY_TRANSPORT != 'runner'
+    needs: validate-config
+    if: github.ref == 'refs/heads/production' && (github.event_name == 'push' || inputs.operation == 'deploy') && (vars.PROD_DEPLOY_TRANSPORT == '' || vars.PROD_DEPLOY_TRANSPORT == 'ssh')
     runs-on: ubuntu-latest
     steps:
       - name: Deploy over SSH (PowerShell)
@@ -34,6 +53,8 @@ jobs:
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.PROD_SSH_HOST }}
+          fingerprint: ${{ secrets.PROD_SSH_HOST_FINGERPRINT }}
+          command_timeout: 45m
           username: ${{ secrets.PROD_SSH_USER }}
           key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
           port: ${{ secrets.PROD_SSH_PORT || 22 }}
@@ -44,6 +65,8 @@ jobs:
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.PROD_SSH_HOST }}
+          fingerprint: ${{ secrets.PROD_SSH_HOST_FINGERPRINT }}
+          command_timeout: 45m
           username: ${{ secrets.PROD_SSH_USER }}
           key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
           port: ${{ secrets.PROD_SSH_PORT || '22' }}
@@ -53,6 +76,7 @@ jobs:
             BRANCH=production USE_NOLEGACY_OVERRIDE=false sh scripts/deploy-prod.sh
 
   deploy-runner:
+    needs: validate-config
     if: github.ref == 'refs/heads/production' && (inputs.operation == 'check-runner' || (vars.PROD_DEPLOY_TRANSPORT == 'runner' && (github.event_name == 'push' || inputs.operation == 'deploy')))
     runs-on: [self-hosted, Windows, vampire-prod]
     timeout-minutes: 45
@@ -60,18 +84,42 @@ jobs:
       PROD_REPO_PATH: ${{ secrets.PROD_REPO_PATH }}
       PROD_WEB_MODE: ${{ vars.PROD_WEB_MODE }}
       GIT_TERMINAL_PROMPT: '0'
+      GITHUB_TOKEN: ${{ github.token }}
+      DEPLOY_TRANSPORT: ${{ vars.PROD_DEPLOY_TRANSPORT }}
+      DEPLOY_SHA: ${{ github.sha }}
     steps:
       - name: Check production checkout, Git and Docker access
-        shell: powershell
+        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"
         run: |
           $ErrorActionPreference = 'Stop'
+          if ($env:DEPLOY_TRANSPORT -and $env:DEPLOY_TRANSPORT -notin @('runner','ssh')) { throw 'Invalid PROD_DEPLOY_TRANSPORT' }
           if ([string]::IsNullOrWhiteSpace($env:PROD_REPO_PATH)) { throw 'PROD_REPO_PATH is missing' }
           Set-Location -LiteralPath $env:PROD_REPO_PATH
+          # Scope Git trust and authentication to this process and this exact checkout.
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'safe.directory'
+          $checkoutTarget = (Get-Item -LiteralPath $env:PROD_REPO_PATH).Target
+          $trustedCheckout = if ($checkoutTarget) { @($checkoutTarget)[0] } else { (Get-Location).Path }
+          $env:GIT_CONFIG_VALUE_0 = $trustedCheckout.Replace('\', '/')
+          $origin = git remote get-url origin
+          if ($LASTEXITCODE -ne 0 -or $origin -notin @("https://github.com/$env:GITHUB_REPOSITORY", "https://github.com/$env:GITHUB_REPOSITORY.git", "git@github.com:$env:GITHUB_REPOSITORY.git")) { throw 'Unexpected production Git origin' }
+          if (-not $env:GITHUB_TOKEN) { throw 'Workflow GitHub token missing' }
+          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT = '3'
+          $env:GIT_CONFIG_KEY_1 = 'http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_1 = "AUTHORIZATION: basic $auth"
+          # Keep the existing SSH origin for rollback; use HTTPS only in this process.
+          $env:GIT_CONFIG_KEY_2 = "url.https://github.com/$env:GITHUB_REPOSITORY.git.insteadOf"
+          $env:GIT_CONFIG_VALUE_2 = "git@github.com:$env:GITHUB_REPOSITORY.git"
           git rev-parse --is-inside-work-tree
           if ($LASTEXITCODE -ne 0) { throw 'Production Git checkout is inaccessible' }
+          $branch = git branch --show-current
+          if ($LASTEXITCODE -ne 0 -or $branch -ne 'production') { throw 'PROD_REPO_PATH must be the production checkout' }
+          if ($env:PROD_WEB_MODE -and $env:PROD_WEB_MODE -notin @('certbot', 'tunnel')) { throw 'Invalid PROD_WEB_MODE' }
           git ls-remote --exit-code origin refs/heads/production
           if ($LASTEXITCODE -ne 0) { throw 'Cannot authenticate to or read production repository' }
-          docker info --format '{{.ServerVersion}}'
+          docker version --format '{{.Server.Version}}'
           if ($LASTEXITCODE -ne 0) { throw 'Docker daemon inaccessible to runner account' }
           docker compose version
           if ($LASTEXITCODE -ne 0) { throw 'Docker Compose unavailable' }
@@ -79,15 +127,40 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Existing production Compose configuration is invalid or inaccessible' }
       - name: Deploy production from existing checkout
         if: github.event_name == 'push' || inputs.operation == 'deploy'
-        shell: powershell
+        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"
         run: |
           $ErrorActionPreference = 'Stop'
           Set-Location -LiteralPath $env:PROD_REPO_PATH
+          # Scope Git trust and authentication to this process and this exact checkout.
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'safe.directory'
+          $checkoutTarget = (Get-Item -LiteralPath $env:PROD_REPO_PATH).Target
+          $trustedCheckout = if ($checkoutTarget) { @($checkoutTarget)[0] } else { (Get-Location).Path }
+          $env:GIT_CONFIG_VALUE_0 = $trustedCheckout.Replace('\', '/')
+          $origin = git remote get-url origin
+          if ($LASTEXITCODE -ne 0 -or $origin -notin @("https://github.com/$env:GITHUB_REPOSITORY", "https://github.com/$env:GITHUB_REPOSITORY.git", "git@github.com:$env:GITHUB_REPOSITORY.git")) { throw 'Unexpected production Git origin' }
+          if (-not $env:GITHUB_TOKEN) { throw 'Workflow GitHub token missing' }
+          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT = '3'
+          $env:GIT_CONFIG_KEY_1 = 'http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_1 = "AUTHORIZATION: basic $auth"
+          # Keep the existing SSH origin for rollback; use HTTPS only in this process.
+          $env:GIT_CONFIG_KEY_2 = "url.https://github.com/$env:GITHUB_REPOSITORY.git.insteadOf"
+          $env:GIT_CONFIG_VALUE_2 = "git@github.com:$env:GITHUB_REPOSITORY.git"
           git fetch origin production
           if ($LASTEXITCODE -ne 0) { throw 'Git fetch failed' }
+          $dirty = git status --porcelain --untracked-files=no
+          if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Tracked production changes must be reviewed before deployment' }
+          $tip = git rev-parse origin/production
+          if ($LASTEXITCODE -ne 0 -or $tip -ne $env:DEPLOY_SHA) { throw 'Superseded deployment: run the latest production revision' }
+          docker volume inspect vampiredatabase-prod_postgres-data --format '{{.Name}}'
+          if ($LASTEXITCODE -ne 0) { throw 'Existing production database volume missing; refusing to create an empty production database' }
+          docker compose -p vampiredatabase-prod -f docker-compose.prod.yml exec -T backup /opt/vampiredatabase/backup/run-backup.sh
+          if ($LASTEXITCODE -ne 0) { throw 'Pre-deployment database backup failed' }
           git checkout production
           if ($LASTEXITCODE -ne 0) { throw 'Git checkout failed' }
-          git reset --hard origin/production
+          git reset --hard $env:DEPLOY_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Git reset failed' }
           $composeFile = 'docker-compose.prod.yml'
           if ($env:PROD_WEB_MODE -eq 'tunnel') {
@@ -97,5 +170,12 @@ jobs:
           }
           docker compose -p vampiredatabase-prod -f $composeFile config --quiet
           if ($LASTEXITCODE -ne 0) { throw 'Compose configuration validation failed' }
-          docker compose -p vampiredatabase-prod -f $composeFile up -d --build --remove-orphans
+          docker compose -p vampiredatabase-prod -f $composeFile up -d --build --remove-orphans --wait --wait-timeout 180
           if ($LASTEXITCODE -ne 0) { throw 'Production Docker deployment failed' }
+          $ready = $false
+          for ($attempt = 0; $attempt -lt 30; $attempt++) {
+            docker compose -p vampiredatabase-prod -f $composeFile exec -T web wget -q -O /dev/null http://api:8080/api/health
+            if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $ready) { throw 'Deployed API did not become ready; inspect logs and use documented rollback' }
