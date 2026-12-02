@@ -1,0 +1,66 @@
+# Standalone alternative to docker-compose.prod.yml; do not combine the two.
+services:
+  web:
+    image: nginx:1.27-alpine
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:${TUNNEL_WEB_PORT:-8090}:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./frontend/badges:/usr/share/nginx/html/badges
+      - ./docker/nginx/tunnel.conf:/etc/nginx/conf.d/default.conf:ro
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    depends_on:
+      - db
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/vampiredatabase
+      DB_USERNAME: vampire
+      DB_PASSWORD: vampire
+      APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START: ${APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START:-false}
+      APP_DIAGNOSTICS_SQL_ENABLED: ${APP_DIAGNOSTICS_SQL_ENABLED:-false}
+      APP_DIAGNOSTICS_SQL_MAX_ROWS: ${APP_DIAGNOSTICS_SQL_MAX_ROWS:-200}
+      APP_DIAGNOSTICS_SQL_MAX_QUERY_LENGTH: ${APP_DIAGNOSTICS_SQL_MAX_QUERY_LENGTH:-5000}
+      APP_DIAGNOSTICS_SQL_TIMEOUT: ${APP_DIAGNOSTICS_SQL_TIMEOUT:-PT5S}
+      REFRESH_COOKIE_SECURE: "true"
+      HTTP_PORT: 8080
+      CORS_ENABLED: "false"
+      BADGE_STORAGE_DIRECTORY: frontend/badges
+    volumes:
+      - ./frontend/badges:/app/frontend/badges
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: vampiredatabase
+      POSTGRES_USER: vampire
+      POSTGRES_PASSWORD: vampire
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./backups:/backups
+
+  backup:
+    build:
+      context: .
+      dockerfile: docker/backup/Dockerfile
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: vampiredatabase
+      DB_USER: vampire
+      PGPASSWORD: vampire
+      BACKUP_DIR: /backups
+      RETENTION_COUNT: ${BACKUP_RETENTION_COUNT:-2}
+      BACKUP_CRON: ${BACKUP_CRON:-15 3 * * 0}
+      FILE_PREFIX: vampiredatabase-prod
+    volumes:
+      - ./backups:/backups
+
+volumes:
+  postgres-data:
