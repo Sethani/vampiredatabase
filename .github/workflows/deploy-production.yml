@@ -98,7 +98,9 @@ jobs:
           # Scope Git trust and authentication to this process and this exact checkout.
           $env:GIT_CONFIG_COUNT = '1'
           $env:GIT_CONFIG_KEY_0 = 'safe.directory'
-          $env:GIT_CONFIG_VALUE_0 = (Get-Location).Path.Replace('\', '/')
+          $checkoutTarget = (Get-Item -LiteralPath $env:PROD_REPO_PATH).Target
+          $trustedCheckout = if ($checkoutTarget) { @($checkoutTarget)[0] } else { (Get-Location).Path }
+          $env:GIT_CONFIG_VALUE_0 = $trustedCheckout.Replace('\', '/')
           $origin = git remote get-url origin
           if ($LASTEXITCODE -ne 0 -or $origin -notin @("https://github.com/$env:GITHUB_REPOSITORY", "https://github.com/$env:GITHUB_REPOSITORY.git")) { throw 'Unexpected production Git origin' }
           if (-not $env:GITHUB_TOKEN) { throw 'Workflow GitHub token missing' }
@@ -129,7 +131,9 @@ jobs:
           # Scope Git trust and authentication to this process and this exact checkout.
           $env:GIT_CONFIG_COUNT = '1'
           $env:GIT_CONFIG_KEY_0 = 'safe.directory'
-          $env:GIT_CONFIG_VALUE_0 = (Get-Location).Path.Replace('\', '/')
+          $checkoutTarget = (Get-Item -LiteralPath $env:PROD_REPO_PATH).Target
+          $trustedCheckout = if ($checkoutTarget) { @($checkoutTarget)[0] } else { (Get-Location).Path }
+          $env:GIT_CONFIG_VALUE_0 = $trustedCheckout.Replace('\', '/')
           $origin = git remote get-url origin
           if ($LASTEXITCODE -ne 0 -or $origin -notin @("https://github.com/$env:GITHUB_REPOSITORY", "https://github.com/$env:GITHUB_REPOSITORY.git")) { throw 'Unexpected production Git origin' }
           if (-not $env:GITHUB_TOKEN) { throw 'Workflow GitHub token missing' }
