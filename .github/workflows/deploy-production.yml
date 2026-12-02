@@ -119,7 +119,7 @@ jobs:
           if ($env:PROD_WEB_MODE -and $env:PROD_WEB_MODE -notin @('certbot', 'tunnel')) { throw 'Invalid PROD_WEB_MODE' }
           git ls-remote --exit-code origin refs/heads/production
           if ($LASTEXITCODE -ne 0) { throw 'Cannot authenticate to or read production repository' }
-          docker info --format '{{.ServerVersion}}'
+          docker version --format '{{.Server.Version}}'
           if ($LASTEXITCODE -ne 0) { throw 'Docker daemon inaccessible to runner account' }
           docker compose version
           if ($LASTEXITCODE -ne 0) { throw 'Docker Compose unavailable' }
