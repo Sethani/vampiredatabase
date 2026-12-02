@@ -4,3 +4,8 @@ target
 .quarkus
 node_modules
 .env
+
+backups
+.certs
+sampleusers/dev
+temp
