@@ -1,0 +1,23 @@
+# Overlay for docker-compose.tunnel.yml; requires Docker Compose v2 with !reset support.
+# Dedicated remotely managed tunnel only; never reuse the Windows connector token.
+services:
+  web:
+    ports: !reset []
+    networks:
+      default:
+      tunnel-ingress:
+
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:latest}
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set the dedicated VampireDatabase tunnel token}
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      tunnel-ingress:
+
+networks:
+  tunnel-ingress:
