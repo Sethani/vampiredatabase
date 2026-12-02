@@ -1,11 +1,14 @@
 # Dedicated Cloudflare connector (optional)
 
+Production cutover completed on 2026-12-02 in [runner deployment 46914305151](https://github.com/Sethani/vampiredatabase/actions/runs/46914305151). The selected mode is `tunnel-container`; public HTTPS is healthy, HTTP redirects preserve path/query, and a public request was observed through the dedicated connector's request counter. Web, API, database and connector publish no host ports. The original PostgreSQL volume and 11 users / 309 people / 37 schema migrations are preserved. The Windows Cloudflared service remains running for other projects.
+
 The existing host-level tunnel and Certbot modes remain supported. This is a separate, optional production mode; it is not required for local development or synthetic testing. The existing production hostname is tantalum.sethani.nl.
 
 ## Prepare
 
 1. Create a NEW remotely managed tunnel for VampireDatabase in Cloudflare. Do not reuse the Windows tunnel token: replicas must be able to reach the same origins. Keep the Windows connector running for other projects.
 2. Store the new token in the production checkout's ignored .env (protected ACL, not shared with developers; preferably keep secrets outside OneDrive and use a protected deployment environment). Add TUNNEL_TOKEN=<dedicated token>. Optionally set CLOUDFLARED_IMAGE to a tested pinned image tag/digest; default is the tested 2026.11.2 image pinned by digest. Do not print resolved Compose configuration or container environment to logs.
+   Use only the long encoded value after `--token` in Cloudflare's Docker installation command. Do not copy the full `docker run` command, the 36-character tunnel ID, or a masked value with asterisks. You do not need to start a second manual Docker container: the Compose service starts the connector after the token is saved. Once the connector is ready, Cloudflare can finish the published web route.
 3. Keep all existing PROD_DB_PASSWORD, JWT_KEY_DIRECTORY, badge/backup paths and other production settings unchanged. Confirm backup and restore, and record the current route and production revision.
 4. Verify Compose supports !reset using the following read-only command from the production checkout after integrating the code:
    `docker compose -p vampiredatabase-prod -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml config --quiet`
