@@ -10,10 +10,19 @@ $taskName = 'VampireDatabaseProductionRunner'
 $runFile = Join-Path $RunnerDirectory 'run.cmd'
 if (-not (Test-Path -LiteralPath $runFile)) { throw "Runner missing: $runFile" }
 # Only this repository's runner is changed. Docker and production containers are untouched.
+$activeWorker = Get-Process -Name Runner.Worker -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $RunnerDirectory 'bin/Runner.Worker.exe') }
+if ($activeWorker) { throw 'A runner job is active. Wait for it to finish before changing runner setup.' }
 $service = Get-Service -Name $serviceName -ErrorAction Stop
 Stop-Service -Name $serviceName -ErrorAction Stop
 $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
 Set-Service -Name $serviceName -StartupType Disabled
+if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
+    Stop-ScheduledTask -TaskName $taskName -ErrorAction Stop
+}
+# Task Scheduler can leave a cmd-launched listener alive after stopping its wrapper.
+Get-Process -Name Runner.Listener -ErrorAction SilentlyContinue | Where-Object {
+    $_.Path -eq (Join-Path $RunnerDirectory 'bin/Runner.Listener.exe')
+} | Stop-Process -Force
 $escapedRunner = $RunnerDirectory.Replace("'", "''")
 $command = "Set-Location -LiteralPath '$escapedRunner'; & '.\run.cmd'; exit `$LASTEXITCODE"
 $arguments = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + $command + '"'
