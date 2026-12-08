@@ -60,8 +60,7 @@ public class PersonDisplayNameService {
         .filter(BaseInfoPart::baseInfo)
         .filter(part -> part.value() != null && !part.value().isBlank())
         .sorted(
-            Comparator.comparing(
-                    BaseInfoPart::viewOrder, Comparator.nullsLast(Integer::compareTo))
+            Comparator.comparing(BaseInfoPart::viewOrder, Comparator.nullsLast(Integer::compareTo))
                 .thenComparing(BaseInfoPart::indexId))
         .forEach(
             part ->

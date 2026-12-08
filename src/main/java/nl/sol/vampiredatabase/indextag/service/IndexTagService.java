@@ -66,7 +66,9 @@ public class IndexTagService {
   public IndexTagDefinition getVisibleById(AuthenticatedUser actor, UUID id) {
     Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
     IndexTagDefinition tag =
-        repository.findById(dsl, id).orElseThrow(() -> new NoSuchElementException("Index tag not found"));
+        repository
+            .findById(dsl, id)
+            .orElseThrow(() -> new NoSuchElementException("Index tag not found"));
     securityTagAccessService.requireAccess(actor, tag.indexDataSecurityId(), false, grantedTags);
     return tag;
   }
@@ -84,7 +86,9 @@ public class IndexTagService {
   }
 
   public IndexTagDefinition getById(UUID id) {
-    return repository.findById(dsl, id).orElseThrow(() -> new NoSuchElementException("Index tag not found"));
+    return repository
+        .findById(dsl, id)
+        .orElseThrow(() -> new NoSuchElementException("Index tag not found"));
   }
 
   @Transactional

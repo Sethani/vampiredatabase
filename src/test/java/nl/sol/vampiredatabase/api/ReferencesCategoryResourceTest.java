@@ -32,14 +32,18 @@ class ReferencesCategoryResourceTest {
   void setUp() {
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
-    dsl.deleteFrom(table(name("index_tag"))).where(field(name("name")).like("cat_ref_test_%")).execute();
+    dsl.deleteFrom(table(name("index_tag")))
+        .where(field(name("name")).like("cat_ref_test_%"))
+        .execute();
     dsl.deleteFrom(table(name("translations_category")))
         .where(field(name("input")).like("cat_ref_test_%"))
         .execute();
     dsl.deleteFrom(table(name("index_category")))
         .where(field(name("name")).like("cat_ref_test_%"))
         .execute();
-    dsl.deleteFrom(table(name("index_data_security"))).where(field(name("name")).eq("Private")).execute();
+    dsl.deleteFrom(table(name("index_data_security")))
+        .where(field(name("name")).eq("Private"))
+        .execute();
     dsl.deleteFrom(table(name("index_language"))).where(field(name("id")).eq("EN")).execute();
     dsl.insertInto(table(name("index_language")))
         .columns(field(name("id")), field(name("name")))
@@ -60,7 +64,8 @@ class ReferencesCategoryResourceTest {
             field(name("language_id")),
             field(name("password_hash")),
             field(name("active")))
-        .values(userId, "category-user", "Category User", "EN", passwordService.hash("secret123"), true)
+        .values(
+            userId, "category-user", "Category User", "EN", passwordService.hash("secret123"), true)
         .execute();
 
     dsl.insertInto(table(name("user_data_security")))
@@ -78,7 +83,11 @@ class ReferencesCategoryResourceTest {
         .values(privateCategoryId, "cat_ref_test_private", privateTagId, false)
         .execute();
     dsl.insertInto(table(name("translations_category")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), privateCategoryId, "EN", "cat_ref_test_private")
         .execute();
 
@@ -92,7 +101,11 @@ class ReferencesCategoryResourceTest {
         .values(openCategoryId, "cat_ref_test_open", null, true)
         .execute();
     dsl.insertInto(table(name("translations_category")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), openCategoryId, "EN", "cat_ref_test_open")
         .execute();
 
@@ -125,7 +138,13 @@ class ReferencesCategoryResourceTest {
             field(name("language_id")),
             field(name("password_hash")),
             field(name("active")))
-        .values(userId, "plain-category-user", "Plain Category User", "EN", passwordService.hash("secret123"), true)
+        .values(
+            userId,
+            "plain-category-user",
+            "Plain Category User",
+            "EN",
+            passwordService.hash("secret123"),
+            true)
         .execute();
 
     UUID privateCategoryId = UUID.randomUUID();
@@ -138,7 +157,11 @@ class ReferencesCategoryResourceTest {
         .values(privateCategoryId, "cat_ref_test_private_only", privateTagId, false)
         .execute();
     dsl.insertInto(table(name("translations_category")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), privateCategoryId, "EN", "cat_ref_test_private_only")
         .execute();
 
@@ -152,7 +175,11 @@ class ReferencesCategoryResourceTest {
         .values(openCategoryId, "cat_ref_test_open_only", null, true)
         .execute();
     dsl.insertInto(table(name("translations_category")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), openCategoryId, "EN", "cat_ref_test_open_only")
         .execute();
 
@@ -183,7 +210,13 @@ class ReferencesCategoryResourceTest {
             field(name("language_id")),
             field(name("password_hash")),
             field(name("active")))
-        .values(userId, "category-tag-user", "Category Tag User", "EN", passwordService.hash("secret123"), true)
+        .values(
+            userId,
+            "category-tag-user",
+            "Category Tag User",
+            "EN",
+            passwordService.hash("secret123"),
+            true)
         .execute();
 
     UUID categoryId = UUID.randomUUID();
@@ -192,19 +225,31 @@ class ReferencesCategoryResourceTest {
         .values(categoryId, "cat_ref_test_tag_bucket")
         .execute();
     dsl.insertInto(table(name("translations_category")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), categoryId, "EN", "cat_ref_test_tag_bucket")
         .execute();
 
     UUID visibleTagId = UUID.randomUUID();
     dsl.insertInto(table(name("index_tag")))
-        .columns(field(name("id")), field(name("name")), field(name("category_id")), field(name("index_data_security_id")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("category_id")),
+            field(name("index_data_security_id")))
         .values(visibleTagId, "cat_ref_test_visible_tag", categoryId, null)
         .execute();
 
     UUID privateIndexTagId = UUID.randomUUID();
     dsl.insertInto(table(name("index_tag")))
-        .columns(field(name("id")), field(name("name")), field(name("category_id")), field(name("index_data_security_id")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("category_id")),
+            field(name("index_data_security_id")))
         .values(privateIndexTagId, "cat_ref_test_private_tag", categoryId, privateTagId)
         .execute();
 
@@ -216,7 +261,11 @@ class ReferencesCategoryResourceTest {
 
     UUID otherCategoryTagId = UUID.randomUUID();
     dsl.insertInto(table(name("index_tag")))
-        .columns(field(name("id")), field(name("name")), field(name("category_id")), field(name("index_data_security_id")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("category_id")),
+            field(name("index_data_security_id")))
         .values(otherCategoryTagId, "cat_ref_test_other_tag", otherCategoryId, null)
         .execute();
 

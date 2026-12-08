@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [dev-ben, dev-jen, testing]
+  pull_request:
+    branches: [dev-ben, dev-jen, testing, production]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  java:
+    name: Java build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Run existing unit and PostgreSQL integration tests
+        run: mvn -B -ntp -DskipITs=false verify
+
+  docker:
+    name: Compose validation and image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOMAIN: ci.invalid
+      LETSENCRYPT_EMAIL: ci@example.invalid
+      PROD_DB_PASSWORD: synthetic-ci-only
+      JWT_KEY_DIRECTORY: ./ci-placeholder-keys
+      TUNNEL_TOKEN: synthetic-ci-only
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate Compose configurations
+        run: |
+          set -eu
+          docker compose -p ci-dev -f docker-compose.dev.yml config --quiet
+          docker compose -p ci-test -f docker-compose.test.yml config --quiet
+          docker compose -p ci-legacy -f docker-compose.prod.yml config --quiet
+          docker compose -p ci-tunnel -f docker-compose.tunnel.yml config --quiet
+          docker compose -p ci-tunnel-test -f docker-compose.tunnel.yml -f docker-compose.tunnel-test.yml config --quiet
+          docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml config --quiet
+      - name: Build VPS application and backup images (never deploy)
+        run: docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml build api backup
+      - name: Validate pinned runtime image availability
+        run: docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml pull web db cloudflared

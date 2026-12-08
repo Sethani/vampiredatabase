@@ -2,27 +2,27 @@ package nl.sol.vampiredatabase.api;
 
 import io.quarkus.security.Authenticated;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.ForbiddenException;
-import jakarta.ws.rs.Path;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;
 import java.util.NoSuchElementException;
 import java.util.UUID;
-import org.jooq.DSLContext;
-import org.jooq.impl.DSL;
 import nl.sol.vampiredatabase.api.mapper.ApiModelMapper;
 import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.generated.api.MeApi;
-import nl.sol.vampiredatabase.generated.model.PersonWriteRequest;
 import nl.sol.vampiredatabase.generated.model.PersonSearchLayoutRequest;
+import nl.sol.vampiredatabase.generated.model.PersonWriteRequest;
 import nl.sol.vampiredatabase.generated.model.ReferenceOption;
 import nl.sol.vampiredatabase.person.service.PersonEditorService;
 import nl.sol.vampiredatabase.person.service.RecursivePersonService;
 import nl.sol.vampiredatabase.searchlayout.service.PersonSearchLayoutService;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 
 @ApplicationScoped
 public class MeResource implements MeApi {
@@ -152,7 +152,9 @@ public class MeResource implements MeApi {
       if (actor.personEntityId() == null) {
         throw new NotFoundException("No linked person");
       }
-      return Response.ok(apiModelMapper.toPerson(recursivePersonService.getCurrent(actor, actor.personEntityId(), 1)))
+      return Response.ok(
+              apiModelMapper.toPerson(
+                  recursivePersonService.getCurrent(actor, actor.personEntityId(), 1)))
           .build();
     } catch (SecurityException exception) {
       throw new ForbiddenException(exception.getMessage());
@@ -172,7 +174,8 @@ public class MeResource implements MeApi {
     var id = DSL.field(DSL.name("index_data_security", "id"), UUID.class);
     var name = DSL.field(DSL.name("index_data_security", "name"), String.class);
     var userId = DSL.field(DSL.name("user_data_security", "user_id"), UUID.class);
-    var securityId = DSL.field(DSL.name("user_data_security", "index_data_security_id"), UUID.class);
+    var securityId =
+        DSL.field(DSL.name("user_data_security", "index_data_security_id"), UUID.class);
 
     java.util.List<ReferenceOption> options =
         dsl.select(id, name)
@@ -193,7 +196,9 @@ public class MeResource implements MeApi {
     try {
       var actor = authService.activeAuthenticatedUser(jsonWebToken);
       UUID entityId = personEditorService.updateOwnProfileInfos(actor, request);
-      return Response.ok(apiModelMapper.toPerson(recursivePersonService.getCurrent(actor, entityId, 1))).build();
+      return Response.ok(
+              apiModelMapper.toPerson(recursivePersonService.getCurrent(actor, entityId, 1)))
+          .build();
     } catch (SecurityException exception) {
       throw new ForbiddenException(exception.getMessage());
     } catch (NoSuchElementException exception) {

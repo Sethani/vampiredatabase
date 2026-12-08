@@ -63,10 +63,14 @@ public class SampleUserSeedRunner {
 
     try (Stream<Path> files = Files.list(directory)) {
       java.util.List<Path> userFiles =
-          files.filter(
+          files
+              .filter(
                   path ->
                       Files.isRegularFile(path)
-                          && path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json"))
+                          && path.getFileName()
+                              .toString()
+                              .toLowerCase(Locale.ROOT)
+                              .endsWith(".json"))
               .sorted()
               .toList();
       LOG.infov("Sample user bootstrap enabled. Folder: {0}. Files: {1}", directory, userFiles);
@@ -76,12 +80,14 @@ public class SampleUserSeedRunner {
     }
   }
 
-  private void seedUser(Path path, Set<String> allPermissions, Map<String, UUID> dataSecurityByName) {
+  private void seedUser(
+      Path path, Set<String> allPermissions, Map<String, UUID> dataSecurityByName) {
     JsonNode root = readJson(path);
     String username = requireText(root, "username", path);
     String password = requireText(root, "password", path);
     String email = optionalText(root, "email");
-    Set<String> permissions = parseNamedSelection(root.get("rights"), "rights", path, allPermissions);
+    Set<String> permissions =
+        parseNamedSelection(root.get("rights"), "rights", path, allPermissions);
     Set<UUID> dataSecurityIds =
         parseUuidSelection(root.get("data-security"), "data-security", path, dataSecurityByName);
 

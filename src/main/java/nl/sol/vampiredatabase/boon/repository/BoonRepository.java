@@ -16,10 +16,10 @@ import nl.sol.vampiredatabase.common.versioning.VersionedInsertSpec;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
-import org.jooq.impl.DSL;
 
 @ApplicationScoped
-public class BoonRepository extends AbstractSecuredVersionedTableRepository<Boon, BoonWriteRequest> {
+public class BoonRepository
+    extends AbstractSecuredVersionedTableRepository<Boon, BoonWriteRequest> {
 
   private static final Field<UUID> ID = BOON.ID;
   private static final Field<UUID> ENTITY_ID = BOON.ENTITY_ID;
@@ -38,7 +38,8 @@ public class BoonRepository extends AbstractSecuredVersionedTableRepository<Boon
   }
 
   @Override
-  protected VersionedInsertSpec insertSpec(UUID versionId, UUID entityId, BoonWriteRequest request) {
+  protected VersionedInsertSpec insertSpec(
+      UUID versionId, UUID entityId, BoonWriteRequest request) {
     return new VersionedInsertSpec(
         BOON,
         new Field<?>[] {
@@ -88,7 +89,8 @@ public class BoonRepository extends AbstractSecuredVersionedTableRepository<Boon
   @Override
   protected Boon mapRecord(Record record) {
     var lastEdit = lastEdit(record);
-    UUID createdByUserId = record.get(CREATED_BY) != null ? record.get(CREATED_BY) : lastEdit.userId();
+    UUID createdByUserId =
+        record.get(CREATED_BY) != null ? record.get(CREATED_BY) : lastEdit.userId();
     return new Boon(
         record.get(ID),
         record.get(ENTITY_ID),
@@ -106,7 +108,8 @@ public class BoonRepository extends AbstractSecuredVersionedTableRepository<Boon
         Boolean.TRUE.equals(record.get(CURRENT_IND)));
   }
 
-  public List<Boon> findCurrentByPersonEntityId(DSLContext dsl, UUID personEntityId, UUID callerUserId) {
+  public List<Boon> findCurrentByPersonEntityId(
+      DSLContext dsl, UUID personEntityId, UUID callerUserId) {
     return dsl.select(selectFields())
         .from(BOON)
         .join(METADATA)

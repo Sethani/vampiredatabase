@@ -14,11 +14,7 @@ public record AuthenticatedUser(
     Set<String> permissions) {
 
   public AuthenticatedUser(
-      UUID id,
-      String username,
-      String displayName,
-      String languageId,
-      Set<String> permissions) {
+      UUID id, String username, String displayName, String languageId, Set<String> permissions) {
     this(id, username, displayName, languageId, null, "business", true, permissions);
   }
 }

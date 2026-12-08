@@ -6,9 +6,9 @@ import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
@@ -73,11 +73,13 @@ public class PersonResource {
   @Path("/{id}")
   @Authenticated
   @Tag(name = "Person")
-  public Response getPersonById(@PathParam("id") UUID id, @QueryParam("recursionDepth") Integer recursionDepth) {
+  public Response getPersonById(
+      @PathParam("id") UUID id, @QueryParam("recursionDepth") Integer recursionDepth) {
     try {
       int level = recursionDepth == null ? 1 : Math.max(recursionDepth, 0);
       PersonView person =
-          recursivePersonService.getCurrent(authService.activeAuthenticatedUser(jsonWebToken), id, level);
+          recursivePersonService.getCurrent(
+              authService.activeAuthenticatedUser(jsonWebToken), id, level);
       return Response.ok(apiModelMapper.toPerson(person)).build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());

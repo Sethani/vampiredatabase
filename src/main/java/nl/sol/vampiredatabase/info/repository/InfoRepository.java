@@ -35,7 +35,8 @@ public class InfoRepository
   }
 
   @Override
-  protected VersionedInsertSpec insertSpec(UUID versionId, UUID entityId, InfoWriteRequest request) {
+  protected VersionedInsertSpec insertSpec(
+      UUID versionId, UUID entityId, InfoWriteRequest request) {
     return new VersionedInsertSpec(
         INFO,
         new Field<?>[] {
@@ -94,7 +95,8 @@ public class InfoRepository
         Boolean.TRUE.equals(record.get(INFO.CURRENT_IND)));
   }
 
-  public List<InfoVersion> findCurrentByPersonId(org.jooq.DSLContext dsl, UUID personId, UUID callerUserId) {
+  public List<InfoVersion> findCurrentByPersonId(
+      org.jooq.DSLContext dsl, UUID personId, UUID callerUserId) {
     return dsl.select(selectFields())
         .from(INFO)
         .join(METADATA)
@@ -131,7 +133,8 @@ public class InfoRepository
         .fetch(this::mapRecord);
   }
 
-  public List<InfoVersion> findAllByPersonId(org.jooq.DSLContext dsl, UUID personId, UUID callerUserId) {
+  public List<InfoVersion> findAllByPersonId(
+      org.jooq.DSLContext dsl, UUID personId, UUID callerUserId) {
     return dsl.select(selectFields())
         .from(INFO)
         .join(METADATA)

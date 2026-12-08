@@ -16,7 +16,7 @@
         <exec-maven-plugin.version>3.6.1</exec-maven-plugin.version>
         <jooq.version>3.19.18</jooq.version>
         <maven.compiler.release>25</maven.compiler.release>
-        <maven.resources.plugin.version>3.3.1</maven.resources.plugin.version>
+        <maven.resources.plugin.version>3.5.0</maven.resources.plugin.version>
         <openapi-generator.version>7.14.0</openapi-generator.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -27,8 +27,8 @@
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.version>3.32.3</quarkus.platform.version>
         <skipITs>true</skipITs>
-        <surefire-plugin.version>3.6.1</surefire-plugin.version>
-        <testcontainers.version>1.21.3</testcontainers.version>
+<surefire-plugin.version>3.6.1</surefire-plugin.version>
+<testcontainers.version>1.21.4</testcontainers.version>
         <jooq.db.url>jdbc:postgresql://localhost:5432/vampiredatabase</jooq.db.url>
         <jooq.db.username>vampire</jooq.db.username>
         <jooq.db.password>vampire</jooq.db.password>

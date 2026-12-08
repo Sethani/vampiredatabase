@@ -83,7 +83,8 @@ class EnrichedEventServiceTest {
     UUID domainId = insertTagIndex("camarilla");
     AuthenticatedUser actor = insertUser("keeper", Set.of(securityTagId), Set.of("Admin"));
     PersonVersion host = personService.create(actor, new PersonWriteRequest(securityTagId, false));
-    PersonVersion participant = personService.create(actor, new PersonWriteRequest(securityTagId, false));
+    PersonVersion participant =
+        personService.create(actor, new PersonWriteRequest(securityTagId, false));
     OffsetDateTime start = OffsetDateTime.parse("2026-03-18T19:00:00Z");
     OffsetDateTime end = OffsetDateTime.parse("2026-03-18T22:00:00Z");
 
@@ -140,7 +141,8 @@ class EnrichedEventServiceTest {
     assertEquals(1, withParticipant.participants().size());
     assertEquals("maybe", withParticipant.participants().getFirst().participant().status());
     assertTrue(withParticipant.participants().getFirst().participant().hospitalityGranted());
-    assertEquals("Approved", withParticipant.participants().getFirst().participant().hospitalityComment());
+    assertEquals(
+        "Approved", withParticipant.participants().getFirst().participant().hospitalityComment());
     assertTrue(withParticipant.participants().getFirst().person().isPresent());
     assertEquals(
         participant.entityId(),
@@ -153,7 +155,8 @@ class EnrichedEventServiceTest {
     assertEquals(1, current.participants().size());
     assertEquals("yes", current.participants().getFirst().participant().status());
     assertFalse(current.participants().getFirst().participant().hospitalityGranted());
-    assertEquals("Denied later", current.participants().getFirst().participant().hospitalityComment());
+    assertEquals(
+        "Denied later", current.participants().getFirst().participant().hospitalityComment());
     assertTrue(current.participants().getFirst().wasEditedInLastRevision());
     assertEquals(updatedParticipant.lastEdit().editedAt(), current.lastEdit().editedAt());
     assertTrue(current.nextEdit().isEmpty());
@@ -163,11 +166,15 @@ class EnrichedEventServiceTest {
         3,
         enrichedEventService
             .listVersionsBetween(
-                actor, event.entityId(), afterEventCreate.minusSeconds(1), OffsetDateTime.now().plusSeconds(1))
+                actor,
+                event.entityId(),
+                afterEventCreate.minusSeconds(1),
+                OffsetDateTime.now().plusSeconds(1))
             .size());
   }
 
-  private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
+  private AuthenticatedUser insertUser(
+      String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))

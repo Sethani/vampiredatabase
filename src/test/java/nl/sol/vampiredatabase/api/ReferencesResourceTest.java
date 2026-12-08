@@ -1,11 +1,11 @@
 package nl.sol.vampiredatabase.api;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.empty;
-import static org.hamcrest.Matchers.hasItem;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
@@ -13,7 +13,6 @@ import static org.jooq.impl.DSL.table;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
@@ -60,7 +59,9 @@ class ReferencesResourceTest {
     dsl.deleteFrom(table(name("translations_tags"))).execute();
     dsl.deleteFrom(table(name("index_tag"))).where(field(name("name")).like("ref_tag_%")).execute();
     dsl.deleteFrom(table(name("translations_category"))).execute();
-    dsl.deleteFrom(table(name("index_category"))).where(field(name("name")).like("ref_cat_%")).execute();
+    dsl.deleteFrom(table(name("index_category")))
+        .where(field(name("name")).like("ref_cat_%"))
+        .execute();
     dsl.deleteFrom(table(name("translations_info"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
@@ -184,7 +185,11 @@ class ReferencesResourceTest {
         .execute();
 
     dsl.insertInto(table(name("translations_category")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), categoryId, "EN", "Domain")
         .execute();
 
@@ -194,12 +199,17 @@ class ReferencesResourceTest {
         .execute();
 
     dsl.insertInto(table(name("translations_tags")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), tagId, "EN", "Domain Utrecht")
         .execute();
 
     noteService.create(
-        new AuthenticatedUser(userId, "tag-user", "Tag User", "EN", null, "business", true, Set.of()),
+        new AuthenticatedUser(
+            userId, "tag-user", "Tag User", "EN", null, "business", true, Set.of()),
         new NoteWriteRequest("index_tag", tagId, "The city domain.", null, false));
 
     String accessToken = loginAndGetAccessToken("tag-user", "secret123");
@@ -233,7 +243,13 @@ class ReferencesResourceTest {
             field(name("language_id")),
             field(name("password_hash")),
             field(name("active")))
-        .values(userId, "tag-private-user", "Tag Private User", "EN", passwordService.hash("secret123"), true)
+        .values(
+            userId,
+            "tag-private-user",
+            "Tag Private User",
+            "EN",
+            passwordService.hash("secret123"),
+            true)
         .execute();
 
     dsl.insertInto(table(name("user_data_security")))
@@ -247,7 +263,11 @@ class ReferencesResourceTest {
         .execute();
 
     dsl.insertInto(table(name("translations_category")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), categoryId, "EN", "Private Domain")
         .execute();
 
@@ -257,13 +277,19 @@ class ReferencesResourceTest {
         .execute();
 
     dsl.insertInto(table(name("translations_tags")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), tagId, "EN", "Private Utrecht")
         .execute();
 
     noteService.create(
-        new AuthenticatedUser(userId, "tag-private-user", "Tag Private User", "EN", null, "business", true, Set.of()),
-        new NoteWriteRequest("index_tag", tagId, "Private city domain note.", privateSecurityId, true));
+        new AuthenticatedUser(
+            userId, "tag-private-user", "Tag Private User", "EN", null, "business", true, Set.of()),
+        new NoteWriteRequest(
+            "index_tag", tagId, "Private city domain note.", privateSecurityId, true));
 
     String accessToken = loginAndGetAccessToken("tag-private-user", "secret123");
 
@@ -292,7 +318,13 @@ class ReferencesResourceTest {
             field(name("language_id")),
             field(name("password_hash")),
             field(name("active")))
-        .values(userId, "inactive-user", "Inactive User", "EN", passwordService.hash("secret123"), false)
+        .values(
+            userId,
+            "inactive-user",
+            "Inactive User",
+            "EN",
+            passwordService.hash("secret123"),
+            false)
         .execute();
 
     String accessToken = loginAndGetAccessToken("inactive-user", "secret123");
@@ -321,24 +353,45 @@ class ReferencesResourceTest {
             field(name("language_id")),
             field(name("password_hash")),
             field(name("active")))
-        .values(userId, "person-ref-user", "Person Ref User", "EN", passwordService.hash("secret123"), true)
+        .values(
+            userId,
+            "person-ref-user",
+            "Person Ref User",
+            "EN",
+            passwordService.hash("secret123"),
+            true)
         .execute();
 
     dsl.insertInto(table(name("index_info")))
-        .columns(field(name("id")), field(name("name")), field(name("view_order")), field(name("base_info")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("view_order")),
+            field(name("base_info")))
         .values(firstNameInfoId, "ref_test_first_name", 0, true)
         .values(lastNameInfoId, "ref_test_last_name", 1, true)
         .execute();
 
     AuthenticatedUser actor =
         new AuthenticatedUser(
-            userId, "person-ref-user", "Person Ref User", "EN", null, "business", true, Set.of("Write"));
+            userId,
+            "person-ref-user",
+            "Person Ref User",
+            "EN",
+            null,
+            "business",
+            true,
+            Set.of("Write"));
     var andreas = personService.create(actor, new PersonWriteRequest(null, false));
     var helena = personService.create(actor, new PersonWriteRequest(null, false));
-    infoService.create(actor, new InfoWriteRequest(firstNameInfoId, "Andreas", andreas.entityId(), null, false));
-    infoService.create(actor, new InfoWriteRequest(lastNameInfoId, "Backlund", andreas.entityId(), null, false));
-    infoService.create(actor, new InfoWriteRequest(firstNameInfoId, "Helena", helena.entityId(), null, false));
-    infoService.create(actor, new InfoWriteRequest(lastNameInfoId, "Vale", helena.entityId(), null, false));
+    infoService.create(
+        actor, new InfoWriteRequest(firstNameInfoId, "Andreas", andreas.entityId(), null, false));
+    infoService.create(
+        actor, new InfoWriteRequest(lastNameInfoId, "Backlund", andreas.entityId(), null, false));
+    infoService.create(
+        actor, new InfoWriteRequest(firstNameInfoId, "Helena", helena.entityId(), null, false));
+    infoService.create(
+        actor, new InfoWriteRequest(lastNameInfoId, "Vale", helena.entityId(), null, false));
 
     String accessToken = loginAndGetAccessToken("person-ref-user", "secret123");
 
@@ -371,7 +424,8 @@ class ReferencesResourceTest {
             field(name("language_id")),
             field(name("password_hash")),
             field(name("active")))
-        .values(userId, "tag-def-user", "Tag Def User", "EN", passwordService.hash("secret123"), true)
+        .values(
+            userId, "tag-def-user", "Tag Def User", "EN", passwordService.hash("secret123"), true)
         .execute();
 
     dsl.insertInto(table(name("index_category")))
@@ -381,7 +435,11 @@ class ReferencesResourceTest {
         .execute();
 
     dsl.insertInto(table(name("translations_category")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), categoryId, "EN", "Role")
         .values(UUID.randomUUID(), relatedCategoryId, "EN", "Domain")
         .execute();
@@ -396,7 +454,11 @@ class ReferencesResourceTest {
         .execute();
 
     dsl.insertInto(table(name("translations_tags")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), tagId, "EN", "Sheriff")
         .execute();
 
@@ -411,7 +473,9 @@ class ReferencesResourceTest {
         .then()
         .statusCode(200)
         .body("find { it.id == '%s' }.displayName".formatted(tagId), equalTo("Sheriff"))
-        .body("find { it.id == '%s' }.relatedCategoryId".formatted(tagId), equalTo(relatedCategoryId.toString()));
+        .body(
+            "find { it.id == '%s' }.relatedCategoryId".formatted(tagId),
+            equalTo(relatedCategoryId.toString()));
   }
 
   @Test
@@ -428,7 +492,13 @@ class ReferencesResourceTest {
             field(name("language_id")),
             field(name("password_hash")),
             field(name("active")))
-        .values(userId, "security-ref-user", "Security Ref User", "EN", passwordService.hash("secret123"), true)
+        .values(
+            userId,
+            "security-ref-user",
+            "Security Ref User",
+            "EN",
+            passwordService.hash("secret123"),
+            true)
         .execute();
 
     dsl.insertInto(table(name("user_data_security")))
@@ -463,7 +533,13 @@ class ReferencesResourceTest {
             field(name("language_id")),
             field(name("password_hash")),
             field(name("active")))
-        .values(userId, "event-ref-user", "Event Ref User", "EN", passwordService.hash("secret123"), true)
+        .values(
+            userId,
+            "event-ref-user",
+            "Event Ref User",
+            "EN",
+            passwordService.hash("secret123"),
+            true)
         .execute();
 
     dsl.insertInto(table(name("index_event")))
@@ -481,7 +557,8 @@ class ReferencesResourceTest {
         .get("/api/references/event-templates")
         .then()
         .statusCode(200)
-        .body("find { it.id == '%s' }.displayName".formatted(eventTemplateId), equalTo("Ref Court"));
+        .body(
+            "find { it.id == '%s' }.displayName".formatted(eventTemplateId), equalTo("Ref Court"));
   }
 
   private UUID ensureSecurityTag(String name) {

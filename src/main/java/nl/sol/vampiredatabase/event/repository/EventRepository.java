@@ -36,7 +36,8 @@ public class EventRepository
   }
 
   @Override
-  protected VersionedInsertSpec insertSpec(UUID versionId, UUID entityId, EventWriteRequest request) {
+  protected VersionedInsertSpec insertSpec(
+      UUID versionId, UUID entityId, EventWriteRequest request) {
     return new VersionedInsertSpec(
         EVENT,
         new Field<?>[] {
@@ -216,7 +217,10 @@ public class EventRepository
 
   public Optional<UUID> findEntityIdByVersionId(DSLContext dsl, UUID versionId) {
     return Optional.ofNullable(
-        dsl.select(ENTITY_ID_FIELD).from(EVENT).where(EVENT.ID.eq(versionId)).fetchOne(ENTITY_ID_FIELD));
+        dsl.select(ENTITY_ID_FIELD)
+            .from(EVENT)
+            .where(EVENT.ID.eq(versionId))
+            .fetchOne(ENTITY_ID_FIELD));
   }
 
   public boolean existsCurrentByEntityId(DSLContext dsl, UUID entityId) {

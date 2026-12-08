@@ -123,7 +123,10 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
   }
 
   private TagVersion createWithRelatedPeople(
-      DSLContext tx, AuthenticatedUser actor, TagWriteRequest request, HistoryGroupContext historyGroup) {
+      DSLContext tx,
+      AuthenticatedUser actor,
+      TagWriteRequest request,
+      HistoryGroupContext historyGroup) {
     if (request.relatedPersonId() != null
         || request.relatedTagId() != null
         || request.relatedIndexTagId() != null) {
@@ -171,16 +174,17 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
           resolvePersonEntityId(tx, relatedPersonId)
               .orElseThrow(() -> new NoSuchElementException("Related person not found"));
       TagWriteRequest childRequest =
-        new TagWriteRequest(
-            indexTag.relatedIndexTagId(),
-            relatedPersonEntityId,
-            null,
-            null,
-            ownerPersonEntityId,
-            request.indexDataSecurityId(),
-            request.privacyInd(),
-            request.currentInd());
-      TagWriteRequest normalizedChild = normalizeRequest(tx, actor, childRequest, true, historyGroup);
+          new TagWriteRequest(
+              indexTag.relatedIndexTagId(),
+              relatedPersonEntityId,
+              null,
+              null,
+              ownerPersonEntityId,
+              request.indexDataSecurityId(),
+              request.privacyInd(),
+              request.currentInd());
+      TagWriteRequest normalizedChild =
+          normalizeRequest(tx, actor, childRequest, true, historyGroup);
       VersioningContext childContext =
           createVersioningContext(
               tx,
@@ -228,7 +232,8 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
             .orElseThrow(() -> new NoSuchElementException("Person not found"));
 
     if (request.relatedTagId() != null && request.relatedIndexTagId() != null) {
-      throw new IllegalArgumentException("A tag can point to either a related tag or a related index tag");
+      throw new IllegalArgumentException(
+          "A tag can point to either a related tag or a related index tag");
     }
 
     UUID relatedTagId = request.relatedTagId();
@@ -249,7 +254,8 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
 
     if (indexTag.relatedCategoryId() != null) {
       if (request.relatedPersonId() != null || request.relatedTagId() != null) {
-        throw new IllegalArgumentException("Selected tag accepts only a related index tag when a relation is provided");
+        throw new IllegalArgumentException(
+            "Selected tag accepts only a related index tag when a relation is provided");
       }
       if (request.relatedIndexTagId() != null) {
         IndexTagDefinition relatedIndex =
@@ -257,14 +263,16 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
                 .findById(tx, request.relatedIndexTagId())
                 .orElseThrow(() -> new NoSuchElementException("Related index tag not found"));
         if (!indexTag.relatedCategoryId().equals(relatedIndex.categoryId())) {
-          throw new IllegalArgumentException("Selected related index tag is not in the configured category");
+          throw new IllegalArgumentException(
+              "Selected related index tag is not in the configured category");
         }
       }
       relatedTagId = null;
       relatedIndexTagId = request.relatedIndexTagId();
     } else if (indexTag.relatedIndexTagId() != null) {
       if (request.relatedIndexTagId() != null) {
-        throw new IllegalArgumentException("Selected tag accepts only a related tag when a relation is provided");
+        throw new IllegalArgumentException(
+            "Selected tag accepts only a related tag when a relation is provided");
       }
       if (request.relatedTagId() != null || request.relatedPersonId() != null) {
         relatedTagId = resolveRelatedTagId(tx, actor, indexTag, request, historyGroup);
@@ -273,7 +281,8 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
       }
       relatedIndexTagId = null;
     } else if (request.relatedPersonId() != null) {
-      throw new IllegalArgumentException("A related person can only be used to resolve a related tag");
+      throw new IllegalArgumentException(
+          "A related person can only be used to resolve a related tag");
     }
 
     return new TagWriteRequest(
@@ -303,7 +312,8 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
               .findCurrentByEntityId(tx, relatedTagEntityId, actor.id())
               .orElseThrow(() -> new NoSuchElementException("Related tag not found"));
       if (!indexTag.relatedIndexTagId().equals(relatedTag.indexId())) {
-        throw new IllegalArgumentException("Selected related tag does not match the required index tag");
+        throw new IllegalArgumentException(
+            "Selected related tag does not match the required index tag");
       }
       return relatedTag.entityId();
     }
@@ -317,7 +327,8 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
             .orElseThrow(() -> new NoSuchElementException("Related person not found"));
 
     return tagRepository
-        .findCurrentByPersonEntityAndIndexId(tx, relatedPersonEntityId, indexTag.relatedIndexTagId())
+        .findCurrentByPersonEntityAndIndexId(
+            tx, relatedPersonEntityId, indexTag.relatedIndexTagId())
         .map(TagVersion::entityId)
         .orElseGet(
             () ->
@@ -346,7 +357,8 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
             null,
             request.indexDataSecurityId(),
             request.privacyInd());
-    TagWriteRequest normalizedParent = normalizeRequest(tx, actor, parentRequest, false, historyGroup);
+    TagWriteRequest normalizedParent =
+        normalizeRequest(tx, actor, parentRequest, false, historyGroup);
     VersioningContext context =
         createVersioningContext(
             tx,
@@ -390,10 +402,14 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
     Set<AggregateTarget> rollbackTargets = new LinkedHashSet<>();
     addOwnerPersonTarget(tx, rollbackTargets, current == null ? null : current.personId());
     addOwnerPersonTarget(
-        tx, rollbackTargets, request == null ? null : resolvePersonEntityId(tx, request.personId()).orElse(null));
+        tx,
+        rollbackTargets,
+        request == null ? null : resolvePersonEntityId(tx, request.personId()).orElse(null));
     addRelatedPersonTarget(tx, rollbackTargets, current == null ? null : current.relatedTagId());
     addRelatedPersonTarget(
-        tx, rollbackTargets, request == null ? null : resolveTagEntityId(tx, request.relatedTagId()).orElse(null));
+        tx,
+        rollbackTargets,
+        request == null ? null : resolveTagEntityId(tx, request.relatedTagId()).orElse(null));
     addOwnerPersonTarget(
         tx,
         rollbackTargets,
@@ -416,7 +432,10 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
   }
 
   private VersioningContext createTagContext(
-      DSLContext tx, HistoryGroupContext historyGroup, TagVersion current, TagWriteRequest normalized) {
+      DSLContext tx,
+      HistoryGroupContext historyGroup,
+      TagVersion current,
+      TagWriteRequest normalized) {
     return createVersioningContext(
         tx,
         historyGroup,
@@ -439,7 +458,8 @@ public class TagService extends AbstractVersionedService<TagVersion, TagWriteReq
     }
     tagRepository
         .findRelatedPersonEntityId(tx, relatedTagEntityId)
-        .ifPresent(personEntityId -> rollbackTargets.add(new AggregateTarget("person", personEntityId)));
+        .ifPresent(
+            personEntityId -> rollbackTargets.add(new AggregateTarget("person", personEntityId)));
   }
 
   private java.util.Optional<UUID> resolvePersonEntityId(DSLContext tx, UUID personReference) {

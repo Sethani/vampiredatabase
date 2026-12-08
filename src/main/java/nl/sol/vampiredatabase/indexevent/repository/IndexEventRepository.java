@@ -32,7 +32,9 @@ public class IndexEventRepository {
     return dsl.select(INDEX_EVENT.ID, INDEX_EVENT.NAME)
         .from(INDEX_EVENT)
         .orderBy(INDEX_EVENT.NAME.asc())
-        .fetch(record -> new IndexEventReference(record.get(INDEX_EVENT.ID), record.get(INDEX_EVENT.NAME)));
+        .fetch(
+            record ->
+                new IndexEventReference(record.get(INDEX_EVENT.ID), record.get(INDEX_EVENT.NAME)));
   }
 
   public Optional<IndexEvent> findById(DSLContext dsl, UUID id) {
