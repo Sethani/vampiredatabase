@@ -31,6 +31,9 @@ import org.junit.jupiter.api.Test;
 @QuarkusTestResource(PostgresTestResource.class)
 class QueriesResourceTest {
 
+  private UUID pointsIndexId;
+  private UUID pointsSecurityId;
+
   private final DSLContext dsl;
   private final PasswordService passwordService;
   private final PersonService personService;
@@ -78,6 +81,54 @@ class QueriesResourceTest {
     dsl.deleteFrom(table(name("index_info"))).execute();
     dsl.deleteFrom(table(name("index_data_security"))).execute();
     dsl.deleteFrom(table(name("index_language"))).execute();
+
+    // Search resolves the mandatory computed index added by V34, even without a points projection.
+    pointsSecurityId = insertSecurityTag("Points security");
+    pointsIndexId = UUID.randomUUID();
+    dsl.insertInto(table(name("index_info")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("index_data_security_id")),
+            field(name("computed_kind")))
+        .values(pointsIndexId, "Points", pointsSecurityId, "points")
+        .execute();
+  }
+
+  @Test
+  void computedPointsProjectionRequiresSecurityGrant() {
+    insertLanguage("EN", "English");
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "points-reader", "secret123");
+    AuthenticatedUser actor =
+        new AuthenticatedUser(userId, "points-reader", "Points Reader", "EN", Set.of());
+    PersonVersion person = personService.create(actor, new PersonWriteRequest(null, false));
+    String token = loginAndGetAccessToken("points-reader", "secret123");
+    String request =
+        """
+        {"projection":{"infoIndexIds":["%s"]}}
+        """.formatted(pointsIndexId);
+
+    given()
+        .auth().oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(request)
+        .when().post("/api/queries/person/search")
+        .then().statusCode(200)
+        .body("content.id[0]", equalTo(person.entityId().toString()))
+        .body("content.infos[0].size()", equalTo(0));
+
+    grantSecurityTag(userId, pointsSecurityId);
+
+    given()
+        .auth().oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(request)
+        .when().post("/api/queries/person/search")
+        .then().statusCode(200)
+        .body("content.infos[0].size()", equalTo(1))
+        .body("content.infos[0].indexId[0]", equalTo(pointsIndexId.toString()))
+        .body("content.infos[0].value[0]", equalTo("0"));
   }
 
   @Test
@@ -545,6 +596,13 @@ class QueriesResourceTest {
         .values(id, name)
         .execute();
     return id;
+  }
+
+  private void grantSecurityTag(UUID userId, UUID securityId) {
+    dsl.insertInto(table(name("user_data_security")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+        .values(UUID.randomUUID(), userId, securityId)
+        .execute();
   }
 
   private UUID insertCategory(String name) {

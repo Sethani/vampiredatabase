@@ -48,6 +48,13 @@ class PersonServiceTest {
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
     dsl.deleteFrom(table(name("person"))).execute();
+    // Other test classes rebuild the lookup tables; do not rely on Flyway seed leftovers.
+    dsl.insertInto(table(name("index_data_security")))
+        .columns(field(name("name")))
+        .values("Private")
+        .onConflict(field(name("name")))
+        .doNothing()
+        .execute();
   }
 
   @Test
@@ -126,9 +133,20 @@ class PersonServiceTest {
   }
 
   @Test
+  void adminWithoutSecurityGrantCannotWritePerson() {
+    UUID securityTagId = lookupSecurityTag("Private");
+    AuthenticatedUser actor = insertUser("ungranted-admin", Set.of("Admin"), Set.of(), Set.of());
+
+    assertThrows(
+        SecurityException.class,
+        () -> personService.create(actor, new PersonWriteRequest(securityTagId, false)));
+  }
+
+  @Test
   void adminCanTimeTravelAcrossMetadataWindows() throws InterruptedException {
     UUID securityTagId = lookupSecurityTag("Private");
-    AuthenticatedUser actor = insertUser("historian", Set.of("Admin"), Set.of(), Set.of());
+    AuthenticatedUser actor =
+        insertUser("historian", Set.of("Admin"), Set.of(), Set.of(securityTagId));
 
     PersonVersion created =
         personService.create(actor, new PersonWriteRequest(securityTagId, false));
