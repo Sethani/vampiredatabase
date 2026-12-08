@@ -10,8 +10,7 @@ BACKUP_DIR=${BACKUP_DIR:-/backups}
 RETENTION_COUNT=${RETENTION_COUNT:-2}
 FILE_PREFIX=${FILE_PREFIX:-vampiredatabase-prod}
 TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-TEMP_FILE="$BACKUP_DIR/$FILE_PREFIX-$TIMESTAMP.in-progress.dump"
-FINAL_FILE="$BACKUP_DIR/$FILE_PREFIX-$TIMESTAMP.dump"
+TEMP_FILE=""
 
 mkdir -p "$BACKUP_DIR"
 
@@ -19,6 +18,11 @@ if ! [ "$RETENTION_COUNT" -ge 1 ] 2>/dev/null; then
   echo "RETENTION_COUNT must be a positive integer, got: $RETENTION_COUNT" >&2
   exit 1
 fi
+
+case "$FILE_PREFIX" in ''|*[!a-zA-Z0-9._-]*) echo 'Invalid FILE_PREFIX' >&2; exit 1 ;; esac
+TEMP_FILE=$(mktemp "$BACKUP_DIR/$FILE_PREFIX-$TIMESTAMP.in-progress.XXXXXX")
+suffix=${TEMP_FILE##*.in-progress.}
+FINAL_FILE="$BACKUP_DIR/$FILE_PREFIX-$TIMESTAMP-$suffix.dump"
 
 cleanup_failed_dump() {
   if [ -f "$TEMP_FILE" ]; then
@@ -36,14 +40,17 @@ pg_dump \
   -Fc \
   -f "$TEMP_FILE"
 
+if [ -n "${BACKUP_UID:-}" ]; then
+  chown "$BACKUP_UID:${BACKUP_GID:-$BACKUP_UID}" "$TEMP_FILE"
+fi
 mv "$TEMP_FILE" "$FINAL_FILE"
 trap - EXIT INT TERM
 
-total_backups=$(find "$BACKUP_DIR" -maxdepth 1 -type f -name "$FILE_PREFIX-*.dump" | wc -l | tr -d ' ')
+total_backups=$(find "$BACKUP_DIR" -maxdepth 1 -type f -name "$FILE_PREFIX-*.dump" ! -name "*.in-progress.dump" | wc -l | tr -d ' ')
 excess_backups=$((total_backups - RETENTION_COUNT))
 
 if [ "$excess_backups" -gt 0 ]; then
-  find "$BACKUP_DIR" -maxdepth 1 -type f -name "$FILE_PREFIX-*.dump" | sort | head -n "$excess_backups" | while IFS= read -r old_backup; do
+  find "$BACKUP_DIR" -maxdepth 1 -type f -name "$FILE_PREFIX-*.dump" ! -name "*.in-progress.dump" | sort | head -n "$excess_backups" | while IFS= read -r old_backup; do
     if [ -n "$old_backup" ] && [ "$old_backup" != "$FINAL_FILE" ]; then
       rm -f "$old_backup"
     fi
