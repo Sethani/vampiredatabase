@@ -9,6 +9,8 @@ $serviceName = 'actions.runner.Sethani-vampiredatabase.vampiredatabase-productio
 $taskName = 'VampireDatabaseProductionRunner'
 $runFile = Join-Path $RunnerDirectory 'run.cmd'
 if (-not (Test-Path -LiteralPath $runFile)) { throw "Runner missing: $runFile" }
+$launcherSource = Join-Path $PSScriptRoot 'desktop-runner.cs'
+if (-not (Test-Path -LiteralPath $launcherSource)) { throw "Launcher missing: $launcherSource" }
 # Only this repository's runner is changed. Docker and production containers are untouched.
 $activeWorker = Get-Process -Name Runner.Worker -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $RunnerDirectory 'bin/Runner.Worker.exe') }
 if ($activeWorker) { throw 'A runner job is active. Wait for it to finish before changing runner setup.' }
@@ -23,10 +25,10 @@ if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
 Get-Process -Name Runner.Listener -ErrorAction SilentlyContinue | Where-Object {
     $_.Path -eq (Join-Path $RunnerDirectory 'bin/Runner.Listener.exe')
 } | Stop-Process -Force
-$escapedRunner = $RunnerDirectory.Replace("'", "''")
-$command = "Set-Location -LiteralPath '$escapedRunner'; & '.\run.cmd'; exit `$LASTEXITCODE"
-$arguments = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + $command + '"'
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arguments -WorkingDirectory $RunnerDirectory
+$launcherPath = Join-Path $RunnerDirectory 'DesktopRunner.exe'
+if (Test-Path -LiteralPath $launcherPath) { Remove-Item -LiteralPath $launcherPath -Force }
+Add-Type -Path $launcherSource -OutputAssembly $launcherPath -OutputType WindowsApplication
+$action = New-ScheduledTaskAction -Execute $launcherPath -WorkingDirectory $RunnerDirectory
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $DesktopUser
 # Interactive token = signed-in user's ordinary session. No password is stored.
 $principal = New-ScheduledTaskPrincipal -UserId $DesktopUser -LogonType Interactive -RunLevel Limited

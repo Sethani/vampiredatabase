@@ -55,3 +55,22 @@ Stop EERST de VPS-cloudflared en VPS-API/web/backup, zodat geen nieuwe writes on
 ## Operatorvalidatie
 
 Tijdens migratie worden initiële/finale manifests, dumpchecksums, resourcegegevens, containerstatus en publieke checks bewaard in de private migratiebackupmap. De eindrapportage in het gesprek noemt de werkelijk geverifieerde toestand. Een actieve connector bewijst niet zelfstandig dat applicatielogin en de juiste database werken; controleer ook frontend/API en de fingerprint.
+
+## Uitgevoerd op 8 december 2026
+
+PR #19 is met toestemming gemerged naar production (`3303ccfb9a11a25b39fde3d8126f73464c04519a`). De lokale stack is gestopt en behouden. Na de laatste synchronisatie waren alle 36 tabellen, 3 sequences, extensies en large objects identiek; fingerprint `a65756511a974fe468c5901df08138cb5a12d7e8a377ea2bbd667f6bf143ee27`. Alle 30 badgebestanden zijn gecontroleerd. De VPS-connector is pas daarna gestart. JWT-sleutels en de bestaande tunnel zijn behouden.
+
+Frontend en API zijn publiek bereikbaar; HTTP geeft 301 met behoud van pad/query. API geeft no-store, anonieme adminaanvragen 401, vreemde Origin 403 en OpenAPI 404. De eigenaar heeft login, gegevens en badges bevestigd. Alle vijf projectcontainers draaien zonder gepubliceerde hostpoorten. De echte Actions-deployment [48094526236](https://github.com/Sethani/vampiredatabase/actions/runs/48094526236) is geslaagd; de Windows-deploymentjobs zijn overgeslagen. Nieuwe production-pushes gebruiken hetzelfde VPS-pad.
+
+Zowel een handmatige backup als een afzonderlijke crontest zijn geslaagd. De verse live-dump is volledig hersteld in een tijdelijke testdatabase; 11 gebruikers, 309 personen en 37 migraties. Alleen refresh_tokens verschilde van de bevroren bron na de nieuwe login. De tijdelijke testdatabase is daarna verwijderd. Een onafhankelijke live-dump staat naast de initial/final-snapshots in de goedgekeurde OneDrive-map: `vps-live-20261208-153116.dump`, SHA256 `e9c6e6be2538c45575526741ea268846081137214e1147732d4259203d9de93b`. Bron en gekopieerd bestand hebben dezelfde checksum.
+
+Gemeten na ingebruikname: ongeveer 1,2–1,3 GiB totaal hostgeheugen in gebruik, circa 10 GiB beschikbaar, circa 25 GiB schijfgebruik en 165 GiB vrij. Vampire Database gebruikte ongeveer 390 MiB containergeheugen. CPU kan tijdens Java-start/build kort pieken. Plural TTS, Portainer en algemene serverinstellingen zijn ongemoeid gelaten.
+
+### Handelingen buiten de repository
+
+1. Wacht tot OneDrive aangeeft dat `VampireMigrationBackups/2026-12-08-vps` volledig is gesynchroniseerd.
+2. Open OneDrive via de website of een ander apparaat, download `vps-live-20261208-153116.dump` en vergelijk `Get-FileHash -Algorithm SHA256 <bestand>` met bovenstaande checksum. Alleen lokale synchronisatiestatus bewijst geen herstel vanaf een ander apparaat.
+3. Kopieer nieuwe VPS-dumps regelmatig naar een tweede locatie. Dagelijkse VPS-cron maakt databasebackups; deze verzorgt geen automatische offsitekopie of dagelijkse badge-/secretbackup. Bewaar ook nieuwe badges en gewijzigde secrets apart. De migratiesnapshots bevatten deze wel.
+4. Laat de oude lokale productiecontainers gestopt. Start bij een eventuele rollback nooit de lokale connector voordat de VPS-connector gestopt en nieuwe productiedata teruggesynchroniseerd is.
+
+Voor een nieuwe offsitekopie: maak via SSH eerst een backup met het hierboven genoemde commando, kies het resulterende volledige bestandsnaam onder `/opt/backups/vampire-database`, kopieer met `scp sethani-vps:/opt/backups/vampire-database/<bestandsnaam> <private-doelmap>` en vergelijk lokale SHA256 met `ssh sethani-vps sha256sum /opt/backups/vampire-database/<bestandsnaam>`. Bewaar secrets nooit in een publiek gedeelde doelmap.
