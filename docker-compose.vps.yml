@@ -1,0 +1,22 @@
+# Add after tunnel.yml and tunnel-container.yml. No host ports; project-only changes.
+services:
+  web:
+    image: ${NGINX_IMAGE:-nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10}
+    restart: unless-stopped
+  api:
+    image: vampiredatabase-prod-api
+    restart: unless-stopped
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine@sha256:6f30057d31f5861b66f3545d4821f987aacf1dd920765f0acadea0c58ff975b1}
+    restart: unless-stopped
+  backup:
+    image: vampiredatabase-prod-backup
+    restart: unless-stopped
+    environment:
+      BACKUP_UID: ${BACKUP_UID:-1001}
+      BACKUP_GID: ${BACKUP_GID:-1001}
+    build:
+      args:
+        POSTGRES_IMAGE: ${POSTGRES_IMAGE:-postgres:17-alpine@sha256:6f30057d31f5861b66f3545d4821f987aacf1dd920765f0acadea0c58ff975b1}
+    tmpfs:
+      - /var/lib/postgresql/data
