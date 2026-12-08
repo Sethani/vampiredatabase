@@ -24,7 +24,9 @@ public class IndexLanguageService {
   }
 
   public IndexLanguage getById(String id) {
-    return repository.findById(dsl, id).orElseThrow(() -> new NoSuchElementException("Language not found"));
+    return repository
+        .findById(dsl, id)
+        .orElseThrow(() -> new NoSuchElementException("Language not found"));
   }
 
   @Transactional

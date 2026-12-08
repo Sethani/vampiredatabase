@@ -1,7 +1,7 @@
 package nl.sol.vampiredatabase.indexinfo.repository;
 
-import static nl.sol.vampiredatabase.jooq.Tables.INFO;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_INFO;
+import static nl.sol.vampiredatabase.jooq.Tables.INFO;
 import static nl.sol.vampiredatabase.jooq.Tables.METADATA;
 import static nl.sol.vampiredatabase.jooq.Tables.TRANSLATIONS_INFO;
 import static nl.sol.vampiredatabase.jooq.Tables.USER_DATA_SECURITY;
@@ -52,21 +52,31 @@ public class IndexInfoRepository {
     Condition visibilityCondition = DSL.trueCondition();
     if (!privileged) {
       visibilityCondition =
-          INDEX_INFO.INDEX_DATA_SECURITY_ID.isNull()
+          INDEX_INFO
+              .INDEX_DATA_SECURITY_ID
+              .isNull()
               .or(INDEX_INFO.INDEX_DATA_SECURITY_ID.in(grantedSecurityTags));
     }
 
-    return dsl
-        .select(INDEX_INFO.ID, displayName)
+    return dsl.select(INDEX_INFO.ID, displayName)
         .from(INDEX_INFO)
         .leftJoin(requestedTranslation)
-        .on(requestedTranslation.INDEX_ID.eq(INDEX_INFO.ID).and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
+        .on(
+            requestedTranslation
+                .INDEX_ID
+                .eq(INDEX_INFO.ID)
+                .and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
         .leftJoin(englishTranslation)
-        .on(englishTranslation.INDEX_ID.eq(INDEX_INFO.ID).and(englishTranslation.LANGUAGE_ID.eq("EN")))
+        .on(
+            englishTranslation
+                .INDEX_ID
+                .eq(INDEX_INFO.ID)
+                .and(englishTranslation.LANGUAGE_ID.eq("EN")))
         .where(visibilityCondition)
         .and(includeComputed ? DSL.trueCondition() : INDEX_INFO_COMPUTED_KIND.isNull())
         .orderBy(INDEX_INFO.VIEW_ORDER.asc(), displayName.asc())
-        .fetch(record -> new IndexInfoReference(record.get(INDEX_INFO.ID), record.get(displayName)));
+        .fetch(
+            record -> new IndexInfoReference(record.get(INDEX_INFO.ID), record.get(displayName)));
   }
 
   public Optional<IndexInfo> findById(DSLContext dsl, UUID id) {
@@ -142,12 +152,17 @@ public class IndexInfoRepository {
   }
 
   public int nextViewOrder(DSLContext dsl) {
-    Integer maxViewOrder = dsl.select(DSL.max(INDEX_INFO.VIEW_ORDER)).from(INDEX_INFO).fetchOne(0, Integer.class);
+    Integer maxViewOrder =
+        dsl.select(DSL.max(INDEX_INFO.VIEW_ORDER)).from(INDEX_INFO).fetchOne(0, Integer.class);
     return maxViewOrder == null ? 1 : maxViewOrder + 1;
   }
 
   public boolean updateViewOrder(DSLContext dsl, UUID id, int viewOrder) {
-    return dsl.update(INDEX_INFO).set(INDEX_INFO.VIEW_ORDER, viewOrder).where(INDEX_INFO.ID.eq(id)).execute() == 1;
+    return dsl.update(INDEX_INFO)
+            .set(INDEX_INFO.VIEW_ORDER, viewOrder)
+            .where(INDEX_INFO.ID.eq(id))
+            .execute()
+        == 1;
   }
 
   private IndexInfo mapRecord(org.jooq.Record record) {

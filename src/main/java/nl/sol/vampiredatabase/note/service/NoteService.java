@@ -53,7 +53,8 @@ public class NoteService extends AbstractVersionedService<NoteVersion, NoteWrite
         && current.privacyInd() == request.privacyInd();
   }
 
-  public List<NoteVersion> getCurrentForTarget(AuthenticatedUser actor, String itemType, UUID itemId) {
+  public List<NoteVersion> getCurrentForTarget(
+      AuthenticatedUser actor, String itemType, UUID itemId) {
     return noteRepository.findCurrentByTarget(dsl(), itemType, itemId, actor.id());
   }
 

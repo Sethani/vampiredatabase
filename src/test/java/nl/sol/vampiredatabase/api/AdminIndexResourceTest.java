@@ -158,15 +158,21 @@ class AdminIndexResourceTest {
     given()
         .auth()
         .oauth2(accessToken)
-            .when()
-            .get("/api/admin/index/categories")
-            .then()
-            .statusCode(200)
-            .body("name", hasItem("admin_idx_category"))
-            .body("find { it.id == '%s' }.menu".formatted(categoryId), equalTo(true))
-            .body("find { it.id == '%s' }.viewOrder".formatted(categoryId), equalTo(2));
+        .when()
+        .get("/api/admin/index/categories")
+        .then()
+        .statusCode(200)
+        .body("name", hasItem("admin_idx_category"))
+        .body("find { it.id == '%s' }.menu".formatted(categoryId), equalTo(true))
+        .body("find { it.id == '%s' }.viewOrder".formatted(categoryId), equalTo(2));
 
-    given().auth().oauth2(accessToken).when().delete("/api/admin/index/tags/{id}", tagId).then().statusCode(204);
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .when()
+        .delete("/api/admin/index/tags/{id}", tagId)
+        .then()
+        .statusCode(204);
     given()
         .auth()
         .oauth2(accessToken)
@@ -234,7 +240,9 @@ class AdminIndexResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"ids\":[\"%s\",\"%s\",\"%s\"]}".formatted(secondCategoryId, thirdCategoryId, firstCategoryId))
+        .body(
+            "{\"ids\":[\"%s\",\"%s\",\"%s\"]}"
+                .formatted(secondCategoryId, thirdCategoryId, firstCategoryId))
         .when()
         .put("/api/admin/index/categories/reorder")
         .then()
@@ -462,7 +470,13 @@ class AdminIndexResourceTest {
         .body("name", equalTo("admin_event_updated"))
         .body("xp", equalTo(8));
 
-    given().auth().oauth2(accessToken).when().delete("/api/admin/index/boon-types/{id}", boonId).then().statusCode(204);
+    given()
+        .auth()
+        .oauth2(accessToken)
+        .when()
+        .delete("/api/admin/index/boon-types/{id}", boonId)
+        .then()
+        .statusCode(204);
     given()
         .auth()
         .oauth2(accessToken)
@@ -497,8 +511,13 @@ class AdminIndexResourceTest {
         .get("/api/admin/translations")
         .then()
         .statusCode(200)
-        .body("find { it.sourceType == 'boon' && it.sourceId == '%s' }.systemName".formatted(boonId), equalTo("translation_boon"))
-        .body("find { it.sourceType == 'boon' && it.sourceId == '%s' }.translations.EN".formatted(boonId), equalTo("translation_boon"));
+        .body(
+            "find { it.sourceType == 'boon' && it.sourceId == '%s' }.systemName".formatted(boonId),
+            equalTo("translation_boon"))
+        .body(
+            "find { it.sourceType == 'boon' && it.sourceId == '%s' }.translations.EN"
+                .formatted(boonId),
+            equalTo("translation_boon"));
   }
 
   @Test

@@ -45,9 +45,7 @@ class IndexInfoServiceTest {
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
     dsl.deleteFrom(table(name("person"))).execute();
-    dsl.deleteFrom(table(name("index_info")))
-        .where(field(name("name")).like("test_%"))
-        .execute();
+    dsl.deleteFrom(table(name("index_info"))).where(field(name("name")).like("test_%")).execute();
     dsl.deleteFrom(table(name("index_data_security")))
         .where(field(name("name")).like("test_security_%"))
         .execute();
@@ -57,13 +55,15 @@ class IndexInfoServiceTest {
   void createUpdateAndDeleteWorkForIndexInfo() {
     UUID securityTagId = insertSecurityTag("test_security_private");
 
-    IndexInfo created = service.create(new IndexInfoWriteRequest("test_secret_name", securityTagId));
+    IndexInfo created =
+        service.create(new IndexInfoWriteRequest("test_secret_name", securityTagId));
 
     assertNotNull(created.id());
     assertEquals("test_secret_name", created.name());
     assertEquals(securityTagId, created.indexDataSecurityId());
 
-    IndexInfo updated = service.update(created.id(), new IndexInfoWriteRequest("test_public_name", null));
+    IndexInfo updated =
+        service.update(created.id(), new IndexInfoWriteRequest("test_public_name", null));
 
     assertEquals(created.id(), updated.id());
     assertEquals("test_public_name", updated.name());
@@ -77,16 +77,24 @@ class IndexInfoServiceTest {
   @Test
   void visibleListAppliesIndexSecurity() {
     UUID privateTagId = insertSecurityTag("test_security_private");
-    IndexInfo restricted = service.create(new IndexInfoWriteRequest("test_private_info", privateTagId));
+    IndexInfo restricted =
+        service.create(new IndexInfoWriteRequest("test_private_info", privateTagId));
     IndexInfo open = service.create(new IndexInfoWriteRequest("test_open_info", null));
 
     AuthenticatedUser allowed = insertUser("allowed", Set.of(privateTagId), Set.of());
     AuthenticatedUser denied = insertUser("denied", Set.of(), Set.of());
 
-    assertTrue(service.listVisible(allowed).stream().map(IndexInfo::id).toList().contains(restricted.id()));
-    assertTrue(service.listVisible(allowed).stream().map(IndexInfo::id).toList().contains(open.id()));
-    assertFalse(service.listVisible(denied).stream().map(IndexInfo::id).toList().contains(restricted.id()));
-    assertTrue(service.listVisible(denied).stream().map(IndexInfo::id).toList().contains(open.id()));
+    assertTrue(
+        service.listVisible(allowed).stream()
+            .map(IndexInfo::id)
+            .toList()
+            .contains(restricted.id()));
+    assertTrue(
+        service.listVisible(allowed).stream().map(IndexInfo::id).toList().contains(open.id()));
+    assertFalse(
+        service.listVisible(denied).stream().map(IndexInfo::id).toList().contains(restricted.id()));
+    assertTrue(
+        service.listVisible(denied).stream().map(IndexInfo::id).toList().contains(open.id()));
     assertThrows(SecurityException.class, () -> service.getVisibleById(denied, restricted.id()));
   }
 
@@ -116,7 +124,12 @@ class IndexInfoServiceTest {
             field(name("item_id")),
             field(name("seen_from")),
             field(name("seen_until")))
-        .values(UUID.randomUUID(), "info", infoVersionId, OffsetDateTime.now(), OffsetDateTime.parse("9999-12-31T00:00:00Z"))
+        .values(
+            UUID.randomUUID(),
+            "info",
+            infoVersionId,
+            OffsetDateTime.now(),
+            OffsetDateTime.parse("9999-12-31T00:00:00Z"))
         .execute();
 
     service.delete(indexId);
@@ -138,7 +151,8 @@ class IndexInfoServiceTest {
     return id;
   }
 
-  private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
+  private AuthenticatedUser insertUser(
+      String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))

@@ -13,8 +13,8 @@ import java.util.UUID;
 import nl.sol.vampiredatabase.indexcategory.model.IndexCategory;
 import nl.sol.vampiredatabase.indexcategory.model.IndexCategoryReference;
 import nl.sol.vampiredatabase.indexcategory.model.IndexCategoryWriteRequest;
-import org.jooq.DSLContext;
 import org.jooq.Condition;
+import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.impl.DSL;
 
@@ -45,17 +45,26 @@ public class IndexCategoryRepository {
     Condition visibilityCondition = DSL.trueCondition();
     if (!privileged) {
       visibilityCondition =
-          INDEX_CATEGORY.INDEX_DATA_SECURITY_ID.isNull()
+          INDEX_CATEGORY
+              .INDEX_DATA_SECURITY_ID
+              .isNull()
               .or(INDEX_CATEGORY.INDEX_DATA_SECURITY_ID.in(grantedSecurityTags));
     }
 
-    return dsl
-        .select(INDEX_CATEGORY.ID, displayName, INDEX_CATEGORY_MENU)
+    return dsl.select(INDEX_CATEGORY.ID, displayName, INDEX_CATEGORY_MENU)
         .from(INDEX_CATEGORY)
         .leftJoin(requestedTranslation)
-        .on(requestedTranslation.INDEX_ID.eq(INDEX_CATEGORY.ID).and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
+        .on(
+            requestedTranslation
+                .INDEX_ID
+                .eq(INDEX_CATEGORY.ID)
+                .and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
         .leftJoin(englishTranslation)
-        .on(englishTranslation.INDEX_ID.eq(INDEX_CATEGORY.ID).and(englishTranslation.LANGUAGE_ID.eq("EN")))
+        .on(
+            englishTranslation
+                .INDEX_ID
+                .eq(INDEX_CATEGORY.ID)
+                .and(englishTranslation.LANGUAGE_ID.eq("EN")))
         .where(visibilityCondition)
         .orderBy(INDEX_CATEGORY.VIEW_ORDER.asc(), displayName.asc())
         .fetch(
@@ -143,7 +152,9 @@ public class IndexCategoryRepository {
 
   public int nextViewOrder(DSLContext dsl) {
     Integer maxViewOrder =
-        dsl.select(DSL.max(INDEX_CATEGORY.VIEW_ORDER)).from(INDEX_CATEGORY).fetchOne(0, Integer.class);
+        dsl.select(DSL.max(INDEX_CATEGORY.VIEW_ORDER))
+            .from(INDEX_CATEGORY)
+            .fetchOne(0, Integer.class);
     return maxViewOrder == null ? 1 : maxViewOrder + 1;
   }
 

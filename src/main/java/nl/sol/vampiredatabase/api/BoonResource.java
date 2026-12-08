@@ -12,8 +12,8 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
-import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.time.OffsetDateTime;
@@ -67,7 +67,9 @@ public class BoonResource {
     try {
       var actor = authService.activeAuthenticatedUser(jsonWebToken);
       if (page != null || size != null) {
-        return Response.ok(boonService.listVisiblePage(actor, page == null ? 0 : page, size == null ? 25 : size, sort))
+        return Response.ok(
+                boonService.listVisiblePage(
+                    actor, page == null ? 0 : page, size == null ? 25 : size, sort))
             .build();
       }
       return Response.ok(boonService.listVisible(actor, sort)).build();
@@ -90,7 +92,10 @@ public class BoonResource {
     OffsetDateTime effectiveFrom = from == null ? effectiveUntil.minusYears(50) : from;
     return Response.ok(
             boonService.listVersionsBetweenEnriched(
-                authService.activeAuthenticatedUser(jsonWebToken), id, effectiveFrom, effectiveUntil))
+                authService.activeAuthenticatedUser(jsonWebToken),
+                id,
+                effectiveFrom,
+                effectiveUntil))
         .build();
   }
 
@@ -99,7 +104,9 @@ public class BoonResource {
   @Authenticated
   @Tag(name = "Boon")
   public Response listBoonsForPerson(@PathParam("personId") UUID personId) {
-    return Response.ok(boonService.listByPerson(authService.activeAuthenticatedUser(jsonWebToken), personId)).build();
+    return Response.ok(
+            boonService.listByPerson(authService.activeAuthenticatedUser(jsonWebToken), personId))
+        .build();
   }
 
   @POST
@@ -107,7 +114,9 @@ public class BoonResource {
   @Tag(name = "Boon")
   public Response createBoon(@Valid BoonWriteRequest request) {
     try {
-      return Response.ok(boonService.createEnriched(authService.activeAuthenticatedUser(jsonWebToken), request))
+      return Response.ok(
+              boonService.createEnriched(
+                  authService.activeAuthenticatedUser(jsonWebToken), request))
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
@@ -124,7 +133,9 @@ public class BoonResource {
   @Tag(name = "Boon")
   public Response updateBoon(@PathParam("id") UUID id, @Valid BoonWriteRequest request) {
     try {
-      return Response.ok(boonService.updateEnriched(authService.activeAuthenticatedUser(jsonWebToken), id, request))
+      return Response.ok(
+              boonService.updateEnriched(
+                  authService.activeAuthenticatedUser(jsonWebToken), id, request))
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());

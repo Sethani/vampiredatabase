@@ -8,20 +8,20 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import nl.sol.vampiredatabase.api.model.AdminPasswordResetRequest;
 import nl.sol.vampiredatabase.auth.model.AdminUserAccess;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.model.UserProfile;
 import nl.sol.vampiredatabase.auth.model.UserUpsertCommand;
 import nl.sol.vampiredatabase.auth.repository.AuthRepository;
 import nl.sol.vampiredatabase.auth.repository.UserRepository;
-import nl.sol.vampiredatabase.api.model.AdminPasswordResetRequest;
 import nl.sol.vampiredatabase.generated.model.AdminUserAccessRequest;
 import nl.sol.vampiredatabase.generated.model.UserCreateRequest;
 import nl.sol.vampiredatabase.generated.model.UserUpdateRequest;
 import nl.sol.vampiredatabase.person.repository.PersonRepository;
 import org.jooq.DSLContext;
-import org.jooq.impl.DSL;
 import org.jooq.exception.DataAccessException;
+import org.jooq.impl.DSL;
 
 @ApplicationScoped
 public class UserService {
@@ -242,11 +242,13 @@ public class UserService {
             }
 
             if (targetRequestedOwner && !targetCurrentlyOwner) {
-              for (UUID ownerUserId : userRepository.findUserIdsByPermissionName(OWNER_PERMISSION)) {
+              for (UUID ownerUserId :
+                  userRepository.findUserIdsByPermissionName(OWNER_PERMISSION)) {
                 if (Objects.equals(ownerUserId, targetUserId)) {
                   continue;
                 }
-                Set<String> ownerPermissions = userRepository.findPermissionNamesByUserId(tx, ownerUserId);
+                Set<String> ownerPermissions =
+                    userRepository.findPermissionNamesByUserId(tx, ownerUserId);
                 if (!ownerPermissions.remove(OWNER_PERMISSION)) {
                   continue;
                 }
@@ -274,12 +276,14 @@ public class UserService {
     }
 
     UserProfile updated =
-        userRepository.updatePasswordHash(targetUserId, passwordService.hash(temporaryPassword.trim()));
+        userRepository.updatePasswordHash(
+            targetUserId, passwordService.hash(temporaryPassword.trim()));
     if (updated == null) {
       throw new NoSuchElementException("User not found");
     }
 
-    boolean revokeSessions = request == null || request.revokeSessions() == null || request.revokeSessions();
+    boolean revokeSessions =
+        request == null || request.revokeSessions() == null || request.revokeSessions();
     int revokedRefreshTokenCount =
         revokeSessions ? authRepository.revokeActiveRefreshTokensForUser(targetUserId) : 0;
 
@@ -302,7 +306,8 @@ public class UserService {
   }
 
   private String selectPassword(AdminPasswordResetRequest request) {
-    boolean generatePassword = request == null || request.generatePassword() == null || request.generatePassword();
+    boolean generatePassword =
+        request == null || request.generatePassword() == null || request.generatePassword();
     if (generatePassword || request.password() == null || request.password().isBlank()) {
       return generatePassword();
     }
@@ -313,7 +318,9 @@ public class UserService {
     while (true) {
       StringBuilder password = new StringBuilder(GENERATED_PASSWORD_LENGTH);
       for (int index = 0; index < GENERATED_PASSWORD_LENGTH; index++) {
-        password.append(GENERATED_PASSWORD_CHARS.charAt(secureRandom.nextInt(GENERATED_PASSWORD_CHARS.length())));
+        password.append(
+            GENERATED_PASSWORD_CHARS.charAt(
+                secureRandom.nextInt(GENERATED_PASSWORD_CHARS.length())));
       }
       String value = password.toString();
       if (isStrongPassword(value)) {

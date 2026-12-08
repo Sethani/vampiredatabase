@@ -7,8 +7,6 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.jooq.DSLContext;
 import org.jooq.Field;
-import org.jooq.impl.DSL;
-import org.jooq.impl.SQLDataType;
 
 @ApplicationScoped
 public class MetadataRepository {
@@ -44,7 +42,8 @@ public class MetadataRepository {
     return metadataId;
   }
 
-  public boolean closeActive(DSLContext dsl, String itemType, UUID itemId, VersioningContext context) {
+  public boolean closeActive(
+      DSLContext dsl, String itemType, UUID itemId, VersioningContext context) {
     return dsl.update(METADATA)
             .set(METADATA.SEEN_UNTIL, context.occurredAt())
             .set(METADATA.DELETED_BY, context.actorUserId())

@@ -41,9 +41,15 @@ class NoteServiceTest {
     dsl.deleteFrom(table(name("person"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
-    dsl.deleteFrom(table(name("index_tag"))).where(field(name("name")).like("note_test_%")).execute();
-    dsl.deleteFrom(table(name("index_category"))).where(field(name("name")).like("note_test_%")).execute();
-    dsl.deleteFrom(table(name("index_data_security"))).where(field(name("name")).like("note_test_%")).execute();
+    dsl.deleteFrom(table(name("index_tag")))
+        .where(field(name("name")).like("note_test_%"))
+        .execute();
+    dsl.deleteFrom(table(name("index_category")))
+        .where(field(name("name")).like("note_test_%"))
+        .execute();
+    dsl.deleteFrom(table(name("index_data_security")))
+        .where(field(name("name")).like("note_test_%"))
+        .execute();
   }
 
   @Test
@@ -53,8 +59,10 @@ class NoteServiceTest {
     insertLanguage("EN", "English");
     UUID categoryId = insertCategory("note_test_domain");
     UUID tagId = insertIndexTag("note_test_utrecht", categoryId);
-    AuthenticatedUser creator = insertUser("owner", Set.of(), Set.of(), Set.of(privateSecurityTagId));
-    AuthenticatedUser owner = insertUser("other", Set.of(), Set.of("Owner"), Set.of(privateSecurityTagId));
+    AuthenticatedUser creator =
+        insertUser("owner", Set.of(), Set.of(), Set.of(privateSecurityTagId));
+    AuthenticatedUser owner =
+        insertUser("other", Set.of(), Set.of("Owner"), Set.of(privateSecurityTagId));
 
     NoteVersion shared =
         noteService.create(
@@ -64,7 +72,8 @@ class NoteServiceTest {
     NoteVersion personal =
         noteService.create(
             creator,
-            new NoteWriteRequest("index_tag", tagId, "Private domain note", privateSecurityTagId, true));
+            new NoteWriteRequest(
+                "index_tag", tagId, "Private domain note", privateSecurityTagId, true));
 
     assertEquals(2, noteService.getCurrentForTarget(creator, "index_tag", tagId).size());
     assertEquals(2, noteService.getCurrentForTarget(owner, "index_tag", tagId).size());
@@ -75,7 +84,8 @@ class NoteServiceTest {
             noteService.update(
                 owner,
                 personal.entityId(),
-                new NoteWriteRequest("index_tag", tagId, "Owner edit", privateSecurityTagId, true)));
+                new NoteWriteRequest(
+                    "index_tag", tagId, "Owner edit", privateSecurityTagId, true)));
 
     NoteVersion updated =
         noteService.update(
@@ -84,23 +94,24 @@ class NoteServiceTest {
             new NoteWriteRequest("index_tag", tagId, "Shared domain note updated", null, false));
 
     assertEquals(shared.entityId(), updated.entityId());
-    assertEquals(2, noteService.getAllForTarget(creator, "index_tag", tagId).stream()
-        .filter(note -> note.entityId().equals(shared.entityId()))
-        .count());
+    assertEquals(
+        2,
+        noteService.getAllForTarget(creator, "index_tag", tagId).stream()
+            .filter(note -> note.entityId().equals(shared.entityId()))
+            .count());
 
     noteService.delete(creator, personal.entityId());
 
     assertTrue(
         noteService.getCurrentForTarget(creator, "index_tag", tagId).stream()
             .noneMatch(note -> note.entityId().equals(personal.entityId())));
-    assertThrows(java.util.NoSuchElementException.class, () -> noteService.getCurrent(owner, personal.entityId()));
+    assertThrows(
+        java.util.NoSuchElementException.class,
+        () -> noteService.getCurrent(owner, personal.entityId()));
   }
 
   private AuthenticatedUser insertUser(
-      String username,
-      Set<String> roles,
-      Set<String> permissions,
-      Set<UUID> grantedSecurityTags) {
+      String username, Set<String> roles, Set<String> permissions, Set<UUID> grantedSecurityTags) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))
@@ -122,17 +133,14 @@ class NoteServiceTest {
     for (String permissionName : permissions) {
       UUID permissionId = ensurePermission(permissionName);
       dsl.insertInto(table(name("user_permission")))
-          .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+          .columns(
+              field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
           .values(UUID.randomUUID(), userId, permissionId)
           .execute();
     }
 
     return new AuthenticatedUser(
-        userId,
-        username,
-        username,
-        "EN",
-        permissions.isEmpty() ? roles : permissions);
+        userId, username, username, "EN", permissions.isEmpty() ? roles : permissions);
   }
 
   private UUID insertSecurityTag(String securityTagName) {

@@ -23,32 +23,32 @@ import nl.sol.vampiredatabase.generated.model.HistoricalPerson;
 import nl.sol.vampiredatabase.generated.model.HistoricalPersonRelation;
 import nl.sol.vampiredatabase.generated.model.HistoricalTag;
 import nl.sol.vampiredatabase.generated.model.HistoricalTagTarget;
-import nl.sol.vampiredatabase.generated.model.LanguageOption;
-import nl.sol.vampiredatabase.generated.model.PersonSearchLayoutResponse;
-import nl.sol.vampiredatabase.generated.model.PersonRelation;
-import nl.sol.vampiredatabase.generated.model.Person;
-import nl.sol.vampiredatabase.generated.model.PersonSort;
 import nl.sol.vampiredatabase.generated.model.Info;
+import nl.sol.vampiredatabase.generated.model.LanguageOption;
+import nl.sol.vampiredatabase.generated.model.Person;
+import nl.sol.vampiredatabase.generated.model.PersonRelation;
+import nl.sol.vampiredatabase.generated.model.PersonSearchLayoutResponse;
+import nl.sol.vampiredatabase.generated.model.PersonSort;
 import nl.sol.vampiredatabase.generated.model.ReferenceOption;
 import nl.sol.vampiredatabase.generated.model.SortDirection;
 import nl.sol.vampiredatabase.generated.model.Tag;
 import nl.sol.vampiredatabase.generated.model.TagTarget;
 import nl.sol.vampiredatabase.generated.model.UserResponse;
-import nl.sol.vampiredatabase.info.model.InfoView;
-import nl.sol.vampiredatabase.info.model.EnrichedInfo;
 import nl.sol.vampiredatabase.indexboon.model.IndexBoon;
 import nl.sol.vampiredatabase.indexcategory.model.IndexCategory;
 import nl.sol.vampiredatabase.indexevent.model.IndexEvent;
 import nl.sol.vampiredatabase.indexinfo.model.IndexInfo;
 import nl.sol.vampiredatabase.indexlanguage.model.IndexLanguage;
 import nl.sol.vampiredatabase.indextag.model.IndexTagDefinition;
-import nl.sol.vampiredatabase.person.model.PersonView;
+import nl.sol.vampiredatabase.info.model.EnrichedInfo;
+import nl.sol.vampiredatabase.info.model.InfoView;
 import nl.sol.vampiredatabase.person.model.EnrichedPerson;
+import nl.sol.vampiredatabase.person.model.PersonView;
 import nl.sol.vampiredatabase.person.service.PersonDisplayNameService;
 import nl.sol.vampiredatabase.searchlayout.model.PersonSearchLayout;
 import nl.sol.vampiredatabase.searchlayout.model.PersonSearchLayoutSort;
-import nl.sol.vampiredatabase.tag.model.TagView;
 import nl.sol.vampiredatabase.tag.model.EnrichedTag;
+import nl.sol.vampiredatabase.tag.model.TagView;
 
 @ApplicationScoped
 public class ApiModelMapper {
@@ -193,7 +193,8 @@ public class ApiModelMapper {
         .tags(person.tags().stream().map(this::toTag).toList());
   }
 
-  public nl.sol.vampiredatabase.generated.model.Edit toEdit(nl.sol.vampiredatabase.common.metadata.Edit edit) {
+  public nl.sol.vampiredatabase.generated.model.Edit toEdit(
+      nl.sol.vampiredatabase.common.metadata.Edit edit) {
     if (edit == null) {
       return null;
     }
@@ -238,7 +239,8 @@ public class ApiModelMapper {
   }
 
   public HistoricalInfo toHistoricalInfo(InfoView info) {
-    boolean wasEdited = info instanceof EnrichedInfo enrichedInfo && enrichedInfo.wasEditedInLastRevision();
+    boolean wasEdited =
+        info instanceof EnrichedInfo enrichedInfo && enrichedInfo.wasEditedInLastRevision();
     return new HistoricalInfo()
         .id(info.entityId())
         .indexId(info.indexId())
@@ -248,7 +250,8 @@ public class ApiModelMapper {
   }
 
   public HistoricalTag toHistoricalTag(TagView tag) {
-    boolean wasEdited = tag instanceof EnrichedTag enrichedTag && enrichedTag.wasEditedInLastRevision();
+    boolean wasEdited =
+        tag instanceof EnrichedTag enrichedTag && enrichedTag.wasEditedInLastRevision();
     return new HistoricalTag()
         .id(tag.entityId())
         .name(tag.name())
@@ -258,7 +261,8 @@ public class ApiModelMapper {
         .wasEditedInLastRevision(wasEdited);
   }
 
-  public HistoricalTagTarget toHistoricalTagTarget(Optional<nl.sol.vampiredatabase.tag.model.TagTarget> target) {
+  public HistoricalTagTarget toHistoricalTagTarget(
+      Optional<nl.sol.vampiredatabase.tag.model.TagTarget> target) {
     if (target.isEmpty()) {
       return null;
     }
@@ -324,7 +328,8 @@ public class ApiModelMapper {
 
     if ("person".equals(value.type())) {
       mapped.person(
-          value.person()
+          value
+              .person()
               .map(this::toPersonRelation)
               .orElseGet(
                   () ->

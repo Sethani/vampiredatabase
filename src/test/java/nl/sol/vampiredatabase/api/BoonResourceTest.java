@@ -77,60 +77,49 @@ class BoonResourceTest {
 
     AuthenticatedUser keeperActor =
         new AuthenticatedUser(
-            keeperUserId, "boon-keeper", "boon-keeper", "EN", null, "business", true, Set.of("Keeper"));
-    UUID debtorId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
-    UUID creditorId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+            keeperUserId,
+            "boon-keeper",
+            "boon-keeper",
+            "EN",
+            null,
+            "business",
+            true,
+            Set.of("Keeper"));
+    UUID debtorId =
+        personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID creditorId =
+        personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
     UUID majorId = insertIndexBoon("Major", (short) 3);
     UUID minorId = insertIndexBoon("Minor", (short) 1);
     UUID trivialId = insertIndexBoon("Trivial", (short) 0);
 
     UUID fulfilledBoonId =
-        boonService.create(
+        boonService
+            .create(
                 keeperActor,
                 new BoonWriteRequest(
-                    debtorId,
-                    creditorId,
-                    minorId,
-                    at(2026, 3, 24),
-                    at(2026, 3, 26),
-                    null,
-                    false))
+                    debtorId, creditorId, minorId, at(2026, 3, 24), at(2026, 3, 26), null, false))
             .entityId();
     UUID mediumOpenBoonId =
-        boonService.create(
+        boonService
+            .create(
                 keeperActor,
                 new BoonWriteRequest(
-                    debtorId,
-                    creditorId,
-                    minorId,
-                    at(2026, 3, 25),
-                    null,
-                    null,
-                    false))
+                    debtorId, creditorId, minorId, at(2026, 3, 25), null, null, false))
             .entityId();
     UUID largestOpenBoonId =
-        boonService.create(
+        boonService
+            .create(
                 keeperActor,
                 new BoonWriteRequest(
-                    debtorId,
-                    creditorId,
-                    majorId,
-                    at(2026, 3, 26),
-                    null,
-                    null,
-                    false))
+                    debtorId, creditorId, majorId, at(2026, 3, 26), null, null, false))
             .entityId();
     UUID smallestOpenBoonId =
-        boonService.create(
+        boonService
+            .create(
                 keeperActor,
                 new BoonWriteRequest(
-                    debtorId,
-                    creditorId,
-                    trivialId,
-                    at(2026, 3, 27),
-                    null,
-                    null,
-                    false))
+                    debtorId, creditorId, trivialId, at(2026, 3, 27), null, null, false))
             .entityId();
 
     UUID viewerUserId = UUID.randomUUID();
@@ -179,9 +168,18 @@ class BoonResourceTest {
 
     AuthenticatedUser keeperActor =
         new AuthenticatedUser(
-            keeperUserId, "boon-keeper", "boon-keeper", "EN", null, "business", true, Set.of("Keeper"));
-    UUID debtorId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
-    UUID creditorId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+            keeperUserId,
+            "boon-keeper",
+            "boon-keeper",
+            "EN",
+            null,
+            "business",
+            true,
+            Set.of("Keeper"));
+    UUID debtorId =
+        personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID creditorId =
+        personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
     UUID majorId = insertIndexBoon("Major", (short) 3);
 
     dsl.insertInto(table(name("index_language")))
@@ -199,14 +197,7 @@ class BoonResourceTest {
 
     boonService.create(
         keeperActor,
-        new BoonWriteRequest(
-            debtorId,
-            creditorId,
-            majorId,
-            at(2026, 3, 26),
-            null,
-            null,
-            false));
+        new BoonWriteRequest(debtorId, creditorId, majorId, at(2026, 3, 26), null, null, false));
 
     UUID viewerUserId = UUID.randomUUID();
     insertUser(viewerUserId, "viewer", "secret123", null, Set.of(), Set.of(), "NL");
@@ -264,7 +255,14 @@ class BoonResourceTest {
             field(name("language_id")),
             field(name("person_entity_id")),
             field(name("active")))
-        .values(userId, username, username, passwordService.hash(password), languageId, personEntityId, true)
+        .values(
+            userId,
+            username,
+            username,
+            passwordService.hash(password),
+            languageId,
+            personEntityId,
+            true)
         .execute();
 
     for (String permission : permissions) {
@@ -282,7 +280,8 @@ class BoonResourceTest {
       }
 
       dsl.insertInto(table(name("user_permission")))
-          .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+          .columns(
+              field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
           .values(UUID.randomUUID(), userId, permissionId)
           .execute();
     }

@@ -31,7 +31,9 @@ public class IndexEventService {
   }
 
   public IndexEvent getById(UUID id) {
-    return repository.findById(dsl, id).orElseThrow(() -> new NoSuchElementException("Event template not found"));
+    return repository
+        .findById(dsl, id)
+        .orElseThrow(() -> new NoSuchElementException("Event template not found"));
   }
 
   @Transactional

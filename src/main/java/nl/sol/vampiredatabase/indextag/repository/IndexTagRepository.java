@@ -64,16 +64,26 @@ public class IndexTagRepository {
     Condition visibilityCondition = DSL.trueCondition();
     if (!privileged) {
       visibilityCondition =
-          INDEX_TAG.INDEX_DATA_SECURITY_ID.isNull()
+          INDEX_TAG
+              .INDEX_DATA_SECURITY_ID
+              .isNull()
               .or(INDEX_TAG.INDEX_DATA_SECURITY_ID.in(grantedSecurityTags));
     }
 
     return dsl.select(INDEX_TAG.ID, displayName)
         .from(INDEX_TAG)
         .leftJoin(requestedTranslation)
-        .on(requestedTranslation.INDEX_ID.eq(INDEX_TAG.ID).and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
+        .on(
+            requestedTranslation
+                .INDEX_ID
+                .eq(INDEX_TAG.ID)
+                .and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
         .leftJoin(englishTranslation)
-        .on(englishTranslation.INDEX_ID.eq(INDEX_TAG.ID).and(englishTranslation.LANGUAGE_ID.eq("EN")))
+        .on(
+            englishTranslation
+                .INDEX_ID
+                .eq(INDEX_TAG.ID)
+                .and(englishTranslation.LANGUAGE_ID.eq("EN")))
         .where(visibilityCondition)
         .orderBy(INDEX_TAG.VIEW_ORDER.asc(), displayName.asc())
         .fetch(record -> new IndexTagReference(record.get(INDEX_TAG.ID), record.get(displayName)));
@@ -92,11 +102,20 @@ public class IndexTagRepository {
     return dsl.select(INDEX_TAG.ID, displayName)
         .from(INDEX_TAG)
         .leftJoin(requestedTranslation)
-        .on(requestedTranslation.INDEX_ID.eq(INDEX_TAG.ID).and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
+        .on(
+            requestedTranslation
+                .INDEX_ID
+                .eq(INDEX_TAG.ID)
+                .and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
         .leftJoin(englishTranslation)
-        .on(englishTranslation.INDEX_ID.eq(INDEX_TAG.ID).and(englishTranslation.LANGUAGE_ID.eq("EN")))
+        .on(
+            englishTranslation
+                .INDEX_ID
+                .eq(INDEX_TAG.ID)
+                .and(englishTranslation.LANGUAGE_ID.eq("EN")))
         .where(INDEX_TAG.ID.eq(id))
-        .fetchOptional(record -> new IndexTagReference(record.get(INDEX_TAG.ID), record.get(displayName)));
+        .fetchOptional(
+            record -> new IndexTagReference(record.get(INDEX_TAG.ID), record.get(displayName)));
   }
 
   public IndexTagDefinition insert(DSLContext dsl, IndexTagWriteRequest request) {

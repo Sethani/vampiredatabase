@@ -87,7 +87,9 @@ public class RecursivePersonService {
         baseTag.relatedPersonId(),
         resolveRelatedPerson(actor, baseTag.relatedPersonId(), nextLevel, timestamp),
         baseTag.ownerPersonId(),
-        nested ? resolveRelatedPerson(actor, baseTag.ownerPersonId(), level, timestamp) : Optional.empty(),
+        nested
+            ? resolveRelatedPerson(actor, baseTag.ownerPersonId(), level, timestamp)
+            : Optional.empty(),
         expandTarget(actor, baseTag.target(), nextLevel, timestamp),
         childTags,
         baseTag.notes(),
@@ -109,11 +111,15 @@ public class RecursivePersonService {
     }
 
     return Optional.of(
-        TagTarget.person(value.id(), resolveRelatedPerson(actor, value.id(), nextLevel, timestamp)));
+        TagTarget.person(
+            value.id(), resolveRelatedPerson(actor, value.id(), nextLevel, timestamp)));
   }
 
   private Optional<PersonView> resolveRelatedPerson(
-      AuthenticatedUser actor, UUID relatedPersonEntityId, int nextLevel, OffsetDateTime timestamp) {
+      AuthenticatedUser actor,
+      UUID relatedPersonEntityId,
+      int nextLevel,
+      OffsetDateTime timestamp) {
     if (relatedPersonEntityId == null) {
       return Optional.empty();
     }

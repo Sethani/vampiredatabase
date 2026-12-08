@@ -43,7 +43,9 @@ public class NoteResource {
   @Tag(name = "Note")
   public Response createNote(@Valid NoteWriteRequest request) {
     try {
-      return Response.ok(noteService.create(authService.activeAuthenticatedUser(jsonWebToken), request)).build();
+      return Response.ok(
+              noteService.create(authService.activeAuthenticatedUser(jsonWebToken), request))
+          .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
     } catch (IllegalArgumentException exception) {
@@ -57,9 +59,12 @@ public class NoteResource {
   @Path("/target/{itemType}/{itemId}")
   @Authenticated
   @Tag(name = "Note")
-  public Response listNotesForTarget(@PathParam("itemType") String itemType, @PathParam("itemId") UUID itemId) {
+  public Response listNotesForTarget(
+      @PathParam("itemType") String itemType, @PathParam("itemId") UUID itemId) {
     try {
-      return Response.ok(noteService.getCurrentForTarget(authService.activeAuthenticatedUser(jsonWebToken), itemType, itemId))
+      return Response.ok(
+              noteService.getCurrentForTarget(
+                  authService.activeAuthenticatedUser(jsonWebToken), itemType, itemId))
           .build();
     } catch (SecurityException exception) {
       throw new ForbiddenException(exception.getMessage());
@@ -72,7 +77,9 @@ public class NoteResource {
   @Tag(name = "Note")
   public Response updateNote(@PathParam("id") UUID id, @Valid NoteWriteRequest request) {
     try {
-      return Response.ok(noteService.update(authService.activeAuthenticatedUser(jsonWebToken), id, request)).build();
+      return Response.ok(
+              noteService.update(authService.activeAuthenticatedUser(jsonWebToken), id, request))
+          .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
     } catch (IllegalArgumentException exception) {

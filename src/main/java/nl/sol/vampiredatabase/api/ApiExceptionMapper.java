@@ -6,9 +6,12 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import nl.sol.vampiredatabase.generated.model.ErrorResponse;
+import org.jboss.logging.Logger;
 
 @Provider
 public class ApiExceptionMapper implements ExceptionMapper<Throwable> {
+
+  private static final Logger LOG = Logger.getLogger(ApiExceptionMapper.class);
 
   @Override
   public Response toResponse(Throwable exception) {
@@ -24,6 +27,7 @@ public class ApiExceptionMapper implements ExceptionMapper<Throwable> {
           .build();
     }
 
+    LOG.error("Unexpected API failure", exception);
     return Response.serverError()
         .type(MediaType.APPLICATION_JSON)
         .entity(new ErrorResponse().message("Unexpected server error"))

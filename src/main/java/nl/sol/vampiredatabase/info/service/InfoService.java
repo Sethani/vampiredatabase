@@ -45,12 +45,18 @@ public class InfoService extends AbstractVersionedService<InfoVersion, InfoWrite
           DSLContext tx = configuration.dsl();
           Set<UUID> grantedTags = infoRepository.findGrantedSecurityTags(tx, actor.id());
           if (!securityTagAccessService()
-              .canAccess(actor, actor.id(), request.indexDataSecurityId(), request.privacyInd(), grantedTags)) {
+              .canAccess(
+                  actor,
+                  actor.id(),
+                  request.indexDataSecurityId(),
+                  request.privacyInd(),
+                  grantedTags)) {
             throw new SecurityException(writeDeniedMessage());
           }
           InfoWriteRequest normalized = normalizeRequest(tx, request);
           UUID entityId = UUID.randomUUID();
-          VersioningContext context = createVersioningContext(tx, actor.id(), entityId, null, normalized);
+          VersioningContext context =
+              createVersioningContext(tx, actor.id(), entityId, null, normalized);
           UUID versionId = infoRepository.insertVersion(tx, entityId, normalized);
           metadataRepository().create(tx, itemType(), versionId, context);
           return infoRepository.findCurrentByEntityId(tx, entityId, actor.id()).orElseThrow();
@@ -76,7 +82,12 @@ public class InfoService extends AbstractVersionedService<InfoVersion, InfoWrite
                   current.privacyInd(),
                   grantedTags);
           if (!securityTagAccessService()
-              .canAccess(actor, actor.id(), request.indexDataSecurityId(), request.privacyInd(), grantedTags)) {
+              .canAccess(
+                  actor,
+                  actor.id(),
+                  request.indexDataSecurityId(),
+                  request.privacyInd(),
+                  grantedTags)) {
             throw new SecurityException(writeDeniedMessage());
           }
 
@@ -126,7 +137,8 @@ public class InfoService extends AbstractVersionedService<InfoVersion, InfoWrite
     Set<AggregateTarget> rollbackTargets = new LinkedHashSet<>();
     if (request != null) {
       resolvePersonEntityId(dsl, request.personId())
-          .ifPresent(personEntityId -> rollbackTargets.add(new AggregateTarget("person", personEntityId)));
+          .ifPresent(
+              personEntityId -> rollbackTargets.add(new AggregateTarget("person", personEntityId)));
     }
     if (current != null) {
       rollbackTargets.add(new AggregateTarget("person", current.personId()));

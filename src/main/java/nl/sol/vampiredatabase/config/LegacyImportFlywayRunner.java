@@ -27,7 +27,8 @@ public class LegacyImportFlywayRunner {
               defaultValue = "classpath:db/migration/seed")
           String location,
       @ConfigProperty(
-              name = "app.flyway.legacy-import.table", defaultValue = "flyway_legacy_history")
+              name = "app.flyway.legacy-import.table",
+              defaultValue = "flyway_legacy_history")
           String table) {
     this.dataSource = dataSource;
     this.migrateAtStart = migrateAtStart;

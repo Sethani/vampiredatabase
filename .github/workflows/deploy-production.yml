@@ -1,9 +1,10 @@
 name: Deploy production
 
 on:
-  push:
+  pull_request:
     branches:
       - production
+    types: [closed]
   workflow_dispatch:
     inputs:
       operation:
@@ -27,7 +28,8 @@ env:
 
 jobs:
   validate-config:
-    if: github.ref == 'refs/heads/production'
+    # Only the approved integration route or an explicit manual operation may deploy.
+    if: github.ref == 'refs/heads/production' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'testing' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     env:
       DEPLOY_TRANSPORT: ${{ vars.PROD_DEPLOY_TRANSPORT }}
@@ -46,7 +48,7 @@ jobs:
 
   deploy:
     needs: validate-config
-    if: github.ref == 'refs/heads/production' && (github.event_name == 'push' || inputs.operation == 'deploy') && (vars.PROD_DEPLOY_TRANSPORT == '' || vars.PROD_DEPLOY_TRANSPORT == 'ssh')
+    if: github.ref == 'refs/heads/production' && (github.event_name == 'pull_request' || inputs.operation == 'deploy') && (vars.PROD_DEPLOY_TRANSPORT == '' || vars.PROD_DEPLOY_TRANSPORT == 'ssh')
     runs-on: ubuntu-latest
     steps:
       - name: Deploy over SSH (PowerShell)
@@ -78,7 +80,7 @@ jobs:
 
   deploy-runner:
     needs: validate-config
-    if: github.ref == 'refs/heads/production' && ((inputs.operation == 'check-runner' && vars.PROD_DEPLOY_TRANSPORT != 'vps') || (vars.PROD_DEPLOY_TRANSPORT == 'runner' && (github.event_name == 'push' || inputs.operation == 'deploy')))
+    if: github.ref == 'refs/heads/production' && ((inputs.operation == 'check-runner' && vars.PROD_DEPLOY_TRANSPORT != 'vps') || (vars.PROD_DEPLOY_TRANSPORT == 'runner' && (github.event_name == 'pull_request' || inputs.operation == 'deploy')))
     runs-on: [self-hosted, Windows, vampire-prod]
     timeout-minutes: 45
     env:
@@ -127,7 +129,7 @@ jobs:
           docker compose -p vampiredatabase-prod -f docker-compose.prod.yml config --quiet
           if ($LASTEXITCODE -ne 0) { throw 'Existing production Compose configuration is invalid or inaccessible' }
       - name: Deploy production from existing checkout
-        if: github.event_name == 'push' || inputs.operation == 'deploy'
+        if: github.event_name == 'pull_request' || inputs.operation == 'deploy'
         shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"
         run: |
           $ErrorActionPreference = 'Stop'
@@ -193,7 +195,7 @@ jobs:
 
   deploy-vps:
     needs: validate-config
-    if: github.ref == 'refs/heads/production' && vars.PROD_DEPLOY_TRANSPORT == 'vps' && (github.event_name == 'push' || inputs.operation == 'deploy' || inputs.operation == 'check-vps' || inputs.operation == 'check-runner')
+    if: github.ref == 'refs/heads/production' && vars.PROD_DEPLOY_TRANSPORT == 'vps' && (github.event_name == 'pull_request' || inputs.operation == 'deploy' || inputs.operation == 'check-vps' || inputs.operation == 'check-runner')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

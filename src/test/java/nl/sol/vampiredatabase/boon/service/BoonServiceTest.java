@@ -36,7 +36,10 @@ class BoonServiceTest {
   private final InfoService infoService;
 
   BoonServiceTest(
-      DSLContext dsl, BoonService boonService, PersonService personService, InfoService infoService) {
+      DSLContext dsl,
+      BoonService boonService,
+      PersonService personService,
+      InfoService infoService) {
     this.dsl = dsl;
     this.boonService = boonService;
     this.personService = personService;
@@ -78,22 +81,18 @@ class BoonServiceTest {
     PersonVersion debtor = personService.create(actor, new PersonWriteRequest(null, false));
     PersonVersion creditor = personService.create(actor, new PersonWriteRequest(null, false));
     infoService.create(
-        actor, new InfoWriteRequest(firstNameInfoId, "Debtor Name", debtor.entityId(), null, false));
+        actor,
+        new InfoWriteRequest(firstNameInfoId, "Debtor Name", debtor.entityId(), null, false));
     infoService.create(
-        actor, new InfoWriteRequest(firstNameInfoId, "Creditor Name", creditor.entityId(), null, false));
+        actor,
+        new InfoWriteRequest(firstNameInfoId, "Creditor Name", creditor.entityId(), null, false));
 
     OffsetDateTime grantedAt = OffsetDateTime.parse("2026-03-20T12:00:00Z");
     EnrichedBoon created =
         boonService.createEnriched(
             actor,
             new BoonWriteRequest(
-                debtor.entityId(),
-                creditor.entityId(),
-                boonTypeId,
-                grantedAt,
-                null,
-                null,
-                false));
+                debtor.entityId(), creditor.entityId(), boonTypeId, grantedAt, null, null, false));
 
     assertNotNull(created.boon().id());
     assertNotNull(created.boon().entityId());
@@ -131,7 +130,9 @@ class BoonServiceTest {
     boonService.delete(actor, created.boon().id());
 
     assertTrue(boonService.listByPerson(actor, debtor.entityId()).isEmpty());
-    assertThrows(java.util.NoSuchElementException.class, () -> boonService.getById(actor, created.boon().id()));
+    assertThrows(
+        java.util.NoSuchElementException.class,
+        () -> boonService.getById(actor, created.boon().id()));
   }
 
   @Test
@@ -213,17 +214,25 @@ class BoonServiceTest {
 
     assertEquals(1, boonService.listByPerson(debtorUser, debtor.entityId()).size());
     assertEquals(1, boonService.listByPerson(creditorUser, creditor.entityId()).size());
-    assertEquals(created.boon().entityId(), boonService.getById(debtorUser, created.boon().entityId()).boon().entityId());
     assertEquals(
-        created.boon().entityId(), boonService.getById(creditorUser, created.boon().entityId()).boon().entityId());
+        created.boon().entityId(),
+        boonService.getById(debtorUser, created.boon().entityId()).boon().entityId());
+    assertEquals(
+        created.boon().entityId(),
+        boonService.getById(creditorUser, created.boon().entityId()).boon().entityId());
   }
 
   @Test
   void usersWithoutKeeperOrAdminCannotEditBoons() {
     AuthenticatedUser actor = insertUser("non_keeper", Set.of(), null);
     UUID boonTypeId = insertIndexBoon("test_forbidden_boon", (short) 1);
-    PersonVersion debtor = personService.create(insertUser("seed_keeper", Set.of("Keeper"), null), new PersonWriteRequest(null, false));
-    PersonVersion creditor = personService.create(insertUser("seed_keeper_2", Set.of("Keeper"), null), new PersonWriteRequest(null, false));
+    PersonVersion debtor =
+        personService.create(
+            insertUser("seed_keeper", Set.of("Keeper"), null), new PersonWriteRequest(null, false));
+    PersonVersion creditor =
+        personService.create(
+            insertUser("seed_keeper_2", Set.of("Keeper"), null),
+            new PersonWriteRequest(null, false));
 
     assertThrows(
         SecurityException.class,
@@ -240,7 +249,8 @@ class BoonServiceTest {
                     false)));
   }
 
-  private AuthenticatedUser insertUser(String username, Set<String> permissions, UUID personEntityId) {
+  private AuthenticatedUser insertUser(
+      String username, Set<String> permissions, UUID personEntityId) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))
@@ -254,7 +264,8 @@ class BoonServiceTest {
         .values(userId, username, username, "EN", "hashed", true)
         .execute();
 
-    return new AuthenticatedUser(userId, username, username, "EN", personEntityId, "business", true, permissions);
+    return new AuthenticatedUser(
+        userId, username, username, "EN", personEntityId, "business", true, permissions);
   }
 
   private UUID insertIndexBoon(String name, short size) {
@@ -269,7 +280,11 @@ class BoonServiceTest {
   private UUID insertIndexInfo(String name, boolean baseInfo, int viewOrder) {
     UUID id = UUID.randomUUID();
     dsl.insertInto(table(name("index_info")))
-        .columns(field(name("id")), field(name("name")), field(name("base_info")), field(name("view_order")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("base_info")),
+            field(name("view_order")))
         .values(id, name, baseInfo, viewOrder)
         .execute();
     return id;
