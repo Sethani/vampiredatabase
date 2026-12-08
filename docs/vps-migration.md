@@ -31,7 +31,7 @@ Normale production-pushes deployen automatisch op de VPS. Handmatige controle: A
 
 1. Inventariseer actieve images, composebestanden, mounts, env-namen en Git-revisie zonder secretwaarden te tonen. Pauzeer alleen de eigen deploymentworkflow tijdens de hostoverdracht.
 2. Maak een onafhankelijke lokale snapshot met `scripts/snapshot-local-production.py --output <private-goedgekeurde-backupmap> --images`. Dit archiveert database, rollen, frontend, badges, bestaande dumps, runtimeconfig, sleutels, broncode en exacte applicatie-images. Controleer SHA256SUMS.json na de versleutelde overdracht.
-3. Maak de doelmap privé, configureer Linux-paden en bestandsrechten, laad de bestaande images en start alleen db. Herstel rollen en de dump. `scripts/db-fingerprint.py` vergelijkt alle tabelinhoud, sequences, extensies en large objects zonder recordinhoud te printen.
+3. Maak de doelmap privÃ©, configureer Linux-paden en bestandsrechten, laad de bestaande images en start alleen db. Herstel rollen en de dump. `scripts/db-fingerprint.py` vergelijkt alle tabelinhoud, sequences, extensies en large objects zonder recordinhoud te printen.
 4. Start alleen db/api/web/backup met `up -d --no-build --wait db api web backup`. Start cloudflared nog niet. Test frontend, API, auth-afwijzingen, badges en backup/herstel op het private Docker-netwerk. Test cron afzonderlijk in een tijdelijke one-off backupcontainer.
 5. Bij de definitieve omschakeling: stop lokaal web, API, backup en cloudflared. Verifieer dat ze gestopt zijn. Maak de laatste dump, rolbackup, badgekopie en fingerprint terwijl geen applicatie meer kan schrijven. Stop daarna ook de lokale database. Verwijder geen lokale container, volume of gegevens.
 6. Stop VPS-staging API/web/backup. Vervang uitsluitend de nog niet publieke VPS-stagingdatabase door de laatste dump en synchroniseer de laatste badges. Vergelijk alle hashes met de bevroren bron. Controleer expliciet dat de lokale cloudflared gestopt is voordat de VPS-tunnel start: twee connectors met onafhankelijke databases mogen nooit tegelijk verkeer ontvangen.
@@ -42,11 +42,11 @@ Normale production-pushes deployen automatisch op de VPS. Handmatige controle: A
 
 VPS-backupcron: dagelijks 03:15 UTC (04:15 Nederlandse wintertijd, 05:15 zomertijd); 14 voltooide dumps worden bewaard. De container maakt unieke tijdelijke bestanden en publiceert een dump pas na succes. Lopende dumps tellen niet mee bij retentie. VPS-files worden 0600 en eigendom van sethani (BACKUP_UID/GID); bestaande Windows-configuraties zonder deze instellingen blijven ondersteund.
 
-Handmatig: `sh scripts/compose-vps.sh exec -T backup /opt/vampiredatabase/backup/run-backup.sh`. Controleer bestand, eigenaar, grootte en herstelbaarheid. Bewaar vóór migratie/retentiewijzigingen een kopie van ALLE bestaande dumps buiten het rotatiepad.
+Handmatig: `sh scripts/compose-vps.sh exec -T backup /opt/vampiredatabase/backup/run-backup.sh`. Controleer bestand, eigenaar, grootte en herstelbaarheid. Bewaar vÃ³Ã³r migratie/retentiewijzigingen een kopie van ALLE bestaande dumps buiten het rotatiepad.
 
-Herstel een dump eerst in een nieuwe, geïsoleerde database of Docker-project, met dezelfde PostgreSQL-versie, zonder tunnel of publieke poorten. Gebruik pg_restore --exit-on-error en vergelijk de volledige fingerprint. Herstel ook badges en dezelfde JWT-sleutels. Alleen het herstellen van databasebestanden is onvoldoende voor een complete applicatierestore.
+Herstel een dump eerst in een nieuwe, geÃ¯soleerde database of Docker-project, met dezelfde PostgreSQL-versie, zonder tunnel of publieke poorten. Gebruik pg_restore --exit-on-error en vergelijk de volledige fingerprint. Herstel ook badges en dezelfde JWT-sleutels. Alleen het herstellen van databasebestanden is onvoldoende voor een complete applicatierestore.
 
-De onafhankelijke off-VPS migratiesnapshots staan in de eerder goedgekeurde OneDrive-map `VampireMigrationBackups/2026-12-08-vps` op de laptop. Dit zijn afzonderlijke bestanden, geen verwijzingen naar VPS-opslag. Een restore op de VPS en checksumvergelijking bewijzen de bruikbaarheid van deze kopie; afgeronde OneDrive-cloudsync moet de eigenaar afzonderlijk verifiëren. Voor structurele offsitebescherming moeten nieuwe VPS-dumps regelmatig naar een tweede locatie worden gekopieerd; de lokale Windows-deployrunner is daarvoor niet vereist.
+De onafhankelijke off-VPS migratiesnapshots staan in de eerder goedgekeurde OneDrive-map `VampireMigrationBackups/2026-12-08-vps` op de laptop. Dit zijn afzonderlijke bestanden, geen verwijzingen naar VPS-opslag. Een restore op de VPS en checksumvergelijking bewijzen de bruikbaarheid van deze kopie; afgeronde OneDrive-cloudsync moet de eigenaar afzonderlijk verifiÃ«ren. Voor structurele offsitebescherming moeten nieuwe VPS-dumps regelmatig naar een tweede locatie worden gekopieerd; de lokale Windows-deployrunner is daarvoor niet vereist.
 
 ## Rollback zonder split-brain
 
@@ -54,4 +54,4 @@ Stop EERST de VPS-cloudflared en VPS-API/web/backup, zodat geen nieuwe writes on
 
 ## Operatorvalidatie
 
-Tijdens migratie worden initiële/finale manifests, dumpchecksums, resourcegegevens, containerstatus en publieke checks bewaard in de private migratiebackupmap. De eindrapportage in het gesprek noemt de werkelijk geverifieerde toestand. Een actieve connector bewijst niet zelfstandig dat applicatielogin en de juiste database werken; controleer ook frontend/API en de fingerprint.
+Tijdens migratie worden initiÃ«le/finale manifests, dumpchecksums, resourcegegevens, containerstatus en publieke checks bewaard in de private migratiebackupmap. De eindrapportage in het gesprek noemt de werkelijk geverifieerde toestand. Een actieve connector bewijst niet zelfstandig dat applicatielogin en de juiste database werken; controleer ook frontend/API en de fingerprint.
