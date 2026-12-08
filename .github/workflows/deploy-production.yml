@@ -53,7 +53,7 @@ jobs:
     steps:
       - name: Deploy over SSH (PowerShell)
         if: env.PROD_DEPLOY_MODE == 'powershell'
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.PROD_SSH_HOST }}
           fingerprint: ${{ secrets.PROD_SSH_HOST_FINGERPRINT }}
@@ -65,7 +65,7 @@ jobs:
             powershell -NoProfile -ExecutionPolicy Bypass -File "${{ secrets.PROD_REPO_PATH }}\scripts\deploy-prod.ps1" -Branch production
       - name: Deploy over SSH (sh)
         if: env.PROD_DEPLOY_MODE == 'sh'
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.PROD_SSH_HOST }}
           fingerprint: ${{ secrets.PROD_SSH_HOST_FINGERPRINT }}
