@@ -4,7 +4,7 @@ Doelhost: SSH-alias `sethani-vps`, gebruiker `sethani`, Debian 13. Project `/opt
 
 ## Architectuur en persistentie
 
-Gebruik `docker-compose.tunnel.yml`, `docker-compose.tunnel-container.yml` en `docker-compose.vps.yml`, via `sh scripts/compose-vps.sh`. Geen applicatie-, database- of metricspoorten worden gepubliceerd. Alleen web en de projectspecifieke cloudflared delen het ingressnetwerk; API en database blijven op het applicatienetwerk. Alle projectservices herstarten met Docker, tenzij bewust gestopt.
+Gebruik `docker-compose.tunnel.yml`, `docker-compose.tunnel-container.yml` en `docker-compose.vps.yml`, via `sh scripts/compose-vps.sh`. Applicatie- en metricspoorten worden niet gepubliceerd. Alleen PostgreSQL krijgt voor beheer de binding `127.0.0.1:15432:5432`: uitsluitend IPv4-loopback op de VPS, niet het publieke of Tailscale-interface. Alleen web en de projectspecifieke cloudflared delen het ingressnetwerk; API en database blijven op het applicatienetwerk. Alle projectservices herstarten met Docker, tenzij bewust gestopt.
 
 Persistente gegevens:
 
@@ -16,6 +16,22 @@ Persistente gegevens:
 - cloudflared heeft geen lokale persistente state. Het remotely-managed token uit `.env` is voldoende; origin blijft `http://web:80`.
 
 Linux `.env` gebruikt `JWT_KEY_DIRECTORY=./secrets/jwt`, `BADGE_DATA_PATH=./data/badges`, `BACKUP_DATA_PATH=/opt/backups/vampire-database`. De databasecredentials en tunnelidentiteit blijven gelijk. Secrets zijn nooit in Git opgenomen of als opgeloste Compose-config gelogd. Geen algemene server-, SSH-daemon- of firewallconfiguratie wordt aangepast.
+
+## Databasebeheer via SSH over Tailscale
+
+Deze wijziging is voorbereid voor een afzonderlijk goedgekeurde deployment; de live VPS is hiervoor niet aangepast. PostgreSQL krijgt alleen op de VPS-host `127.0.0.1:15432`. API en backup blijven intern `db:5432` gebruiken. Volume, credentials, backups, Docker-netwerken en Cloudflare-route blijven behouden. De andere Compose-omgevingen krijgen deze VPS-binding niet.
+
+De tunnelgebruiker, aparte SSH-sleutel, toegestane port-forwarding en lokale Docker-tunnelclient worden afzonderlijk ingericht. SSH verbindt met het Tailscale-adres van de VPS; het remote forwardingdoel is altijd `127.0.0.1:15432`. Voor een gewone lokale SSH-client is het patroon:
+
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15433:127.0.0.1:15432 <tunnelgebruiker>@<vps-tailscale-adres>
+```
+
+De databaseclient op dezelfde lokale host gebruikt daarna `127.0.0.1:15433`, database `vampiredatabase` en afzonderlijk verstrekte credentials. Lokale poort 15433 vermijdt de standaard ontwikkelpoort 15432; kies een andere vrije lokale poort indien nodig. Bij een Docker-tunnelclient ligt het lokale endpoint in diens netwerknamespace en moet de clientconfiguratie daarop aansluiten. Deze wijziging configureert geen SSH-account, sleutel, tunnelclient of live service.
+
+Na goedkeuring controleert de operator de werkelijke DB-binding met `docker inspect vampiredatabase-prod-db-1 --format '{{json .HostConfig.PortBindings}}'`: uitsluitend HostIp `127.0.0.1`, HostPort `15432` voor `5432/tcp`. Web/API/cloudflared blijven zonder hostbindings. Test daarna toegang door de SSH-tunnel; rechtstreekse toegang naar publiek/Tailscale-IP op 15432 hoort niet te werken. Geen firewallwijziging is nodig. De eerste deployment recreeert de DB-container voor de nieuwe poortbinding, met behoud van het bestaande volume; plan hiervoor een korte applicatieonderbreking.
+
+Regressiecontrole: `python scripts/test-vps-compose.py` rendert de samengevoegde modellen met synthetische waarden en een leeg env-bestand. Er worden geen containers gestart en geen echte secrets ingelezen. CI controleert de exacte binding, behoud van opslag/credentials/netwerken en de ongewijzigde ongepubliceerde container-tunnelomgeving. `scripts/deploy-vps.sh` vereist geen lege hostbindings en hoeft niet aangepast te worden; de bestaande tunnel-smoketests gebruiken hun eigen tunnel-testomgeving. De live binding en daadwerkelijke SSH-toegang zijn pas na een goedgekeurde deployment te testen.
 
 ## Deployment
 
@@ -60,7 +76,7 @@ Tijdens migratie worden initiële/finale manifests, dumpchecksums, resourcegegev
 
 PR #19 is met toestemming gemerged naar production (`3303ccfb9a11a25b39fde3d8126f73464c04519a`). De lokale stack is gestopt en behouden. Na de laatste synchronisatie waren alle 36 tabellen, 3 sequences, extensies en large objects identiek; fingerprint `a65756511a974fe468c5901df08138cb5a12d7e8a377ea2bbd667f6bf143ee27`. Alle 30 badgebestanden zijn gecontroleerd. De VPS-connector is pas daarna gestart. JWT-sleutels en de bestaande tunnel zijn behouden.
 
-Frontend en API zijn publiek bereikbaar; HTTP geeft 301 met behoud van pad/query. API geeft no-store, anonieme adminaanvragen 401, vreemde Origin 403 en OpenAPI 404. De eigenaar heeft login, gegevens en badges bevestigd. Alle vijf projectcontainers draaien zonder gepubliceerde hostpoorten. De echte Actions-deployment [48094526236](https://github.com/Sethani/vampiredatabase/actions/runs/48094526236) is geslaagd; de Windows-deploymentjobs zijn overgeslagen. Nieuwe production-pushes gebruiken hetzelfde VPS-pad.
+Frontend en API zijn publiek bereikbaar; HTTP geeft 301 met behoud van pad/query. API geeft no-store, anonieme adminaanvragen 401, vreemde Origin 403 en OpenAPI 404. De eigenaar heeft login, gegevens en badges bevestigd. Bij deze oorspronkelijke cutover draaiden alle vijf projectcontainers zonder gepubliceerde hostpoorten; de later voorbereide loopbackbinding voor databasebeheer staat hierboven beschreven. De echte Actions-deployment [48094526236](https://github.com/Sethani/vampiredatabase/actions/runs/48094526236) is geslaagd; de Windows-deploymentjobs zijn overgeslagen. Nieuwe production-pushes gebruiken hetzelfde VPS-pad.
 
 Zowel een handmatige backup als een afzonderlijke crontest zijn geslaagd. De verse live-dump is volledig hersteld in een tijdelijke testdatabase; 11 gebruikers, 309 personen en 37 migraties. Alleen refresh_tokens verschilde van de bevroren bron na de nieuwe login. De tijdelijke testdatabase is daarna verwijderd. Een onafhankelijke live-dump staat naast de initial/final-snapshots in de goedgekeurde OneDrive-map: `vps-live-20261208-153116.dump`, SHA256 `e9c6e6be2538c45575526741ea268846081137214e1147732d4259203d9de93b`. Bron en gekopieerd bestand hebben dezelfde checksum.
 
