@@ -4,3 +4,14 @@ target
 .quarkus
 node_modules
 .env
+
+backups
+.certs
+sampleusers/dev
+temp
+
+data
+secrets
+.deploy.lock
+.vps-migration-active
+.vps-active

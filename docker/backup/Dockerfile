@@ -1,4 +1,5 @@
-FROM postgres:17-alpine
+ARG POSTGRES_IMAGE=postgres:17-alpine
+FROM ${POSTGRES_IMAGE}
 
 RUN mkdir -p /opt/vampiredatabase/backup /backups
 

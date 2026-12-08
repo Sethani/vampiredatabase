@@ -49,3 +49,10 @@ nb-configuration.xml
 /.quarkus/
 # TLS Certificates
 .certs/
+
+# Portable production runtime storage
+/data/
+/secrets/
+/.deploy.lock
+/.vps-migration-active
+/.vps-active

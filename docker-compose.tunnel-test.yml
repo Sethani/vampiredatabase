@@ -1,0 +1,24 @@
+# Synthetic local validation ONLY. Never apply this override to production.
+services:
+  web:
+    volumes:
+      - tunnel-test-badges:/usr/share/nginx/html/badges
+  api:
+    environment:
+      APP_FLYWAY_DEV_SEED_MIGRATE_AT_START: "true"
+      APP_SAMPLE_USERS_ENABLED: "true"
+      APP_SAMPLE_USERS_FOLDER: /app/sampleusers/current
+    volumes:
+      - tunnel-test-badges:/app/frontend/badges
+      - ./sampleusers/test:/app/sampleusers/current:ro
+  db:
+    volumes:
+      - tunnel-test-backups:/backups
+  backup:
+    environment:
+      BACKUP_CRON: "* * * * *"
+    volumes:
+      - tunnel-test-backups:/backups
+volumes:
+  tunnel-test-badges:
+  tunnel-test-backups:
