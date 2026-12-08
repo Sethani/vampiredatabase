@@ -1,0 +1,76 @@
+"""Render synthetic Compose models only; never start containers or read the real .env."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE_FILES = ["docker-compose.tunnel.yml", "docker-compose.tunnel-container.yml"]
+
+
+def render(files, env_file):
+    env = {key: value for key, value in os.environ.items() if not key.startswith("COMPOSE_")}
+    for filename in files:
+        for key in re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)", (ROOT / filename).read_text()):
+            env.pop(key, None)
+    env.update(
+        PROD_DB_PASSWORD="synthetic-ci-only",
+        JWT_KEY_DIRECTORY="./target/ci-placeholder-keys",
+        TUNNEL_TOKEN="synthetic-ci-only",
+    )
+    command = ["docker", "compose", "--env-file", str(env_file), "-p", "ci-vps-port-check"]
+    for filename in files:
+        command.extend(["-f", filename])
+    return json.loads(subprocess.check_output(
+        command + ["config", "--format", "json"], cwd=ROOT, env=env, text=True
+    ))
+
+
+class VpsComposeTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory(prefix="vampire-compose-check-") as directory:
+            env_file = Path(directory) / "empty.env"
+            env_file.write_text("")
+            cls.base = render(BASE_FILES, env_file)
+            cls.vps = render(BASE_FILES + ["docker-compose.vps.yml"], env_file)
+
+    def test_only_host_binding_is_ipv4_loopback_postgres(self):
+        bindings = [
+            (service, port.get("host_ip"), str(port.get("published")),
+             port["target"], port.get("protocol", "tcp"))
+            for service, config in self.vps["services"].items()
+            for port in config.get("ports", [])
+        ]
+        # Rejects wildcard, Tailscale, IPv6, extra ports and accidentally published web/API.
+        self.assertEqual(bindings, [("db", "127.0.0.1", "15432", 5432, "tcp")])
+
+    def test_container_tunnel_environment_remains_unpublished(self):
+        for service, config in self.base["services"].items():
+            with self.subTest(service=service):
+                self.assertFalse(config.get("ports"))
+
+    def test_database_storage_credentials_and_healthcheck_are_preserved(self):
+        for key in ("volumes", "environment", "healthcheck", "networks"):
+            with self.subTest(key=key):
+                self.assertEqual(self.vps["services"]["db"][key], self.base["services"]["db"][key])
+        self.assertEqual(self.vps["volumes"], self.base["volumes"])
+
+    def test_network_isolation_backups_and_cloudflare_are_preserved(self):
+        self.assertEqual(self.vps["networks"], self.base["networks"])
+        for service in self.base["services"]:
+            with self.subTest(service=service):
+                self.assertEqual(self.vps["services"][service]["networks"],
+                                 self.base["services"][service]["networks"])
+        for service, key in (("backup", "volumes"), ("api", "volumes"),
+                             ("web", "volumes"), ("cloudflared", "environment"),
+                             ("cloudflared", "command")):
+            with self.subTest(service=service, key=key):
+                self.assertEqual(self.vps["services"][service][key], self.base["services"][service][key])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

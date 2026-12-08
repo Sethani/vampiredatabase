@@ -54,6 +54,8 @@ jobs:
           docker compose -p ci-tunnel -f docker-compose.tunnel.yml config --quiet
           docker compose -p ci-tunnel-test -f docker-compose.tunnel.yml -f docker-compose.tunnel-test.yml config --quiet
           docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml config --quiet
+      - name: Check VPS loopback binding and isolation
+        run: python3 scripts/test-vps-compose.py
       - name: Build VPS application and backup images (never deploy)
         run: docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml build api backup
       - name: Validate pinned runtime image availability
