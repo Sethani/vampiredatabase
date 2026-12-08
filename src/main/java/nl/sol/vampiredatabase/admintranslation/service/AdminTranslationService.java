@@ -1,7 +1,7 @@
 package nl.sol.vampiredatabase.admintranslation.service;
 
-import static nl.sol.vampiredatabase.jooq.Tables.INDEX_CATEGORY;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_BOON;
+import static nl.sol.vampiredatabase.jooq.Tables.INDEX_CATEGORY;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_INFO;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_TAG;
 import static nl.sol.vampiredatabase.jooq.Tables.SITE_ELEMENTS;
@@ -38,7 +38,8 @@ public class AdminTranslationService {
 
   private static final Table<?> TRANSLATIONS_BOON = DSL.table(DSL.name("translations_boon"));
   private static final Table<?> TRANSLATIONS_INFO = DSL.table(DSL.name("translations_info"));
-  private static final Table<?> TRANSLATIONS_CATEGORY = DSL.table(DSL.name("translations_category"));
+  private static final Table<?> TRANSLATIONS_CATEGORY =
+      DSL.table(DSL.name("translations_category"));
   private static final Table<?> TRANSLATIONS_TAGS = DSL.table(DSL.name("translations_tags"));
 
   private static final Field<UUID> TRANSLATION_TEXT_ID =
@@ -138,8 +139,7 @@ public class AdminTranslationService {
     return rows.values().stream()
         .map(MutableTranslationRow::toRow)
         .sorted(
-            Comparator.comparing(
-                    AdminTranslationRow::page, String.CASE_INSENSITIVE_ORDER)
+            Comparator.comparing(AdminTranslationRow::page, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(AdminTranslationRow::systemName, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(AdminTranslationRow::sourceType, String.CASE_INSENSITIVE_ORDER))
         .toList();
@@ -161,7 +161,8 @@ public class AdminTranslationService {
       switch (normalized.sourceType()) {
         case BOON -> upsertIndexTranslation(TRANSLATIONS_BOON, sourceId, language, translation);
         case INFO -> upsertIndexTranslation(TRANSLATIONS_INFO, sourceId, language, translation);
-        case CATEGORY -> upsertIndexTranslation(TRANSLATIONS_CATEGORY, sourceId, language, translation);
+        case CATEGORY ->
+            upsertIndexTranslation(TRANSLATIONS_CATEGORY, sourceId, language, translation);
         case TAG -> upsertIndexTranslation(TRANSLATIONS_TAGS, sourceId, language, translation);
         case SITE_ELEMENT -> upsertSiteElementTranslation(sourceId, language, translation);
         default -> throw new BadRequestException("Unsupported translation source type");
@@ -246,8 +247,7 @@ public class AdminTranslationService {
             TRANSLATIONS_SITE_ELEMENTS.LANGUAGE,
             TRANSLATIONS_SITE_ELEMENTS.TRANSLATIONRECORD)
         .values(sourceId, language, translation)
-        .onConflict(
-            TRANSLATIONS_SITE_ELEMENTS.SITE_ELEMENT_ID, TRANSLATIONS_SITE_ELEMENTS.LANGUAGE)
+        .onConflict(TRANSLATIONS_SITE_ELEMENTS.SITE_ELEMENT_ID, TRANSLATIONS_SITE_ELEMENTS.LANGUAGE)
         .doUpdate()
         .set(TRANSLATIONS_SITE_ELEMENTS.TRANSLATIONRECORD, translation)
         .execute();
@@ -290,7 +290,8 @@ public class AdminTranslationService {
         if (entry.getKey() == null || entry.getKey().isBlank()) {
           continue;
         }
-        translations.put(normalizeLanguage(entry.getKey()), entry.getValue() == null ? "" : entry.getValue());
+        translations.put(
+            normalizeLanguage(entry.getKey()), entry.getValue() == null ? "" : entry.getValue());
       }
     }
 
@@ -298,7 +299,10 @@ public class AdminTranslationService {
   }
 
   private String normalizeSourceType(String sourceType) {
-    String normalized = Objects.requireNonNull(sourceType, "Source type is required").trim().toLowerCase(Locale.ROOT);
+    String normalized =
+        Objects.requireNonNull(sourceType, "Source type is required")
+            .trim()
+            .toLowerCase(Locale.ROOT);
     return switch (normalized) {
       case BOON, INFO, CATEGORY, TAG, SITE_ELEMENT -> normalized;
       default -> throw new BadRequestException("Unsupported translation source type");
@@ -306,7 +310,8 @@ public class AdminTranslationService {
   }
 
   private String normalizeLanguage(String language) {
-    String normalized = Objects.requireNonNull(language, "Language is required").trim().toUpperCase(Locale.ROOT);
+    String normalized =
+        Objects.requireNonNull(language, "Language is required").trim().toUpperCase(Locale.ROOT);
     if (normalized.isEmpty()) {
       throw new BadRequestException("Language is required");
     }
@@ -332,7 +337,8 @@ public class AdminTranslationService {
     private final String page;
     private final Map<String, String> translations = new LinkedHashMap<>();
 
-    private MutableTranslationRow(String sourceType, String sourceId, String systemName, String page) {
+    private MutableTranslationRow(
+        String sourceType, String sourceId, String systemName, String page) {
       this.sourceType = sourceType;
       this.sourceId = sourceId;
       this.systemName = systemName;
@@ -340,7 +346,8 @@ public class AdminTranslationService {
     }
 
     private AdminTranslationRow toRow() {
-      return new AdminTranslationRow(sourceType, sourceId, systemName, page, Map.copyOf(translations));
+      return new AdminTranslationRow(
+          sourceType, sourceId, systemName, page, Map.copyOf(translations));
     }
   }
 }

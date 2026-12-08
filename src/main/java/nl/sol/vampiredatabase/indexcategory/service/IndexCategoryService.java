@@ -1,8 +1,8 @@
 package nl.sol.vampiredatabase.indexcategory.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
@@ -54,7 +54,8 @@ public class IndexCategoryService {
         repository
             .findById(dsl, id)
             .orElseThrow(() -> new NoSuchElementException("Index category not found"));
-    securityTagAccessService.requireAccess(actor, category.indexDataSecurityId(), false, grantedTags);
+    securityTagAccessService.requireAccess(
+        actor, category.indexDataSecurityId(), false, grantedTags);
     return category;
   }
 
@@ -77,7 +78,8 @@ public class IndexCategoryService {
   @Transactional
   public IndexCategory create(IndexCategoryWriteRequest request) {
     Integer requestedViewOrder = request.viewOrder();
-    int resolvedViewOrder = requestedViewOrder == null ? repository.nextViewOrder(dsl) : requestedViewOrder;
+    int resolvedViewOrder =
+        requestedViewOrder == null ? repository.nextViewOrder(dsl) : requestedViewOrder;
     return repository.insert(
         dsl,
         new IndexCategoryWriteRequest(
@@ -123,7 +125,8 @@ public class IndexCategoryService {
     }
   }
 
-  private void validateReorderRequest(List<UUID> orderedIds, List<UUID> existingIds, String message) {
+  private void validateReorderRequest(
+      List<UUID> orderedIds, List<UUID> existingIds, String message) {
     if (orderedIds == null
         || orderedIds.size() != existingIds.size()
         || orderedIds.stream().distinct().count() != orderedIds.size()

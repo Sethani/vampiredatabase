@@ -95,27 +95,42 @@ class EventResourceTest {
     UUID domainId = insertDomainTag();
     UUID hostEntityId = insertPerson();
     UUID keeperUserId = UUID.randomUUID();
-    insertUser(keeperUserId, "event-keeper", "secret123", null, Set.of("Keeper"), Set.of(keeperSecurityId));
+    insertUser(
+        keeperUserId,
+        "event-keeper",
+        "secret123",
+        null,
+        Set.of("Keeper"),
+        Set.of(keeperSecurityId));
 
     AuthenticatedUser keeperActor =
-        new AuthenticatedUser(keeperUserId, "event-keeper", "event-keeper", "EN", null, "business", true, Set.of("Keeper"));
+        new AuthenticatedUser(
+            keeperUserId,
+            "event-keeper",
+            "event-keeper",
+            "EN",
+            null,
+            "business",
+            true,
+            Set.of("Keeper"));
     UUID eventEntityId =
-        eventService.create(
-            keeperActor,
-            new EventWriteRequest(
-                "Keeper Court",
-                "Domplein",
-                LocalDate.of(2026, 3, 25),
-                null,
-                null,
-                domainId,
-                hostEntityId,
-                "Hidden keeper event",
-                null,
-                null,
-                null,
-                keeperSecurityId,
-                false))
+        eventService
+            .create(
+                keeperActor,
+                new EventWriteRequest(
+                    "Keeper Court",
+                    "Domplein",
+                    LocalDate.of(2026, 3, 25),
+                    null,
+                    null,
+                    domainId,
+                    hostEntityId,
+                    "Hidden keeper event",
+                    null,
+                    null,
+                    null,
+                    keeperSecurityId,
+                    false))
             .entityId();
 
     UUID hostViewerUserId = UUID.randomUUID();
@@ -173,45 +188,61 @@ class EventResourceTest {
     UUID domainId = insertDomainTag();
     UUID hostEntityId = insertPerson();
     UUID keeperUserId = UUID.randomUUID();
-    insertUser(keeperUserId, "event-keeper", "secret123", null, Set.of("Keeper"), Set.of(keeperSecurityId));
+    insertUser(
+        keeperUserId,
+        "event-keeper",
+        "secret123",
+        null,
+        Set.of("Keeper"),
+        Set.of(keeperSecurityId));
 
     AuthenticatedUser keeperActor =
-        new AuthenticatedUser(keeperUserId, "event-keeper", "event-keeper", "EN", null, "business", true, Set.of("Keeper"));
+        new AuthenticatedUser(
+            keeperUserId,
+            "event-keeper",
+            "event-keeper",
+            "EN",
+            null,
+            "business",
+            true,
+            Set.of("Keeper"));
     UUID hiddenEventId =
-        eventService.create(
-            keeperActor,
-            new EventWriteRequest(
-                "Keeper Court",
-                null,
-                LocalDate.of(2026, 3, 26),
-                null,
-                null,
-                domainId,
-                hostEntityId,
-                null,
-                null,
-                null,
-                null,
-                keeperSecurityId,
-                false))
+        eventService
+            .create(
+                keeperActor,
+                new EventWriteRequest(
+                    "Keeper Court",
+                    null,
+                    LocalDate.of(2026, 3, 26),
+                    null,
+                    null,
+                    domainId,
+                    hostEntityId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    keeperSecurityId,
+                    false))
             .entityId();
     UUID openEventId =
-        eventService.create(
-            keeperActor,
-            new EventWriteRequest(
-                "Open Court",
-                null,
-                LocalDate.of(2026, 3, 27),
-                null,
-                null,
-                domainId,
-                hostEntityId,
-                null,
-                null,
-                null,
-                null,
-                null,
-                false))
+        eventService
+            .create(
+                keeperActor,
+                new EventWriteRequest(
+                    "Open Court",
+                    null,
+                    LocalDate.of(2026, 3, 27),
+                    null,
+                    null,
+                    domainId,
+                    hostEntityId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false))
             .entityId();
 
     UUID viewerUserId = UUID.randomUUID();
@@ -239,60 +270,70 @@ class EventResourceTest {
 
     AuthenticatedUser keeperActor =
         new AuthenticatedUser(
-            keeperUserId, "event-keeper", "event-keeper", "EN", null, "business", true, Set.of("Keeper"));
+            keeperUserId,
+            "event-keeper",
+            "event-keeper",
+            "EN",
+            null,
+            "business",
+            true,
+            Set.of("Keeper"));
     UUID oldestEventId =
-        eventService.create(
-            keeperActor,
-            new EventWriteRequest(
-                "Old Court",
-                null,
-                LocalDate.of(2026, 3, 24),
-                null,
-                null,
-                domainId,
-                hostEntityId,
-                null,
-                null,
-                null,
-                null,
-                null,
-                false))
+        eventService
+            .create(
+                keeperActor,
+                new EventWriteRequest(
+                    "Old Court",
+                    null,
+                    LocalDate.of(2026, 3, 24),
+                    null,
+                    null,
+                    domainId,
+                    hostEntityId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false))
             .entityId();
     UUID middleEventId =
-        eventService.create(
-            keeperActor,
-            new EventWriteRequest(
-                "Middle Court",
-                null,
-                LocalDate.of(2026, 3, 25),
-                null,
-                null,
-                domainId,
-                hostEntityId,
-                null,
-                null,
-                null,
-                null,
-                null,
-                false))
+        eventService
+            .create(
+                keeperActor,
+                new EventWriteRequest(
+                    "Middle Court",
+                    null,
+                    LocalDate.of(2026, 3, 25),
+                    null,
+                    null,
+                    domainId,
+                    hostEntityId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false))
             .entityId();
     UUID newestEventId =
-        eventService.create(
-            keeperActor,
-            new EventWriteRequest(
-                "New Court",
-                null,
-                LocalDate.of(2026, 3, 26),
-                null,
-                null,
-                domainId,
-                hostEntityId,
-                null,
-                null,
-                null,
-                null,
-                null,
-                false))
+        eventService
+            .create(
+                keeperActor,
+                new EventWriteRequest(
+                    "New Court",
+                    null,
+                    LocalDate.of(2026, 3, 26),
+                    null,
+                    null,
+                    domainId,
+                    hostEntityId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false))
             .entityId();
 
     UUID viewerUserId = UUID.randomUUID();
@@ -340,11 +381,21 @@ class EventResourceTest {
 
     AuthenticatedUser keeperActor =
         new AuthenticatedUser(
-            keeperUserId, "event-keeper", "event-keeper", "EN", null, "business", true, Set.of("Keeper"));
-    UUID hostEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
-    UUID guestEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+            keeperUserId,
+            "event-keeper",
+            "event-keeper",
+            "EN",
+            null,
+            "business",
+            true,
+            Set.of("Keeper"));
+    UUID hostEntityId =
+        personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID guestEntityId =
+        personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
     UUID eventEntityId =
-        eventService.create(
+        eventService
+            .create(
                 keeperActor,
                 new EventWriteRequest(
                     "Keeper Court",
@@ -408,7 +459,8 @@ class EventResourceTest {
         .body("host.displayName", equalTo("Host Name"))
         .body("participants[0].participant.participantEntityId", equalTo(guestEntityId.toString()))
         .body("participants[0].participant.hospitalityGranted", equalTo(true))
-        .body("participants[0].participant.hospitalityComment", equalTo("Granted for this gathering"))
+        .body(
+            "participants[0].participant.hospitalityComment", equalTo("Granted for this gathering"))
         .body("participants[0].person.displayName", equalTo("Guest Name"));
   }
 
@@ -425,14 +477,26 @@ class EventResourceTest {
 
     AuthenticatedUser keeperActor =
         new AuthenticatedUser(
-            keeperUserId, "domain-keeper", "domain-keeper", "EN", null, "business", true, Set.of("Keeper"));
-    UUID hostEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
-    UUID citizenEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
-    UUID princeEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
-    UUID outsiderEntityId = personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+            keeperUserId,
+            "domain-keeper",
+            "domain-keeper",
+            "EN",
+            null,
+            "business",
+            true,
+            Set.of("Keeper"));
+    UUID hostEntityId =
+        personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID citizenEntityId =
+        personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID princeEntityId =
+        personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
+    UUID outsiderEntityId =
+        personService.create(keeperActor, new PersonWriteRequest(null, false)).entityId();
     UUID eventDomainId = insertDomainTag();
     UUID eventEntityId =
-        eventService.create(
+        eventService
+            .create(
                 keeperActor,
                 new EventWriteRequest(
                     "Utrecht Court",
@@ -450,11 +514,18 @@ class EventResourceTest {
                     false))
             .entityId();
 
-    infoService.create(keeperActor, new InfoWriteRequest(nameInfoId, "Citizen Name", citizenEntityId, null, false));
-    infoService.create(keeperActor, new InfoWriteRequest(nameInfoId, "Prince Name", princeEntityId, null, false));
-    infoService.create(keeperActor, new InfoWriteRequest(nameInfoId, "Outsider Name", outsiderEntityId, null, false));
+    infoService.create(
+        keeperActor,
+        new InfoWriteRequest(nameInfoId, "Citizen Name", citizenEntityId, null, false));
+    infoService.create(
+        keeperActor, new InfoWriteRequest(nameInfoId, "Prince Name", princeEntityId, null, false));
+    infoService.create(
+        keeperActor,
+        new InfoWriteRequest(nameInfoId, "Outsider Name", outsiderEntityId, null, false));
 
-    tagService.create(keeperActor, new TagWriteRequest(utrechtDomainId, citizenEntityId, null, null, null, null, false));
+    tagService.create(
+        keeperActor,
+        new TagWriteRequest(utrechtDomainId, citizenEntityId, null, null, null, null, false));
     tagService.create(
         keeperActor,
         new TagWriteRequest(princeTagId, princeEntityId, null, utrechtDomainId, null, null, false));
@@ -492,7 +563,8 @@ class EventResourceTest {
             field(name("language_id")),
             field(name("person_entity_id")),
             field(name("active")))
-        .values(userId, username, username, passwordService.hash(password), "EN", personEntityId, true)
+        .values(
+            userId, username, username, passwordService.hash(password), "EN", personEntityId, true)
         .execute();
 
     for (String permission : permissions) {
@@ -510,7 +582,8 @@ class EventResourceTest {
       }
 
       dsl.insertInto(table(name("user_permission")))
-          .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+          .columns(
+              field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
           .values(UUID.randomUUID(), userId, permissionId)
           .execute();
     }
@@ -554,7 +627,11 @@ class EventResourceTest {
   private UUID insertIndexInfo(String name) {
     UUID id = UUID.randomUUID();
     dsl.insertInto(table(name("index_info")))
-        .columns(field(name("id")), field(name("name")), field(name("base_info")), field(name("view_order")))
+        .columns(
+            field(name("id")),
+            field(name("name")),
+            field(name("base_info")),
+            field(name("view_order")))
         .values(id, name, true, 1)
         .execute();
     return id;

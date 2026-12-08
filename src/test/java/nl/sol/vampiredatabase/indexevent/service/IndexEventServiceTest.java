@@ -64,7 +64,9 @@ class IndexEventServiceTest {
         .execute();
 
     IndexEvent created =
-        service.create(new IndexEventWriteRequest("test_event_court", "Domplein", domainId, hostTitleId, (short) 3));
+        service.create(
+            new IndexEventWriteRequest(
+                "test_event_court", "Domplein", domainId, hostTitleId, (short) 3));
 
     assertNotNull(created.id());
     assertEquals("test_event_court", created.name());
@@ -72,12 +74,15 @@ class IndexEventServiceTest {
     assertEquals(domainId, created.defaultDomainId());
     assertEquals(hostTitleId, created.defaultHostTitleId());
     assertEquals(3, created.xp());
-    assertTrue(service.listReferences().stream().anyMatch(reference -> reference.id().equals(created.id())));
+    assertTrue(
+        service.listReferences().stream()
+            .anyMatch(reference -> reference.id().equals(created.id())));
 
     IndexEvent updated =
         service.update(
             created.id(),
-            new IndexEventWriteRequest("test_event_elysium", "Neude", null, hostTitleId, (short) 5));
+            new IndexEventWriteRequest(
+                "test_event_elysium", "Neude", null, hostTitleId, (short) 5));
 
     assertEquals(created.id(), updated.id());
     assertEquals("test_event_elysium", updated.name());

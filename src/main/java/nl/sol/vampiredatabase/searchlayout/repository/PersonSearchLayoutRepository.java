@@ -32,7 +32,8 @@ public class PersonSearchLayoutRepository {
   private static final Field<Boolean> LAYOUT_IS_GLOBAL_DEFAULT =
       USER_PERSON_SEARCH_LAYOUT.IS_GLOBAL_DEFAULT;
   private static final Field<Boolean> LAYOUT_SHOW_BADGES = USER_PERSON_SEARCH_LAYOUT.SHOW_BADGES;
-  private static final Field<String> LAYOUT_SORT_DIRECTION = USER_PERSON_SEARCH_LAYOUT.SORT_DIRECTION;
+  private static final Field<String> LAYOUT_SORT_DIRECTION =
+      USER_PERSON_SEARCH_LAYOUT.SORT_DIRECTION;
   private static final Field<String> LAYOUT_SORT_PERSON_FIELD =
       USER_PERSON_SEARCH_LAYOUT.SORT_PERSON_FIELD;
   private static final Field<UUID> LAYOUT_SORT_INFO_INDEX_ID =
@@ -72,12 +73,17 @@ public class PersonSearchLayoutRepository {
                 LAYOUT_SORT_TAG_CATEGORY_ID)
             .from(USER_PERSON_SEARCH_LAYOUT)
             .where(LAYOUT_USER_ID.eq(userId).or(LAYOUT_IS_SHARED.eq(true)))
-            .orderBy(LAYOUT_IS_GLOBAL_DEFAULT.desc(), LAYOUT_IS_DEFAULT.desc(), LAYOUT_IS_SHARED.desc(), LAYOUT_NAME.asc())
+            .orderBy(
+                LAYOUT_IS_GLOBAL_DEFAULT.desc(),
+                LAYOUT_IS_DEFAULT.desc(),
+                LAYOUT_IS_SHARED.desc(),
+                LAYOUT_NAME.asc())
             .fetch();
     return hydrateLayouts(dsl, records);
   }
 
-  public Optional<PersonSearchLayout> findAccessibleById(DSLContext dsl, UUID userId, UUID layoutId) {
+  public Optional<PersonSearchLayout> findAccessibleById(
+      DSLContext dsl, UUID userId, UUID layoutId) {
     Record record =
         dsl.select(
                 LAYOUT_ID,
@@ -187,9 +193,15 @@ public class PersonSearchLayoutRepository {
                 .set(LAYOUT_IS_DEFAULT, command.defaultLayout())
                 .set(LAYOUT_IS_GLOBAL_DEFAULT, command.globalDefaultLayout())
                 .set(LAYOUT_SHOW_BADGES, command.showBadges())
-                .set(LAYOUT_SORT_DIRECTION, command.sort() == null ? null : command.sort().direction())
-                .set(LAYOUT_SORT_PERSON_FIELD, command.sort() == null ? null : command.sort().personField())
-                .set(LAYOUT_SORT_INFO_INDEX_ID, command.sort() == null ? null : command.sort().infoIndexId())
+                .set(
+                    LAYOUT_SORT_DIRECTION,
+                    command.sort() == null ? null : command.sort().direction())
+                .set(
+                    LAYOUT_SORT_PERSON_FIELD,
+                    command.sort() == null ? null : command.sort().personField())
+                .set(
+                    LAYOUT_SORT_INFO_INDEX_ID,
+                    command.sort() == null ? null : command.sort().infoIndexId())
                 .set(
                     LAYOUT_SORT_TAG_CATEGORY_ID,
                     command.sort() == null ? null : command.sort().tagCategoryId())
@@ -243,7 +255,9 @@ public class PersonSearchLayoutRepository {
   }
 
   private void replaceInfoSelections(DSLContext dsl, UUID layoutId, List<UUID> infoIndexIds) {
-    dsl.deleteFrom(USER_PERSON_SEARCH_LAYOUT_INFO).where(LAYOUT_INFO_LAYOUT_ID.eq(layoutId)).execute();
+    dsl.deleteFrom(USER_PERSON_SEARCH_LAYOUT_INFO)
+        .where(LAYOUT_INFO_LAYOUT_ID.eq(layoutId))
+        .execute();
     if (infoIndexIds.isEmpty()) {
       return;
     }
@@ -257,7 +271,8 @@ public class PersonSearchLayoutRepository {
         .execute();
   }
 
-  private void replaceTagCategorySelections(DSLContext dsl, UUID layoutId, List<UUID> tagCategoryIds) {
+  private void replaceTagCategorySelections(
+      DSLContext dsl, UUID layoutId, List<UUID> tagCategoryIds) {
     dsl.deleteFrom(USER_PERSON_SEARCH_LAYOUT_TAG_CATEGORY)
         .where(LAYOUT_TAG_CATEGORY_LAYOUT_ID.eq(layoutId))
         .execute();
@@ -277,7 +292,8 @@ public class PersonSearchLayoutRepository {
         .execute();
   }
 
-  private List<PersonSearchLayout> hydrateLayouts(DSLContext dsl, List<? extends Record> layoutRecords) {
+  private List<PersonSearchLayout> hydrateLayouts(
+      DSLContext dsl, List<? extends Record> layoutRecords) {
     if (layoutRecords.isEmpty()) {
       return List.of();
     }
@@ -312,7 +328,8 @@ public class PersonSearchLayoutRepository {
         .forEach(
             record ->
                 values
-                    .computeIfAbsent(record.get(LAYOUT_INFO_LAYOUT_ID), ignored -> new ArrayList<>())
+                    .computeIfAbsent(
+                        record.get(LAYOUT_INFO_LAYOUT_ID), ignored -> new ArrayList<>())
                     .add(record.get(LAYOUT_INFO_INDEX_INFO_ID)));
     return values;
   }
@@ -327,7 +344,8 @@ public class PersonSearchLayoutRepository {
         .forEach(
             record ->
                 values
-                    .computeIfAbsent(record.get(LAYOUT_TAG_CATEGORY_LAYOUT_ID), ignored -> new ArrayList<>())
+                    .computeIfAbsent(
+                        record.get(LAYOUT_TAG_CATEGORY_LAYOUT_ID), ignored -> new ArrayList<>())
                     .add(record.get(LAYOUT_TAG_CATEGORY_INDEX_CATEGORY_ID)));
     return values;
   }

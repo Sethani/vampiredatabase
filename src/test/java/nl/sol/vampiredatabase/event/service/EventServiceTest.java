@@ -109,8 +109,10 @@ class EventServiceTest {
     assertNotEquals(created.id(), updated.id());
     assertFalse(isCurrentEventVersion(created.id()));
     assertTrue(isCurrentEventVersion(updated.id()));
-    EventVersion visibleAfterCreate = eventService.getVersionAt(actor, created.entityId(), afterCreate);
-    EventVersion visibleAfterUpdate = eventService.getVersionAt(actor, created.entityId(), afterUpdate);
+    EventVersion visibleAfterCreate =
+        eventService.getVersionAt(actor, created.entityId(), afterCreate);
+    EventVersion visibleAfterUpdate =
+        eventService.getVersionAt(actor, created.entityId(), afterUpdate);
     assertEquals("Elysium", visibleAfterCreate.name());
     assertEquals("Grand Elysium", visibleAfterUpdate.name());
     assertEquals(actor.id(), visibleAfterCreate.lastEdit().userId());
@@ -129,7 +131,8 @@ class EventServiceTest {
     eventService.delete(actor, created.entityId());
 
     assertEquals(0, countActiveMetadata(updated.id()));
-    assertThrows(NoSuchElementException.class, () -> eventService.getCurrent(actor, created.entityId()));
+    assertThrows(
+        NoSuchElementException.class, () -> eventService.getCurrent(actor, created.entityId()));
   }
 
   @Test
@@ -137,7 +140,8 @@ class EventServiceTest {
     UUID securityTagId = insertSecurityTag("Private");
     UUID domainId = insertTagIndex("camarilla");
     UUID hostId = insertPerson();
-    AuthenticatedUser allowed = insertUser("allowed", Set.of(securityTagId), Set.of("Keeper"), null);
+    AuthenticatedUser allowed =
+        insertUser("allowed", Set.of(securityTagId), Set.of("Keeper"), null);
     AuthenticatedUser denied = insertUser("denied", Set.of(), Set.of("Keeper"), null);
 
     EventVersion created =
@@ -158,7 +162,8 @@ class EventServiceTest {
                 securityTagId,
                 false));
 
-    assertThrows(SecurityException.class, () -> eventService.getCurrent(denied, created.entityId()));
+    assertThrows(
+        SecurityException.class, () -> eventService.getCurrent(denied, created.entityId()));
     assertThrows(
         SecurityException.class,
         () ->
@@ -186,7 +191,8 @@ class EventServiceTest {
     UUID securityTagId = insertSecurityTag("Keeper");
     UUID domainId = insertTagIndex("domain");
     UUID hostId = insertPerson();
-    AuthenticatedUser keeper = insertUser("keeper_host", Set.of(securityTagId), Set.of("Keeper"), null);
+    AuthenticatedUser keeper =
+        insertUser("keeper_host", Set.of(securityTagId), Set.of("Keeper"), null);
 
     EventVersion created =
         eventService.create(
@@ -207,7 +213,8 @@ class EventServiceTest {
                 false));
 
     AuthenticatedUser hostViewer = insertUser("host_viewer", Set.of(), Set.of(), hostId);
-    assertEquals(created.entityId(), eventService.getCurrent(hostViewer, created.entityId()).entityId());
+    assertEquals(
+        created.entityId(), eventService.getCurrent(hostViewer, created.entityId()).entityId());
     assertEquals(1, eventService.listByHost(hostViewer, hostId).size());
     assertThrows(
         SecurityException.class,
@@ -291,7 +298,8 @@ class EventServiceTest {
           .execute();
     }
 
-    return new AuthenticatedUser(userId, username, username, "EN", personEntityId, "business", true, roles);
+    return new AuthenticatedUser(
+        userId, username, username, "EN", personEntityId, "business", true, roles);
   }
 
   private UUID insertSecurityTag(String securityName) {

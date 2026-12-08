@@ -1,11 +1,11 @@
 package nl.sol.vampiredatabase.api;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItems;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.hasItems;
 
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -16,8 +16,8 @@ import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.service.PasswordService;
 import nl.sol.vampiredatabase.info.model.InfoWriteRequest;
 import nl.sol.vampiredatabase.info.service.InfoService;
-import nl.sol.vampiredatabase.person.model.PersonWriteRequest;
 import nl.sol.vampiredatabase.person.model.PersonVersion;
+import nl.sol.vampiredatabase.person.model.PersonWriteRequest;
 import nl.sol.vampiredatabase.person.service.PersonService;
 import nl.sol.vampiredatabase.tag.model.TagVersion;
 import nl.sol.vampiredatabase.tag.model.TagWriteRequest;
@@ -107,25 +107,32 @@ class QueriesResourceTest {
     String request =
         """
         {"projection":{"infoIndexIds":["%s"]}}
-        """.formatted(pointsIndexId);
+        """
+            .formatted(pointsIndexId);
 
     given()
-        .auth().oauth2(token)
+        .auth()
+        .oauth2(token)
         .contentType(ContentType.JSON)
         .body(request)
-        .when().post("/api/queries/person/search")
-        .then().statusCode(200)
+        .when()
+        .post("/api/queries/person/search")
+        .then()
+        .statusCode(200)
         .body("content.id[0]", equalTo(person.entityId().toString()))
         .body("content.infos[0].size()", equalTo(0));
 
     grantSecurityTag(userId, pointsSecurityId);
 
     given()
-        .auth().oauth2(token)
+        .auth()
+        .oauth2(token)
         .contentType(ContentType.JSON)
         .body(request)
-        .when().post("/api/queries/person/search")
-        .then().statusCode(200)
+        .when()
+        .post("/api/queries/person/search")
+        .then()
+        .statusCode(200)
         .body("content.infos[0].size()", equalTo(1))
         .body("content.infos[0].indexId[0]", equalTo(pointsIndexId.toString()))
         .body("content.infos[0].value[0]", equalTo("0"));
@@ -199,11 +206,13 @@ class QueriesResourceTest {
     PersonVersion citizenPerson = personService.create(actor, new PersonWriteRequest(null, false));
 
     infoService.create(
-        actor, new InfoWriteRequest(nameInfoId, "Domain Utrecht", domainPerson.entityId(), null, false));
+        actor,
+        new InfoWriteRequest(nameInfoId, "Domain Utrecht", domainPerson.entityId(), null, false));
     TagVersion domainTag =
         tagService.create(
             actor,
-            new TagWriteRequest(domainIndexId, domainPerson.entityId(), null, null, null, null, false));
+            new TagWriteRequest(
+                domainIndexId, domainPerson.entityId(), null, null, null, null, false));
     tagService.create(
         actor,
         new TagWriteRequest(
@@ -238,12 +247,15 @@ class QueriesResourceTest {
         .post("/api/queries/person/search")
         .then()
         .statusCode(200)
-        .body("content.id", hasItems(domainPerson.entityId().toString(), citizenPerson.entityId().toString()))
+        .body(
+            "content.id",
+            hasItems(domainPerson.entityId().toString(), citizenPerson.entityId().toString()))
         .body(
             "content.find { it.id == '%s' }.tags[0].indexId".formatted(citizenPerson.entityId()),
             equalTo(citizenIndexId.toString()))
         .body(
-            "content.find { it.id == '%s' }.tags[0].categoryIds".formatted(citizenPerson.entityId()),
+            "content.find { it.id == '%s' }.tags[0].categoryIds"
+                .formatted(citizenPerson.entityId()),
             hasItems(domainCategoryId.toString(), roleCategoryId.toString()));
   }
 
@@ -266,7 +278,8 @@ class QueriesResourceTest {
     TagVersion domainTag =
         tagService.create(
             actor,
-            new TagWriteRequest(domainIndexId, domainPerson.entityId(), null, null, null, null, false));
+            new TagWriteRequest(
+                domainIndexId, domainPerson.entityId(), null, null, null, null, false));
     tagService.create(
         actor,
         new TagWriteRequest(
@@ -304,7 +317,9 @@ class QueriesResourceTest {
         .post("/api/queries/person/search")
         .then()
         .statusCode(200)
-        .body("content.id", hasItems(domainPerson.entityId().toString(), citizenPerson.entityId().toString()));
+        .body(
+            "content.id",
+            hasItems(domainPerson.entityId().toString(), citizenPerson.entityId().toString()));
   }
 
   @Test
@@ -322,7 +337,8 @@ class QueriesResourceTest {
 
     infoService.create(
         actor, new InfoWriteRequest(firstNameInfoId, "Andreas", andreas.entityId(), null, false));
-    infoService.create(actor, new InfoWriteRequest(firstNameInfoId, "Alice", alice.entityId(), null, false));
+    infoService.create(
+        actor, new InfoWriteRequest(firstNameInfoId, "Alice", alice.entityId(), null, false));
 
     String accessToken = loginAndGetAccessToken("search-user", "secret123");
 
@@ -421,8 +437,7 @@ class QueriesResourceTest {
         .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
         .values(UUID.randomUUID(), ownerId, privateSecurityId)
         .execute();
-    AuthenticatedUser owner =
-        new AuthenticatedUser(ownerId, "owner", "Owner", "EN", Set.of());
+    AuthenticatedUser owner = new AuthenticatedUser(ownerId, "owner", "Owner", "EN", Set.of());
 
     UUID viewerId = UUID.randomUUID();
     insertUser(viewerId, "viewer", "secret123");
@@ -431,7 +446,9 @@ class QueriesResourceTest {
     infoService.create(
         owner, new InfoWriteRequest(firstNameInfoId, "Andreas", person.entityId(), null, false));
     infoService.create(
-        owner, new InfoWriteRequest(emailInfoId, "secret@example.com", person.entityId(), privateSecurityId, false));
+        owner,
+        new InfoWriteRequest(
+            emailInfoId, "secret@example.com", person.entityId(), privateSecurityId, false));
 
     String accessToken = loginAndGetAccessToken("viewer", "secret123");
 
@@ -470,12 +487,14 @@ class QueriesResourceTest {
         .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
         .values(UUID.randomUUID(), ownerId, privateSecurityId)
         .execute();
-    AuthenticatedUser owner =
-        new AuthenticatedUser(ownerId, "owner", "Owner", "EN", Set.of());
+    AuthenticatedUser owner = new AuthenticatedUser(ownerId, "owner", "Owner", "EN", Set.of());
 
-    PersonVersion person = personService.create(owner, new PersonWriteRequest(privateSecurityId, false));
+    PersonVersion person =
+        personService.create(owner, new PersonWriteRequest(privateSecurityId, false));
     infoService.create(
-        owner, new InfoWriteRequest(firstNameInfoId, "Andreas", person.entityId(), privateSecurityId, false));
+        owner,
+        new InfoWriteRequest(
+            firstNameInfoId, "Andreas", person.entityId(), privateSecurityId, false));
 
     UUID linkedUserId = UUID.randomUUID();
     insertUser(linkedUserId, "andreas", "secret123", person.entityId());
@@ -501,8 +520,7 @@ class QueriesResourceTest {
         .statusCode(200)
         .body("content.id", hasItems(person.entityId().toString()))
         .body(
-            "content.find { it.id == '%s' }.infos.size()".formatted(person.entityId()),
-            equalTo(0));
+            "content.find { it.id == '%s' }.infos.size()".formatted(person.entityId()), equalTo(0));
   }
 
   @Test
@@ -520,8 +538,7 @@ class QueriesResourceTest {
         .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
         .values(UUID.randomUUID(), ownerId, privateSecurityId)
         .execute();
-    AuthenticatedUser owner =
-        new AuthenticatedUser(ownerId, "owner", "Owner", "EN", Set.of());
+    AuthenticatedUser owner = new AuthenticatedUser(ownerId, "owner", "Owner", "EN", Set.of());
 
     UUID viewerId = UUID.randomUUID();
     insertUser(viewerId, "viewer", "secret123");
@@ -530,11 +547,11 @@ class QueriesResourceTest {
     infoService.create(
         owner, new InfoWriteRequest(firstNameInfoId, "Andreas", person.entityId(), null, false));
     tagService.create(
-        owner,
-        new TagWriteRequest(visibleTagId, person.entityId(), null, null, null, null, false));
+        owner, new TagWriteRequest(visibleTagId, person.entityId(), null, null, null, null, false));
     tagService.create(
         owner,
-        new TagWriteRequest(hiddenTagId, person.entityId(), null, null, null, privateSecurityId, false));
+        new TagWriteRequest(
+            hiddenTagId, person.entityId(), null, null, null, privateSecurityId, false));
 
     String accessToken = loginAndGetAccessToken("viewer", "secret123");
 
@@ -576,7 +593,8 @@ class QueriesResourceTest {
             field(name("password_hash")),
             field(name("person_entity_id")),
             field(name("active")))
-        .values(userId, username, username, "EN", passwordService.hash(password), personEntityId, true)
+        .values(
+            userId, username, username, "EN", passwordService.hash(password), personEntityId, true)
         .execute();
   }
 

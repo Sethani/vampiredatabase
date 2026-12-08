@@ -109,7 +109,8 @@ class AdminDiagnosticsResourceDisabledTest {
         .path("accessToken");
   }
 
-  public static class DisabledSqlDiagnosticsProfile implements io.quarkus.test.junit.QuarkusTestProfile {
+  public static class DisabledSqlDiagnosticsProfile
+      implements io.quarkus.test.junit.QuarkusTestProfile {
     @Override
     public Map<String, String> getConfigOverrides() {
       return Map.of(

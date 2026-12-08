@@ -33,8 +33,7 @@ public class DevSeedFlywayRunner {
           String table,
       @ConfigProperty(name = "app.flyway.dev-seed.person-count", defaultValue = "40")
           int personCount,
-      @ConfigProperty(name = "app.flyway.dev-seed.boon-count", defaultValue = "14")
-          int boonCount,
+      @ConfigProperty(name = "app.flyway.dev-seed.boon-count", defaultValue = "14") int boonCount,
       @ConfigProperty(name = "app.flyway.dev-seed.event-count", defaultValue = "16")
           int eventCount) {
     this.dataSource = dataSource;

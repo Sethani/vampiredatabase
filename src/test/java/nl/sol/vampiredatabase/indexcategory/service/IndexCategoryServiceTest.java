@@ -42,7 +42,9 @@ class IndexCategoryServiceTest {
     dsl.deleteFrom(table(name("translations_category")))
         .where(field(name("input")).like("cat_test_%"))
         .execute();
-    dsl.deleteFrom(table(name("index_tag"))).where(field(name("name")).like("cat_test_tag_%")).execute();
+    dsl.deleteFrom(table(name("index_tag")))
+        .where(field(name("name")).like("cat_test_tag_%"))
+        .execute();
     dsl.deleteFrom(table(name("index_category")))
         .where(field(name("name")).like("cat_test_%"))
         .execute();
@@ -90,7 +92,8 @@ class IndexCategoryServiceTest {
     assertThrows(NoSuchElementException.class, () -> service.getById(created.id()));
     assertEquals(
         0,
-        dsl.fetchCount(table(name("translations_category")), field(name("index_id")).eq(created.id())));
+        dsl.fetchCount(
+            table(name("translations_category")), field(name("index_id")).eq(created.id())));
   }
 
   @Test
@@ -98,15 +101,26 @@ class IndexCategoryServiceTest {
     UUID privateTagId = insertSecurityTag("cat_test_security_private");
     IndexCategory restricted =
         service.create(new IndexCategoryWriteRequest("cat_test_private", privateTagId, true, 20));
-    IndexCategory open = service.create(new IndexCategoryWriteRequest("cat_test_public", null, true, 10));
+    IndexCategory open =
+        service.create(new IndexCategoryWriteRequest("cat_test_public", null, true, 10));
 
     AuthenticatedUser allowed = insertUser("allowed", Set.of(privateTagId), Set.of());
     AuthenticatedUser denied = insertUser("denied", Set.of(), Set.of());
 
-    assertTrue(service.listVisible(allowed).stream().map(IndexCategory::id).toList().contains(restricted.id()));
-    assertTrue(service.listVisible(allowed).stream().map(IndexCategory::id).toList().contains(open.id()));
-    assertFalse(service.listVisible(denied).stream().map(IndexCategory::id).toList().contains(restricted.id()));
-    assertTrue(service.listVisible(denied).stream().map(IndexCategory::id).toList().contains(open.id()));
+    assertTrue(
+        service.listVisible(allowed).stream()
+            .map(IndexCategory::id)
+            .toList()
+            .contains(restricted.id()));
+    assertTrue(
+        service.listVisible(allowed).stream().map(IndexCategory::id).toList().contains(open.id()));
+    assertFalse(
+        service.listVisible(denied).stream()
+            .map(IndexCategory::id)
+            .toList()
+            .contains(restricted.id()));
+    assertTrue(
+        service.listVisible(denied).stream().map(IndexCategory::id).toList().contains(open.id()));
     assertThrows(SecurityException.class, () -> service.getVisibleById(denied, restricted.id()));
   }
 
@@ -122,7 +136,8 @@ class IndexCategoryServiceTest {
 
     service.delete(category.id());
 
-    assertEquals(0, dsl.fetchCount(table(name("index_tag")), field(name("category_id")).eq(category.id())));
+    assertEquals(
+        0, dsl.fetchCount(table(name("index_tag")), field(name("category_id")).eq(category.id())));
   }
 
   private UUID insertSecurityTag(String securityName) {
@@ -134,7 +149,8 @@ class IndexCategoryServiceTest {
     return id;
   }
 
-  private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
+  private AuthenticatedUser insertUser(
+      String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))

@@ -59,13 +59,15 @@ class TagResourceTest {
     insertLanguage("EN", "English");
     UUID userId = UUID.randomUUID();
     insertUser(userId, "tag-delete-user", "secret123", Set.of(securityTagId));
-    AuthenticatedUser actor = new AuthenticatedUser(userId, "tag-delete-user", "tag-delete-user", "EN", Set.of());
+    AuthenticatedUser actor =
+        new AuthenticatedUser(userId, "tag-delete-user", "tag-delete-user", "EN", Set.of());
     UUID personVersionId = insertPerson();
 
     TagVersion created =
         tagService.create(
             actor,
-            new TagWriteRequest(tagIndexId, personVersionId, null, null, null, securityTagId, false));
+            new TagWriteRequest(
+                tagIndexId, personVersionId, null, null, null, securityTagId, false));
 
     String accessToken = loginAndGetAccessToken("tag-delete-user", "secret123");
 
@@ -80,7 +82,8 @@ class TagResourceTest {
     assertFalse(isCurrentTagVersion(created.id()));
   }
 
-  private void insertUser(UUID userId, String username, String password, Set<UUID> grantedSecurityTags) {
+  private void insertUser(
+      UUID userId, String username, String password, Set<UUID> grantedSecurityTags) {
     dsl.insertInto(table(name("users")))
         .columns(
             field(name("id")),

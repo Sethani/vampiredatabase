@@ -57,7 +57,8 @@ public class PersonSearchLayoutService {
           DSLContext tx = configuration.dsl();
           boolean defaultLayout =
               !command.sharedLayout()
-                  && (command.defaultLayout() || repository.countPersonalByUserId(tx, actor.id()) == 0);
+                  && (command.defaultLayout()
+                      || repository.countPersonalByUserId(tx, actor.id()) == 0);
           PersonSearchLayoutCommand normalized =
               new PersonSearchLayoutCommand(
                   command.name(),
@@ -83,7 +84,8 @@ public class PersonSearchLayoutService {
         });
   }
 
-  public PersonSearchLayout update(AuthenticatedUser actor, UUID layoutId, PersonSearchLayoutRequest request) {
+  public PersonSearchLayout update(
+      AuthenticatedUser actor, UUID layoutId, PersonSearchLayoutRequest request) {
     PersonSearchLayoutCommand command = validate(actor, request);
     return dsl.transactionResult(
         configuration -> {
@@ -125,7 +127,8 @@ public class PersonSearchLayoutService {
     }
   }
 
-  private PersonSearchLayoutCommand validate(AuthenticatedUser actor, PersonSearchLayoutRequest request) {
+  private PersonSearchLayoutCommand validate(
+      AuthenticatedUser actor, PersonSearchLayoutRequest request) {
     if (request == null) {
       throw new BadRequestException("Search layout payload is required");
     }

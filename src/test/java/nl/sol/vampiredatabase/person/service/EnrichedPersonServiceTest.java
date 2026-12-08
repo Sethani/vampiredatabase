@@ -90,15 +90,15 @@ class EnrichedPersonServiceTest {
     UUID tagIndexId = insertIndexTag("camarilla", categoryId, null);
     AuthenticatedUser actor = insertUser("keeper", Set.of(securityTagId), Set.of("Admin"));
 
-    PersonVersion person = personService.create(actor, new PersonWriteRequest(securityTagId, false));
+    PersonVersion person =
+        personService.create(actor, new PersonWriteRequest(securityTagId, false));
     OffsetDateTime afterPersonCreate = OffsetDateTime.now();
 
     Thread.sleep(20);
 
     InfoVersion info =
         infoService.create(
-            actor,
-            new InfoWriteRequest(infoIndexId, "initial", person.id(), securityTagId, false));
+            actor, new InfoWriteRequest(infoIndexId, "initial", person.id(), securityTagId, false));
     OffsetDateTime afterInfoCreate = OffsetDateTime.now();
 
     Thread.sleep(20);
@@ -107,7 +107,8 @@ class EnrichedPersonServiceTest {
         tagService.create(
             actor,
             new TagWriteRequest(tagIndexId, person.id(), null, null, null, securityTagId, false));
-    noteService.create(actor, new NoteWriteRequest("index_tag", tagIndexId, "Shared note", null, false));
+    noteService.create(
+        actor, new NoteWriteRequest("index_tag", tagIndexId, "Shared note", null, false));
     OffsetDateTime afterTagCreate = OffsetDateTime.now();
 
     Thread.sleep(20);
@@ -172,23 +173,24 @@ class EnrichedPersonServiceTest {
     UUID categoryId = insertCategory("sect", null);
     UUID tagIndexId = insertIndexTag("camarilla", categoryId, null);
     AuthenticatedUser owner = insertUser("owner", Set.of(securityTagId), Set.of());
-    AuthenticatedUser privilegedOwner = insertUser("keeper", Set.of(securityTagId), Set.of("Owner"));
+    AuthenticatedUser privilegedOwner =
+        insertUser("keeper", Set.of(securityTagId), Set.of("Owner"));
     AuthenticatedUser other = insertUser("other", Set.of(securityTagId), Set.of());
 
-    PersonVersion person = personService.create(owner, new PersonWriteRequest(securityTagId, false));
+    PersonVersion person =
+        personService.create(owner, new PersonWriteRequest(securityTagId, false));
 
     infoService.create(
-        owner,
-        new InfoWriteRequest(infoIndexId, "secret", person.id(), securityTagId, true));
+        owner, new InfoWriteRequest(infoIndexId, "secret", person.id(), securityTagId, true));
     tagService.create(
-        owner,
-        new TagWriteRequest(tagIndexId, person.id(), null, null, null, securityTagId, true));
+        owner, new TagWriteRequest(tagIndexId, person.id(), null, null, null, securityTagId, true));
     noteService.create(
         owner,
         new NoteWriteRequest("index_tag", tagIndexId, "owner private note", securityTagId, true));
 
     EnrichedPerson ownerView = enrichedPersonService.getCurrent(owner, person.entityId());
-    EnrichedPerson privilegedOwnerView = enrichedPersonService.getCurrent(privilegedOwner, person.entityId());
+    EnrichedPerson privilegedOwnerView =
+        enrichedPersonService.getCurrent(privilegedOwner, person.entityId());
     EnrichedPerson otherView = enrichedPersonService.getCurrent(other, person.entityId());
 
     assertEquals(1, ownerView.infos().size());
@@ -201,7 +203,8 @@ class EnrichedPersonServiceTest {
     assertEquals(owner.id(), privilegedOwnerView.infos().getFirst().lastEdit().userId());
     assertEquals(owner.id(), privilegedOwnerView.tags().getFirst().lastEdit().userId());
     assertEquals(1, privilegedOwnerView.tags().getFirst().notes().size());
-    assertEquals(owner.id(), privilegedOwnerView.tags().getFirst().notes().getFirst().lastEdit().userId());
+    assertEquals(
+        owner.id(), privilegedOwnerView.tags().getFirst().notes().getFirst().lastEdit().userId());
     assertEquals(0, otherView.infos().size());
     assertEquals(0, otherView.tags().size());
   }
@@ -216,8 +219,7 @@ class EnrichedPersonServiceTest {
 
     PersonVersion person = personService.create(owner, new PersonWriteRequest(null, false));
     infoService.create(
-        owner,
-        new InfoWriteRequest(hiddenInfoIndexId, "Andreas", person.id(), null, false));
+        owner, new InfoWriteRequest(hiddenInfoIndexId, "Andreas", person.id(), null, false));
 
     EnrichedPerson viewerView = enrichedPersonService.getCurrent(viewer, person.entityId());
 
@@ -236,25 +238,34 @@ class EnrichedPersonServiceTest {
     UUID elderIndexId = insertIndexTag("elder", ageCategoryId, null, null, null, null);
     UUID ancillaIndexId = insertIndexTag("ancilla", ageCategoryId, null, elderIndexId, null, null);
     UUID domainIndexId = insertIndexTag("utrecht", domainCategoryId, null, null, null, null);
-    UUID sheriffIndexId = insertIndexTag("sheriff", titleCategoryId, null, null, domainCategoryId, null);
+    UUID sheriffIndexId =
+        insertIndexTag("sheriff", titleCategoryId, null, null, domainCategoryId, null);
     AuthenticatedUser actor = insertUser("keeper", Set.of(securityTagId), Set.of("Admin"));
 
     PersonVersion elder = personService.create(actor, new PersonWriteRequest(securityTagId, false));
-    PersonVersion ancilla = personService.create(actor, new PersonWriteRequest(securityTagId, false));
+    PersonVersion ancilla =
+        personService.create(actor, new PersonWriteRequest(securityTagId, false));
 
     tagService.create(
-        actor, new TagWriteRequest(elderIndexId, elder.id(), null, null, null, securityTagId, false));
+        actor,
+        new TagWriteRequest(elderIndexId, elder.id(), null, null, null, securityTagId, false));
     tagService.create(
         actor,
-        new TagWriteRequest(ancillaIndexId, ancilla.id(), null, null, elder.id(), securityTagId, false));
+        new TagWriteRequest(
+            ancillaIndexId, ancilla.id(), null, null, elder.id(), securityTagId, false));
     tagService.create(
         actor,
-        new TagWriteRequest(sheriffIndexId, ancilla.id(), null, domainIndexId, null, securityTagId, false));
+        new TagWriteRequest(
+            sheriffIndexId, ancilla.id(), null, domainIndexId, null, securityTagId, false));
 
     EnrichedPerson elderView = enrichedPersonService.getCurrent(actor, elder.entityId());
     EnrichedPerson ancillaView = enrichedPersonService.getCurrent(actor, ancilla.entityId());
 
-    var elderTag = elderView.tags().stream().filter(tag -> tag.indexId().equals(elderIndexId)).findFirst().orElseThrow();
+    var elderTag =
+        elderView.tags().stream()
+            .filter(tag -> tag.indexId().equals(elderIndexId))
+            .findFirst()
+            .orElseThrow();
     assertEquals("elder", elderTag.name());
     assertEquals(1, elderTag.childTags().size());
     assertEquals("person", elderTag.childTags().getFirst().target().orElseThrow().type());
@@ -265,20 +276,28 @@ class EnrichedPersonServiceTest {
         elderTag.childTags().getFirst().target().orElseThrow().person().orElseThrow().entityId());
     assertEquals(ancillaIndexId, elderTag.childTags().getFirst().indexId());
     assertTrue(elderTag.childTags().getFirst().ownerPerson().isPresent());
-    assertEquals(ancilla.entityId(), elderTag.childTags().getFirst().ownerPerson().orElseThrow().entityId());
+    assertEquals(
+        ancilla.entityId(), elderTag.childTags().getFirst().ownerPerson().orElseThrow().entityId());
 
     var ancillaTag =
-        ancillaView.tags().stream().filter(tag -> tag.indexId().equals(ancillaIndexId)).findFirst().orElseThrow();
+        ancillaView.tags().stream()
+            .filter(tag -> tag.indexId().equals(ancillaIndexId))
+            .findFirst()
+            .orElseThrow();
     assertEquals("ancilla", ancillaTag.name());
     assertEquals("person", ancillaTag.target().orElseThrow().type());
     assertEquals(elder.entityId(), ancillaTag.target().orElseThrow().id());
     assertTrue(ancillaTag.target().orElseThrow().person().isPresent());
-    assertEquals(elder.entityId(), ancillaTag.target().orElseThrow().person().orElseThrow().entityId());
+    assertEquals(
+        elder.entityId(), ancillaTag.target().orElseThrow().person().orElseThrow().entityId());
     assertTrue(ancillaTag.relatedPerson().isPresent());
     assertEquals(elder.entityId(), ancillaTag.relatedPerson().orElseThrow().entityId());
 
     var sheriffTag =
-        ancillaView.tags().stream().filter(tag -> tag.indexId().equals(sheriffIndexId)).findFirst().orElseThrow();
+        ancillaView.tags().stream()
+            .filter(tag -> tag.indexId().equals(sheriffIndexId))
+            .findFirst()
+            .orElseThrow();
     assertEquals("sheriff", sheriffTag.name());
     assertEquals("tag", sheriffTag.target().orElseThrow().type());
     assertEquals(domainIndexId, sheriffTag.target().orElseThrow().id());
@@ -303,7 +322,8 @@ class EnrichedPersonServiceTest {
     AuthenticatedUser actor = insertUser("keeper", Set.of(securityTagId), Set.of("Admin"));
 
     PersonVersion sire = personService.create(actor, new PersonWriteRequest(securityTagId, false));
-    PersonVersion childe = personService.create(actor, new PersonWriteRequest(securityTagId, false));
+    PersonVersion childe =
+        personService.create(actor, new PersonWriteRequest(securityTagId, false));
     OffsetDateTime beforeRelation = OffsetDateTime.now();
     Thread.sleep(20);
 
@@ -333,7 +353,8 @@ class EnrichedPersonServiceTest {
         beforeRelationView.nextEdit().orElseThrow().historyGroupId());
   }
 
-  private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
+  private AuthenticatedUser insertUser(
+      String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))
@@ -355,7 +376,8 @@ class EnrichedPersonServiceTest {
     for (String role : roles) {
       UUID permissionId = ensurePermission(role);
       dsl.insertInto(table(name("user_permission")))
-          .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+          .columns(
+              field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
           .values(UUID.randomUUID(), userId, permissionId)
           .execute();
     }
@@ -436,7 +458,14 @@ class EnrichedPersonServiceTest {
             field(name("related_category_id")),
             field(name("category_id")),
             field(name("index_data_security_id")))
-        .values(id, tagName, parentTagId, relatedIndexTagId, relatedCategoryId, categoryId, securityTagId)
+        .values(
+            id,
+            tagName,
+            parentTagId,
+            relatedIndexTagId,
+            relatedCategoryId,
+            categoryId,
+            securityTagId)
         .execute();
     return id;
   }

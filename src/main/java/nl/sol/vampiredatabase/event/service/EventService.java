@@ -41,7 +41,8 @@ public class EventService extends AbstractVersionedService<EventVersion, EventWr
     UUID entityId = resolveEntityId(reference);
     Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
     EventVersion event =
-        repository.findCurrentByEntityIdAnyAccess(dsl, entityId)
+        repository
+            .findCurrentByEntityIdAnyAccess(dsl, entityId)
             .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
     requireReadAccess(actor, event, grantedTags);
     return event;
@@ -78,7 +79,8 @@ public class EventService extends AbstractVersionedService<EventVersion, EventWr
           Set<UUID> grantedTags = repository.findGrantedSecurityTags(tx, actor.id());
           UUID entityId = resolveEntityId(id);
           EventVersion current =
-              repository.findCurrentByEntityIdAnyAccess(tx, entityId)
+              repository
+                  .findCurrentByEntityIdAnyAccess(tx, entityId)
                   .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
 
           requireReadAccess(actor, current, grantedTags);
@@ -88,7 +90,8 @@ public class EventService extends AbstractVersionedService<EventVersion, EventWr
             return current;
           }
 
-          VersioningContext context = createVersioningContext(tx, actor.id(), current.entityId(), current, request);
+          VersioningContext context =
+              createVersioningContext(tx, actor.id(), current.entityId(), current, request);
           repository.markNotCurrent(tx, current.id());
           metadataRepository().closeActive(tx, itemType(), current.id(), context);
 
@@ -107,7 +110,8 @@ public class EventService extends AbstractVersionedService<EventVersion, EventWr
           Set<UUID> grantedTags = repository.findGrantedSecurityTags(tx, actor.id());
           UUID entityId = resolveEntityId(id);
           EventVersion current =
-              repository.findCurrentByEntityIdAnyAccess(tx, entityId)
+              repository
+                  .findCurrentByEntityIdAnyAccess(tx, entityId)
                   .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
 
           requireReadAccess(actor, current, grantedTags);
@@ -129,7 +133,8 @@ public class EventService extends AbstractVersionedService<EventVersion, EventWr
     UUID entityId = resolveEntityId(id);
     Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
     EventVersion event =
-        repository.findByEntityIdAtAnyAccess(dsl, entityId, timestamp)
+        repository
+            .findByEntityIdAtAnyAccess(dsl, entityId, timestamp)
             .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
     requireReadAccess(actor, event, grantedTags);
     return event;
@@ -195,8 +200,7 @@ public class EventService extends AbstractVersionedService<EventVersion, EventWr
   }
 
   private boolean canAccess(AuthenticatedUser actor, EventVersion event, Set<UUID> grantedTags) {
-    return actor.personEntityId() != null
-            && actor.personEntityId().equals(event.hostId())
+    return actor.personEntityId() != null && actor.personEntityId().equals(event.hostId())
         || securityTagAccessService.canAccess(
             actor,
             event.lastEdit().userId(),
@@ -205,7 +209,8 @@ public class EventService extends AbstractVersionedService<EventVersion, EventWr
             grantedTags);
   }
 
-  private void requireReadAccess(AuthenticatedUser actor, EventVersion event, Set<UUID> grantedTags) {
+  private void requireReadAccess(
+      AuthenticatedUser actor, EventVersion event, Set<UUID> grantedTags) {
     if (!canAccess(actor, event, grantedTags)) {
       throw new SecurityException("User cannot access entity");
     }
@@ -223,7 +228,8 @@ public class EventService extends AbstractVersionedService<EventVersion, EventWr
     if (repository.existsCurrentByEntityId(dsl, reference)) {
       return reference;
     }
-    return repository.findEntityIdByVersionId(dsl, reference)
+    return repository
+        .findEntityIdByVersionId(dsl, reference)
         .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
   }
 }

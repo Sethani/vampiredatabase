@@ -79,7 +79,9 @@ public class AdminResource {
     try {
       var actor = authService.activeAuthenticatedUser(jsonWebToken);
       OffsetDateTime snapshot = at == null ? OffsetDateTime.now() : at;
-      return Response.ok(apiModelMapper.toHistoricalPerson(enrichedPersonService.getVersionAt(actor, id, snapshot)))
+      return Response.ok(
+              apiModelMapper.toHistoricalPerson(
+                  enrichedPersonService.getVersionAt(actor, id, snapshot)))
           .build();
     } catch (NoSuchElementException exception) {
       return Response.status(Response.Status.NOT_FOUND)
@@ -98,7 +100,8 @@ public class AdminResource {
   @Path("/users")
   public Response listUsers() {
     authService.requireActive(authService.authenticatedUser(jsonWebToken));
-    return Response.ok(userService.listAll().stream().map(apiModelMapper::toUserResponse).toList()).build();
+    return Response.ok(userService.listAll().stream().map(apiModelMapper::toUserResponse).toList())
+        .build();
   }
 
   @RolesAllowed("Admin")
@@ -107,7 +110,8 @@ public class AdminResource {
   @Path("/users/{id}/access")
   public Response getUserAccessById(@PathParam("id") UUID id) {
     authService.requireActive(authService.authenticatedUser(jsonWebToken));
-    return Response.ok(apiModelMapper.toAdminUserAccessResponse(userService.getAdminAccess(id))).build();
+    return Response.ok(apiModelMapper.toAdminUserAccessResponse(userService.getAdminAccess(id)))
+        .build();
   }
 
   @RolesAllowed("Admin")

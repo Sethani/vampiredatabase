@@ -16,7 +16,8 @@ import org.jooq.Field;
 import org.jooq.Record;
 
 @ApplicationScoped
-public class NoteRepository extends AbstractSecuredVersionedTableRepository<NoteVersion, NoteWriteRequest> {
+public class NoteRepository
+    extends AbstractSecuredVersionedTableRepository<NoteVersion, NoteWriteRequest> {
 
   private static final Field<UUID> ENTITY_ID_FIELD = NOTE.ENTITY_ID;
   private static final Field<UUID> INDEX_DATA_SECURITY_ID_FIELD = NOTE.INDEX_DATA_SECURITY_ID;
@@ -38,7 +39,8 @@ public class NoteRepository extends AbstractSecuredVersionedTableRepository<Note
   }
 
   @Override
-  protected VersionedInsertSpec insertSpec(UUID versionId, UUID entityId, NoteWriteRequest request) {
+  protected VersionedInsertSpec insertSpec(
+      UUID versionId, UUID entityId, NoteWriteRequest request) {
     return new VersionedInsertSpec(
         NOTE,
         new Field<?>[] {

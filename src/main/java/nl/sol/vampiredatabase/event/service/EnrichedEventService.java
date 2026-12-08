@@ -71,7 +71,8 @@ public class EnrichedEventService {
     return enrich(actor, snapshotTimestamp, event, participants);
   }
 
-  public EnrichedEvent getVersionAt(AuthenticatedUser actor, UUID entityId, OffsetDateTime timestamp) {
+  public EnrichedEvent getVersionAt(
+      AuthenticatedUser actor, UUID entityId, OffsetDateTime timestamp) {
     EventVersion event = eventService.getVersionAt(actor, entityId, timestamp);
     List<EventParticipantVersion> participants =
         eventParticipantRepository.findByEventIdAt(dsl, entityId, timestamp, actor.id());
@@ -80,7 +81,8 @@ public class EnrichedEventService {
 
   public List<EnrichedEvent> listVersionsBetween(
       AuthenticatedUser actor, UUID entityId, OffsetDateTime from, OffsetDateTime until) {
-    List<Edit> changeRevisions = historyGroupRepository.findBetween(dsl, "event", entityId, from, until);
+    List<Edit> changeRevisions =
+        historyGroupRepository.findBetween(dsl, "event", entityId, from, until);
     if (changeRevisions.isEmpty()) {
       throw new NoSuchElementException("Event not found");
     }
@@ -106,7 +108,8 @@ public class EnrichedEventService {
             .findLatestForTargetAtOrBefore(dsl, "event", event.entityId(), snapshotTimestamp)
             .orElse(event.lastEdit());
     Optional<Edit> aggregateNextEdit =
-        historyGroupRepository.findNextForTargetAfter(dsl, "event", event.entityId(), snapshotTimestamp);
+        historyGroupRepository.findNextForTargetAfter(
+            dsl, "event", event.entityId(), snapshotTimestamp);
     boolean isFirst =
         historyGroupRepository
             .findEarliestForTarget(dsl, "event", event.entityId())
@@ -122,7 +125,8 @@ public class EnrichedEventService {
                 participant ->
                     new EnrichedEventParticipant(
                         participant,
-                        referencedPerson(actor, participant.participantEntityId(), snapshotTimestamp),
+                        referencedPerson(
+                            actor, participant.participantEntityId(), snapshotTimestamp),
                         participant.lastEdit().sameRevisionAs(aggregateLastEdit)))
             .toList(),
         aggregateLastEdit,
