@@ -91,8 +91,7 @@ public class AdminDiagnosticsResource {
 
     long startedAt = System.nanoTime();
     SqlDiagnosticsResponse payload =
-        dsl.connectionResult(
-            connection -> executeValidatedSql(connection, validated, startedAt));
+        dsl.connectionResult(connection -> executeValidatedSql(connection, validated, startedAt));
 
     LOG.warnf(
         "Developer SQL diagnostics executed by %s (%s): type=%s mutating=%s dryRun=%s rows=%d durationMs=%d sql=%s",
@@ -114,7 +113,8 @@ public class AdminDiagnosticsResource {
     }
 
     AuthenticatedUser actor = authService.activeAuthenticatedUser(jsonWebToken);
-    if (actor.permissions() == null || actor.permissions().stream().noneMatch(diagnosticsSqlConfig.allowedRoles()::contains)) {
+    if (actor.permissions() == null
+        || actor.permissions().stream().noneMatch(diagnosticsSqlConfig.allowedRoles()::contains)) {
       throw new ForbiddenException("You are not allowed to use SQL diagnostics");
     }
     return actor;
@@ -181,7 +181,11 @@ public class AdminDiagnosticsResource {
         "select",
         false,
         false,
-        columns, rows, rows.size(), truncated, Duration.ofNanos(durationNanos).toMillis());
+        columns,
+        rows,
+        rows.size(),
+        truncated,
+        Duration.ofNanos(durationNanos).toMillis());
   }
 
   private String normalizeSql(String sql) {
@@ -289,7 +293,8 @@ public class AdminDiagnosticsResource {
 
   private boolean containsKeyword(String normalized, String keyword) {
     String trimmedKeyword = keyword.trim();
-    return java.util.regex.Pattern.compile("\\b" + java.util.regex.Pattern.quote(trimmedKeyword) + "\\b")
+    return java.util.regex.Pattern.compile(
+            "\\b" + java.util.regex.Pattern.quote(trimmedKeyword) + "\\b")
         .matcher(normalized)
         .find();
   }

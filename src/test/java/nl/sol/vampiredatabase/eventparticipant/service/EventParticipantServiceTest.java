@@ -76,14 +76,20 @@ class EventParticipantServiceTest {
             actor,
             created.entityId(),
             new EventParticipantWriteRequest(
-                eventEntityId, participantEntityId, "yes", false, "Denied because of feeding rights"));
+                eventEntityId,
+                participantEntityId,
+                "yes",
+                false,
+                "Denied because of feeding rights"));
     OffsetDateTime afterUpdate = OffsetDateTime.now();
 
     assertNotEquals(created.id(), updated.id());
     assertFalse(isCurrentVersion(created.id()));
     assertTrue(isCurrentVersion(updated.id()));
-    EventParticipantVersion visibleAfterCreate = service.getVersionAt(actor, created.entityId(), afterCreate);
-    EventParticipantVersion visibleAfterUpdate = service.getVersionAt(actor, created.entityId(), afterUpdate);
+    EventParticipantVersion visibleAfterCreate =
+        service.getVersionAt(actor, created.entityId(), afterCreate);
+    EventParticipantVersion visibleAfterUpdate =
+        service.getVersionAt(actor, created.entityId(), afterUpdate);
     assertEquals("maybe", visibleAfterCreate.status());
     assertEquals("yes", visibleAfterUpdate.status());
     assertTrue(visibleAfterCreate.hospitalityGranted());

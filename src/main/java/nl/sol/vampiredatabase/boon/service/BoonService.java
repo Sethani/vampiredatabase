@@ -8,7 +8,6 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
@@ -19,12 +18,12 @@ import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.boon.model.Boon;
 import nl.sol.vampiredatabase.boon.model.BoonWriteRequest;
 import nl.sol.vampiredatabase.boon.model.EnrichedBoon;
-import nl.sol.vampiredatabase.common.model.PageResult;
 import nl.sol.vampiredatabase.boon.repository.BoonRepository;
 import nl.sol.vampiredatabase.common.metadata.AggregateTarget;
 import nl.sol.vampiredatabase.common.metadata.ChangeSetRepository;
 import nl.sol.vampiredatabase.common.metadata.MetadataRepository;
 import nl.sol.vampiredatabase.common.metadata.VersioningContext;
+import nl.sol.vampiredatabase.common.model.PageResult;
 import nl.sol.vampiredatabase.common.security.SecurityTagAccessService;
 import nl.sol.vampiredatabase.common.versioning.AbstractVersionedService;
 import nl.sol.vampiredatabase.indexboon.model.IndexBoon;
@@ -32,10 +31,10 @@ import nl.sol.vampiredatabase.indexboon.service.IndexBoonService;
 import nl.sol.vampiredatabase.indexinfo.model.IndexInfo;
 import nl.sol.vampiredatabase.indexinfo.repository.IndexInfoRepository;
 import nl.sol.vampiredatabase.info.repository.InfoRepository;
-import nl.sol.vampiredatabase.person.service.EnrichedPersonService;
 import nl.sol.vampiredatabase.person.model.PersonView;
 import nl.sol.vampiredatabase.person.model.ReferencedPerson;
 import nl.sol.vampiredatabase.person.repository.PersonRepository;
+import nl.sol.vampiredatabase.person.service.EnrichedPersonService;
 import nl.sol.vampiredatabase.person.service.PersonDisplayNameService;
 import nl.sol.vampiredatabase.person.service.PersonService;
 import org.jooq.DSLContext;
@@ -84,7 +83,8 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
     UUID entityId = resolveEntityId(id);
     Set<UUID> grantedTags = repository.findGrantedSecurityTags(dsl, actor.id());
     Boon boon =
-        repository.findCurrentByEntityIdAnyAccess(dsl, entityId)
+        repository
+            .findCurrentByEntityIdAnyAccess(dsl, entityId)
             .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
     if (!canAccess(actor, boon, grantedTags)) {
       throw new SecurityException("User cannot access entity");
@@ -158,7 +158,8 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
           Set<UUID> grantedTags = repository.findGrantedSecurityTags(tx, actor.id());
           UUID entityId = resolveEntityId(id);
           Boon current =
-              repository.findCurrentByEntityIdAnyAccess(tx, entityId)
+              repository
+                  .findCurrentByEntityIdAnyAccess(tx, entityId)
                   .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
 
           securityTagAccessService.requireAccess(
@@ -173,7 +174,8 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
             return current;
           }
 
-          VersioningContext context = createVersioningContext(tx, actor.id(), current.entityId(), current, request);
+          VersioningContext context =
+              createVersioningContext(tx, actor.id(), current.entityId(), current, request);
           repository.markNotCurrent(tx, current.id());
           metadataRepository().closeActive(tx, itemType(), current.id(), context);
 
@@ -196,7 +198,8 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
           Set<UUID> grantedTags = repository.findGrantedSecurityTags(tx, actor.id());
           UUID resolvedEntityId = resolveEntityId(entityId);
           Boon current =
-              repository.findCurrentByEntityIdAnyAccess(tx, resolvedEntityId)
+              repository
+                  .findCurrentByEntityIdAnyAccess(tx, resolvedEntityId)
                   .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
 
           securityTagAccessService.requireAccess(
@@ -304,7 +307,8 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
     if (repository.existsCurrentByEntityId(dsl, reference)) {
       return reference;
     }
-    return repository.findEntityIdByVersionId(dsl, reference)
+    return repository
+        .findEntityIdByVersionId(dsl, reference)
         .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
   }
 
@@ -348,11 +352,15 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
     int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / size);
     int fromIndex = Math.min(page * size, totalElements);
     int toIndex = Math.min(fromIndex + size, totalElements);
-    return new PageResult<>(items.subList(fromIndex, toIndex), page, size, totalElements, totalPages);
+    return new PageResult<>(
+        items.subList(fromIndex, toIndex), page, size, totalElements, totalPages);
   }
 
   private Comparator<EnrichedBoon> comparatorFor(String sortMode) {
-    String effectiveSort = (sortMode == null || sortMode.isBlank()) ? "status:asc,grantedAt:desc,debtor:asc" : sortMode;
+    String effectiveSort =
+        (sortMode == null || sortMode.isBlank())
+            ? "status:asc,grantedAt:desc,debtor:asc"
+            : sortMode;
     if (!effectiveSort.contains(":")) {
       return legacyComparatorFor(effectiveSort);
     }
@@ -470,8 +478,7 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
     if (fulfilledComparison != 0) {
       return fulfilledComparison;
     }
-    return compareDateDesc(
-        left.boon().fulfilledAt(), right.boon().fulfilledAt());
+    return compareDateDesc(left.boon().fulfilledAt(), right.boon().fulfilledAt());
   }
 
   private int compareSizeDesc(EnrichedBoon left, EnrichedBoon right) {
@@ -499,7 +506,8 @@ public class BoonService extends AbstractVersionedService<Boon, BoonWriteRequest
   }
 
   private int comparePeopleAsc(EnrichedBoon left, EnrichedBoon right) {
-    int debtorComparison = personLabel(left.debtor()).compareToIgnoreCase(personLabel(right.debtor()));
+    int debtorComparison =
+        personLabel(left.debtor()).compareToIgnoreCase(personLabel(right.debtor()));
     if (debtorComparison != 0) {
       return debtorComparison;
     }

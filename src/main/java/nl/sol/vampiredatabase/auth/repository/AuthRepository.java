@@ -1,7 +1,7 @@
 package nl.sol.vampiredatabase.auth.repository;
 
-import static nl.sol.vampiredatabase.jooq.Tables.REFRESH_TOKENS;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_USER_PERMISSION;
+import static nl.sol.vampiredatabase.jooq.Tables.REFRESH_TOKENS;
 import static nl.sol.vampiredatabase.jooq.Tables.USERS;
 import static nl.sol.vampiredatabase.jooq.Tables.USER_PERMISSION;
 
@@ -17,7 +17,6 @@ import nl.sol.vampiredatabase.auth.model.UserAccount;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
-import org.jooq.impl.DSL;
 
 @ApplicationScoped
 public class AuthRepository {
@@ -33,12 +32,7 @@ public class AuthRepository {
 
   public Optional<UserAccount> findUserByUsername(String username) {
     Record record =
-        dsl.select(
-                USERS.ID,
-                USERS.USERNAME,
-                USERS.DISPLAY_NAME,
-                USERS.PASSWORD_HASH,
-                USERS.ACTIVE)
+        dsl.select(USERS.ID, USERS.USERNAME, USERS.DISPLAY_NAME, USERS.PASSWORD_HASH, USERS.ACTIVE)
             .from(USERS)
             .where(USERS.USERNAME.eq(username))
             .fetchOne();

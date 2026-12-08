@@ -50,7 +50,8 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"select current_database() as db_name, 42 as answer\",\"dryRun\":true,\"confirmMutating\":false}")
+        .body(
+            "{\"sql\":\"select current_database() as db_name, 42 as answer\",\"dryRun\":true,\"confirmMutating\":false}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -113,7 +114,8 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"delete from users where username = 'cleanup_target'\",\"dryRun\":false,\"confirmMutating\":false}")
+        .body(
+            "{\"sql\":\"delete from users where username = 'cleanup_target'\",\"dryRun\":false,\"confirmMutating\":false}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -132,7 +134,8 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"delete from users where username = 'cleanup_target'\",\"dryRun\":true,\"confirmMutating\":true}")
+        .body(
+            "{\"sql\":\"delete from users where username = 'cleanup_target'\",\"dryRun\":true,\"confirmMutating\":true}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -149,7 +152,8 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"select count(*) as total from users where username = 'cleanup_target'\",\"dryRun\":true,\"confirmMutating\":false}")
+        .body(
+            "{\"sql\":\"select count(*) as total from users where username = 'cleanup_target'\",\"dryRun\":true,\"confirmMutating\":false}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -168,7 +172,8 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"delete from users where username = 'cleanup_target'\",\"dryRun\":false,\"confirmMutating\":true}")
+        .body(
+            "{\"sql\":\"delete from users where username = 'cleanup_target'\",\"dryRun\":false,\"confirmMutating\":true}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -182,7 +187,8 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"select count(*) as total from users where username = 'cleanup_target'\",\"dryRun\":true,\"confirmMutating\":false}")
+        .body(
+            "{\"sql\":\"select count(*) as total from users where username = 'cleanup_target'\",\"dryRun\":true,\"confirmMutating\":false}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -200,7 +206,8 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"alter table users add column nope text\",\"dryRun\":false,\"confirmMutating\":true}")
+        .body(
+            "{\"sql\":\"alter table users add column nope text\",\"dryRun\":false,\"confirmMutating\":true}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -220,7 +227,8 @@ class AdminDiagnosticsResourceTest {
         .auth()
         .oauth2(accessToken)
         .contentType(ContentType.JSON)
-        .body("{\"sql\":\"select 'domitor' as relationship_name\",\"dryRun\":true,\"confirmMutating\":false}")
+        .body(
+            "{\"sql\":\"select 'domitor' as relationship_name\",\"dryRun\":true,\"confirmMutating\":false}")
         .when()
         .post("/api/admin/diagnostics/sql")
         .then()
@@ -280,7 +288,8 @@ class AdminDiagnosticsResourceTest {
         .path("accessToken");
   }
 
-  public static class EnabledSqlDiagnosticsProfile implements io.quarkus.test.junit.QuarkusTestProfile {
+  public static class EnabledSqlDiagnosticsProfile
+      implements io.quarkus.test.junit.QuarkusTestProfile {
     @Override
     public Map<String, String> getConfigOverrides() {
       return Map.of(

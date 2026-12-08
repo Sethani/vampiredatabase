@@ -1,4 +1,3 @@
 package nl.sol.vampiredatabase.siteelements.model;
 
-public record SiteElementWriteRequest(String translationKey, String page, String description) {
-}
+public record SiteElementWriteRequest(String translationKey, String page, String description) {}

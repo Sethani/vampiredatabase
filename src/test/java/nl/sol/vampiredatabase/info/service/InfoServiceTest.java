@@ -47,8 +47,12 @@ class InfoServiceTest {
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
     dsl.deleteFrom(table(name("person"))).execute();
-    dsl.deleteFrom(table(name("index_info"))).where(field(name("name")).like("appearance_%")).execute();
-    dsl.deleteFrom(table(name("index_data_security"))).where(field(name("name")).like("Private_%")).execute();
+    dsl.deleteFrom(table(name("index_info")))
+        .where(field(name("name")).like("appearance_%"))
+        .execute();
+    dsl.deleteFrom(table(name("index_data_security")))
+        .where(field(name("name")).like("Private_%"))
+        .execute();
     ensureLanguage("EN", "English");
   }
 
@@ -61,8 +65,7 @@ class InfoServiceTest {
 
     InfoVersion created =
         infoService.create(
-            actor,
-            new InfoWriteRequest(infoIndexId, "initial", personId, securityTagId, true));
+            actor, new InfoWriteRequest(infoIndexId, "initial", personId, securityTagId, true));
     OffsetDateTime afterCreate = OffsetDateTime.now();
 
     Thread.sleep(20);
@@ -77,8 +80,10 @@ class InfoServiceTest {
     assertNotEquals(created.id(), updated.id());
     assertFalse(isCurrentInfoVersion(created.id()));
     assertTrue(isCurrentInfoVersion(updated.id()));
-    InfoVersion visibleAfterCreate = infoService.getVersionAt(actor, created.entityId(), afterCreate);
-    InfoVersion visibleAfterUpdate = infoService.getVersionAt(actor, created.entityId(), afterUpdate);
+    InfoVersion visibleAfterCreate =
+        infoService.getVersionAt(actor, created.entityId(), afterCreate);
+    InfoVersion visibleAfterUpdate =
+        infoService.getVersionAt(actor, created.entityId(), afterUpdate);
     assertEquals("initial", visibleAfterCreate.value());
     assertEquals("changed", visibleAfterUpdate.value());
     assertEquals(actor.id(), visibleAfterCreate.lastEdit().userId());
@@ -98,7 +103,8 @@ class InfoServiceTest {
     infoService.delete(actor, created.entityId());
 
     assertEquals(0, countActiveMetadata(updated.id()));
-    assertThrows(NoSuchElementException.class, () -> infoService.getCurrent(actor, created.entityId()));
+    assertThrows(
+        NoSuchElementException.class, () -> infoService.getCurrent(actor, created.entityId()));
   }
 
   @Test
@@ -111,8 +117,7 @@ class InfoServiceTest {
 
     InfoVersion created =
         infoService.create(
-            allowed,
-            new InfoWriteRequest(infoIndexId, "secret", personId, securityTagId, false));
+            allowed, new InfoWriteRequest(infoIndexId, "secret", personId, securityTagId, false));
 
     assertThrows(SecurityException.class, () -> infoService.getCurrent(denied, created.entityId()));
     assertThrows(
@@ -137,7 +142,8 @@ class InfoServiceTest {
     return personId;
   }
 
-  private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
+  private AuthenticatedUser insertUser(
+      String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))

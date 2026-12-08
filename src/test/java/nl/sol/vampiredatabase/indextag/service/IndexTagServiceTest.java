@@ -44,9 +44,15 @@ class IndexTagServiceTest {
     dsl.deleteFrom(table(name("history_group"))).execute();
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
-    dsl.deleteFrom(table(name("index_tag"))).where(field(name("name")).like("tag_test_%")).execute();
-    dsl.deleteFrom(table(name("index_category"))).where(field(name("name")).like("tag_test_%")).execute();
-    dsl.deleteFrom(table(name("index_data_security"))).where(field(name("name")).like("tag_test_%")).execute();
+    dsl.deleteFrom(table(name("index_tag")))
+        .where(field(name("name")).like("tag_test_%"))
+        .execute();
+    dsl.deleteFrom(table(name("index_category")))
+        .where(field(name("name")).like("tag_test_%"))
+        .execute();
+    dsl.deleteFrom(table(name("index_data_security")))
+        .where(field(name("name")).like("tag_test_%"))
+        .execute();
     dsl.deleteFrom(table(name("index_language"))).where(field(name("id")).eq("FR")).execute();
   }
 
@@ -75,7 +81,11 @@ class IndexTagServiceTest {
         .values("FR", "Francais")
         .execute();
     dsl.insertInto(table(name("translations_tags")))
-        .columns(field(name("text_id")), field(name("index_id")), field(name("language_id")), field(name("input")))
+        .columns(
+            field(name("text_id")),
+            field(name("index_id")),
+            field(name("language_id")),
+            field(name("input")))
         .values(UUID.randomUUID(), created.id(), "FR", "tag_test_prince_fr")
         .execute();
 
@@ -122,13 +132,30 @@ class IndexTagServiceTest {
             new IndexTagWriteRequest(
                 "tag_test_public", null, null, null, null, categoryId, null, (short) 0));
 
-    AuthenticatedUser allowed = insertUser("allowed_security", "EN", Set.of(privateTagId), Set.of());
+    AuthenticatedUser allowed =
+        insertUser("allowed_security", "EN", Set.of(privateTagId), Set.of());
     AuthenticatedUser denied = insertUser("denied_security", "EN", Set.of(), Set.of());
 
-    assertTrue(service.listVisible(allowed).stream().map(IndexTagDefinition::id).toList().contains(restricted.id()));
-    assertTrue(service.listVisible(allowed).stream().map(IndexTagDefinition::id).toList().contains(open.id()));
-    assertFalse(service.listVisible(denied).stream().map(IndexTagDefinition::id).toList().contains(restricted.id()));
-    assertTrue(service.listVisible(denied).stream().map(IndexTagDefinition::id).toList().contains(open.id()));
+    assertTrue(
+        service.listVisible(allowed).stream()
+            .map(IndexTagDefinition::id)
+            .toList()
+            .contains(restricted.id()));
+    assertTrue(
+        service.listVisible(allowed).stream()
+            .map(IndexTagDefinition::id)
+            .toList()
+            .contains(open.id()));
+    assertFalse(
+        service.listVisible(denied).stream()
+            .map(IndexTagDefinition::id)
+            .toList()
+            .contains(restricted.id()));
+    assertTrue(
+        service.listVisible(denied).stream()
+            .map(IndexTagDefinition::id)
+            .toList()
+            .contains(open.id()));
     assertThrows(SecurityException.class, () -> service.getVisibleById(denied, restricted.id()));
   }
 

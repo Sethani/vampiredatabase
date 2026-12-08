@@ -10,8 +10,8 @@ import nl.sol.vampiredatabase.common.metadata.AggregateTarget;
 import nl.sol.vampiredatabase.common.metadata.ChangeSetRepository;
 import nl.sol.vampiredatabase.common.metadata.HistoryGroupContext;
 import nl.sol.vampiredatabase.common.metadata.MetadataRepository;
-import nl.sol.vampiredatabase.common.security.SecurityTagAccessService;
 import nl.sol.vampiredatabase.common.metadata.VersioningContext;
+import nl.sol.vampiredatabase.common.security.SecurityTagAccessService;
 import org.jooq.DSLContext;
 
 public abstract class AbstractVersionedService<
@@ -46,7 +46,8 @@ public abstract class AbstractVersionedService<
           requireTargetAccess(actor, request, grantedTags);
 
           UUID entityId = UUID.randomUUID();
-          VersioningContext context = createVersioningContext(tx, actor.id(), entityId, null, request);
+          VersioningContext context =
+              createVersioningContext(tx, actor.id(), entityId, null, request);
           UUID versionId = repository.insertVersion(tx, entityId, request);
           metadataRepository.create(tx, itemType(), versionId, context);
 
@@ -118,7 +119,11 @@ public abstract class AbstractVersionedService<
             .findCurrentByEntityId(dsl, entityId, actor.id())
             .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
     securityTagAccessService.requireAccess(
-        actor, current.lastEdit().userId(), current.indexDataSecurityId(), current.privacyInd(), grantedTags);
+        actor,
+        current.lastEdit().userId(),
+        current.indexDataSecurityId(),
+        current.privacyInd(),
+        grantedTags);
     return current;
   }
 
@@ -129,7 +134,11 @@ public abstract class AbstractVersionedService<
             .findByEntityIdAt(dsl, entityId, timestamp, actor.id())
             .orElseThrow(() -> new NoSuchElementException(notFoundMessage()));
     securityTagAccessService.requireAccess(
-        actor, version.lastEdit().userId(), version.indexDataSecurityId(), version.privacyInd(), grantedTags);
+        actor,
+        version.lastEdit().userId(),
+        version.indexDataSecurityId(),
+        version.privacyInd(),
+        grantedTags);
     return version;
   }
 
@@ -148,8 +157,7 @@ public abstract class AbstractVersionedService<
         .toList();
   }
 
-  private void requireTargetAccess(
-      AuthenticatedUser actor, W request, Set<UUID> grantedTags) {
+  private void requireTargetAccess(AuthenticatedUser actor, W request, Set<UUID> grantedTags) {
     if (!securityTagAccessService.canAccess(
         actor, actor.id(), request.indexDataSecurityId(), request.privacyInd(), grantedTags)) {
       throw new SecurityException(writeDeniedMessage());

@@ -4,7 +4,6 @@ import static nl.sol.vampiredatabase.jooq.Tables.METADATA;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -213,13 +212,17 @@ public class PersonRollbackService {
       union.put(entry.getKey(), new LinkedHashSet<>(entry.getValue()));
     }
     for (Map.Entry<String, Set<UUID>> entry : second.entrySet()) {
-      union.computeIfAbsent(entry.getKey(), ignored -> new LinkedHashSet<>()).addAll(entry.getValue());
+      union
+          .computeIfAbsent(entry.getKey(), ignored -> new LinkedHashSet<>())
+          .addAll(entry.getValue());
     }
     return union;
   }
 
   private void deleteChangeSets(DSLContext tx, List<UUID> changeSetIds) {
-    tx.deleteFrom(DSL.table(DSL.name("change_set"))).where(CHANGE_SET_ID.in(changeSetIds)).execute();
+    tx.deleteFrom(DSL.table(DSL.name("change_set")))
+        .where(CHANGE_SET_ID.in(changeSetIds))
+        .execute();
   }
 
   private void deleteRollbackStructure(DSLContext tx, List<UUID> rollbackGroupIds) {

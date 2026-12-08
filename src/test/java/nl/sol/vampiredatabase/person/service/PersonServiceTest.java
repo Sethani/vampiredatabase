@@ -48,12 +48,20 @@ class PersonServiceTest {
     dsl.deleteFrom(table(name("user_data_security"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
     dsl.deleteFrom(table(name("person"))).execute();
+    // Other test classes rebuild the lookup tables; do not rely on Flyway seed leftovers.
+    dsl.insertInto(table(name("index_data_security")))
+        .columns(field(name("name")))
+        .values("Private")
+        .onConflict(field(name("name")))
+        .doNothing()
+        .execute();
   }
 
   @Test
   void createUpdateAndDeleteUseMetadataVersioning() {
     UUID securityTagId = lookupSecurityTag("Private");
-    AuthenticatedUser actor = insertUser("keeper", Set.of("Admin"), Set.of(), Set.of(securityTagId));
+    AuthenticatedUser actor =
+        insertUser("keeper", Set.of("Admin"), Set.of(), Set.of(securityTagId));
 
     PersonVersion created =
         personService.create(actor, new PersonWriteRequest(securityTagId, true));
@@ -64,7 +72,8 @@ class PersonServiceTest {
     assertEquals(1, countActiveMetadata(created.id()));
 
     PersonVersion updated =
-        personService.update(actor, created.entityId(), new PersonWriteRequest(securityTagId, false));
+        personService.update(
+            actor, created.entityId(), new PersonWriteRequest(securityTagId, false));
 
     assertEquals(created.entityId(), updated.entityId());
     assertNotEquals(created.id(), updated.id());
@@ -78,7 +87,8 @@ class PersonServiceTest {
 
     assertFalse(isCurrentPersonVersion(updated.id()));
     assertEquals(0, countActiveMetadata(updated.id()));
-    assertThrows(NoSuchElementException.class, () -> personService.getCurrent(actor, updated.entityId()));
+    assertThrows(
+        NoSuchElementException.class, () -> personService.getCurrent(actor, updated.entityId()));
   }
 
   @Test
@@ -91,8 +101,7 @@ class PersonServiceTest {
         personService.create(allowed, new PersonWriteRequest(securityTagId, false));
 
     assertThrows(
-        SecurityException.class,
-        () -> personService.getCurrent(denied, created.entityId()));
+        SecurityException.class, () -> personService.getCurrent(denied, created.entityId()));
     assertThrows(
         SecurityException.class,
         () ->
@@ -111,7 +120,8 @@ class PersonServiceTest {
 
     assertEquals(owner.id(), created.lastEdit().userId());
     assertEquals(created.id(), personService.getCurrent(owner, created.entityId()).id());
-    assertThrows(NoSuchElementException.class, () -> personService.getCurrent(other, created.entityId()));
+    assertThrows(
+        NoSuchElementException.class, () -> personService.getCurrent(other, created.entityId()));
     assertThrows(
         NoSuchElementException.class,
         () -> personService.getVersionAt(other, created.entityId(), OffsetDateTime.now()));
@@ -126,9 +136,20 @@ class PersonServiceTest {
   }
 
   @Test
+  void adminWithoutSecurityGrantCannotWritePerson() {
+    UUID securityTagId = lookupSecurityTag("Private");
+    AuthenticatedUser actor = insertUser("ungranted-admin", Set.of("Admin"), Set.of(), Set.of());
+
+    assertThrows(
+        SecurityException.class,
+        () -> personService.create(actor, new PersonWriteRequest(securityTagId, false)));
+  }
+
+  @Test
   void adminCanTimeTravelAcrossMetadataWindows() throws InterruptedException {
     UUID securityTagId = lookupSecurityTag("Private");
-    AuthenticatedUser actor = insertUser("historian", Set.of("Admin"), Set.of(), Set.of());
+    AuthenticatedUser actor =
+        insertUser("historian", Set.of("Admin"), Set.of(), Set.of(securityTagId));
 
     PersonVersion created =
         personService.create(actor, new PersonWriteRequest(securityTagId, false));
@@ -137,7 +158,8 @@ class PersonServiceTest {
     Thread.sleep(20);
 
     PersonVersion updated =
-        personService.update(actor, created.entityId(), new PersonWriteRequest(securityTagId, true));
+        personService.update(
+            actor, created.entityId(), new PersonWriteRequest(securityTagId, true));
     OffsetDateTime afterUpdate = OffsetDateTime.now();
 
     PersonVersion visibleAfterCreate =
@@ -159,18 +181,12 @@ class PersonServiceTest {
         2,
         personService
             .listVersionsBetween(
-                actor,
-                created.entityId(),
-                afterCreate.minusSeconds(1),
-                afterUpdate.plusSeconds(1))
+                actor, created.entityId(), afterCreate.minusSeconds(1), afterUpdate.plusSeconds(1))
             .size());
   }
 
   private AuthenticatedUser insertUser(
-      String username,
-      Set<String> roles,
-      Set<String> permissions,
-      Set<UUID> grantedSecurityTags) {
+      String username, Set<String> roles, Set<String> permissions, Set<UUID> grantedSecurityTags) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))
@@ -190,11 +206,7 @@ class PersonServiceTest {
     }
 
     return new AuthenticatedUser(
-        userId,
-        username,
-        username,
-        "EN",
-        permissions.isEmpty() ? roles : permissions);
+        userId, username, username, "EN", permissions.isEmpty() ? roles : permissions);
   }
 
   private UUID lookupSecurityTag(String name) {

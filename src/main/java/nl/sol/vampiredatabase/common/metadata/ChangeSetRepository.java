@@ -4,7 +4,6 @@ import static nl.sol.vampiredatabase.jooq.Tables.CHANGE_SET;
 import static nl.sol.vampiredatabase.jooq.Tables.HISTORY_GROUP;
 import static nl.sol.vampiredatabase.jooq.Tables.ROLLBACK_GROUP;
 import static nl.sol.vampiredatabase.jooq.Tables.ROLLBACK_GROUP_TARGET;
-import static org.jooq.impl.SQLDataType.TIMESTAMPWITHTIMEZONE;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.OffsetDateTime;
@@ -14,7 +13,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.jooq.DSLContext;
 import org.jooq.Field;
-import org.jooq.impl.DSL;
 
 @ApplicationScoped
 public class ChangeSetRepository {
@@ -23,7 +21,8 @@ public class ChangeSetRepository {
   private static final Field<OffsetDateTime> HISTORY_GROUP_OCCURRED_AT = HISTORY_GROUP.OCCURRED_AT;
   private static final Field<UUID> HISTORY_GROUP_ACTOR_USER_ID = HISTORY_GROUP.ACTOR_USER_ID;
   private static final Field<UUID> ROLLBACK_GROUP_ID = ROLLBACK_GROUP.ID;
-  private static final Field<UUID> ROLLBACK_GROUP_HISTORY_GROUP_ID = ROLLBACK_GROUP.HISTORY_GROUP_ID;
+  private static final Field<UUID> ROLLBACK_GROUP_HISTORY_GROUP_ID =
+      ROLLBACK_GROUP.HISTORY_GROUP_ID;
   private static final Field<UUID> ROLLBACK_GROUP_TARGET_ROLLBACK_GROUP_ID =
       ROLLBACK_GROUP_TARGET.ROLLBACK_GROUP_ID;
   private static final Field<String> ROLLBACK_GROUP_TARGET_TARGET_TYPE =
@@ -48,7 +47,10 @@ public class ChangeSetRepository {
   }
 
   public VersioningContext create(
-      DSLContext dsl, UUID actorUserId, Set<AggregateTarget> rollbackTargets, AggregateTarget owner) {
+      DSLContext dsl,
+      UUID actorUserId,
+      Set<AggregateTarget> rollbackTargets,
+      AggregateTarget owner) {
     return create(dsl, createHistoryGroup(dsl, actorUserId), rollbackTargets, owner);
   }
 
@@ -89,7 +91,11 @@ public class ChangeSetRepository {
 
     UUID changeSetId = UUID.randomUUID();
     dsl.insertInto(CHANGE_SET)
-        .columns(CHANGE_SET_ID, CHANGE_SET_ROLLBACK_GROUP_ID, CHANGE_SET_OWNER_TYPE, CHANGE_SET_OWNER_ENTITY_ID)
+        .columns(
+            CHANGE_SET_ID,
+            CHANGE_SET_ROLLBACK_GROUP_ID,
+            CHANGE_SET_OWNER_TYPE,
+            CHANGE_SET_OWNER_ENTITY_ID)
         .values(changeSetId, rollbackGroupId, owner.targetType(), owner.targetEntityId())
         .execute();
 

@@ -2,9 +2,9 @@ package nl.sol.vampiredatabase.auth.repository;
 
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_DATA_SECURITY;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_USER_PERMISSION;
+import static nl.sol.vampiredatabase.jooq.Tables.USERS;
 import static nl.sol.vampiredatabase.jooq.Tables.USER_DATA_SECURITY;
 import static nl.sol.vampiredatabase.jooq.Tables.USER_PERMISSION;
-import static nl.sol.vampiredatabase.jooq.Tables.USERS;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.OffsetDateTime;
@@ -16,8 +16,8 @@ import nl.sol.vampiredatabase.auth.model.UserProfile;
 import nl.sol.vampiredatabase.auth.model.UserUpsertCommand;
 import org.jooq.DSLContext;
 import org.jooq.Field;
-import org.jooq.impl.DSL;
 import org.jooq.Record;
+import org.jooq.impl.DSL;
 
 @ApplicationScoped
 public class UserRepository {
@@ -153,12 +153,13 @@ public class UserRepository {
     }
 
     tx.insertInto(USER_PERMISSION)
-        .columns(USER_PERMISSION.ID, USER_PERMISSION.USER_ID, USER_PERMISSION.INDEX_USER_PERMISSION_ID)
+        .columns(
+            USER_PERMISSION.ID, USER_PERMISSION.USER_ID, USER_PERMISSION.INDEX_USER_PERMISSION_ID)
         .select(
             tx.select(
-                DSL.field("gen_random_uuid()", UUID.class),
-                DSL.val(userId),
-                INDEX_USER_PERMISSION.ID)
+                    DSL.field("gen_random_uuid()", UUID.class),
+                    DSL.val(userId),
+                    INDEX_USER_PERMISSION.ID)
                 .from(INDEX_USER_PERMISSION)
                 .where(INDEX_USER_PERMISSION.NAME.in(permissionNames)))
         .execute();
@@ -181,9 +182,7 @@ public class UserRepository {
             USER_DATA_SECURITY.USER_ID,
             USER_DATA_SECURITY.INDEX_DATA_SECURITY_ID)
         .valuesOfRows(
-            dataSecurityIds.stream()
-                .map(id -> DSL.row(UUID.randomUUID(), userId, id))
-                .toList())
+            dataSecurityIds.stream().map(id -> DSL.row(UUID.randomUUID(), userId, id)).toList())
         .execute();
   }
 
@@ -255,7 +254,10 @@ public class UserRepository {
   }
 
   public Optional<String> findPasswordHashById(UUID id) {
-    return dsl.select(USERS.PASSWORD_HASH).from(USERS).where(USERS.ID.eq(id)).fetchOptional(USERS.PASSWORD_HASH);
+    return dsl.select(USERS.PASSWORD_HASH)
+        .from(USERS)
+        .where(USERS.ID.eq(id))
+        .fetchOptional(USERS.PASSWORD_HASH);
   }
 
   public long countUsers() {
@@ -266,8 +268,7 @@ public class UserRepository {
     if (username == null || username.isBlank()) {
       return false;
     }
-    return dsl.fetchExists(
-        dsl.selectOne().from(USERS).where(USERS.USERNAME.eq(username.trim())));
+    return dsl.fetchExists(dsl.selectOne().from(USERS).where(USERS.USERNAME.eq(username.trim())));
   }
 
   public Set<UUID> findDataSecurityIdsByUserId(UUID userId) {
@@ -283,16 +284,14 @@ public class UserRepository {
     if (permissionNames.isEmpty()) {
       return 0;
     }
-    return dsl.fetchCount(
-        INDEX_USER_PERMISSION, INDEX_USER_PERMISSION.NAME.in(permissionNames));
+    return dsl.fetchCount(INDEX_USER_PERMISSION, INDEX_USER_PERMISSION.NAME.in(permissionNames));
   }
 
   public int countDataSecurityIds(Set<UUID> dataSecurityIds) {
     if (dataSecurityIds.isEmpty()) {
       return 0;
     }
-    return dsl.fetchCount(
-        INDEX_DATA_SECURITY, INDEX_DATA_SECURITY.ID.in(dataSecurityIds));
+    return dsl.fetchCount(INDEX_DATA_SECURITY, INDEX_DATA_SECURITY.ID.in(dataSecurityIds));
   }
 
   public void ensurePermissionExists(String permissionName) {

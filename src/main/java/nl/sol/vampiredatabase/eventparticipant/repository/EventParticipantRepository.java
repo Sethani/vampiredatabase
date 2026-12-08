@@ -45,7 +45,10 @@ public class EventParticipantRepository
   }
 
   public java.util.List<EventParticipantVersion> findByEventIdAt(
-      org.jooq.DSLContext dsl, UUID eventEntityId, java.time.OffsetDateTime timestamp, UUID callerUserId) {
+      org.jooq.DSLContext dsl,
+      UUID eventEntityId,
+      java.time.OffsetDateTime timestamp,
+      UUID callerUserId) {
     return findByRelationAt(dsl, EVENT_ENTITY_ID_FIELD, eventEntityId, timestamp, callerUserId);
   }
 
@@ -102,7 +105,10 @@ public class EventParticipantRepository
   }
 
   protected VersionedInsertSpec insertSpec(
-      org.jooq.DSLContext dsl, UUID versionId, UUID entityId, EventParticipantWriteRequest request) {
+      org.jooq.DSLContext dsl,
+      UUID versionId,
+      UUID entityId,
+      EventParticipantWriteRequest request) {
     return new VersionedInsertSpec(
         EVENT_PARTICIPANT,
         new Field<?>[] {

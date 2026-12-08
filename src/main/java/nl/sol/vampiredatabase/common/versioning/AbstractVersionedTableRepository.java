@@ -20,7 +20,7 @@ import org.jooq.impl.DSL;
 import org.jooq.impl.SQLDataType;
 
 public abstract class AbstractVersionedTableRepository<
-    T extends VersionedEntity, W extends VersionedWriteRequest>
+        T extends VersionedEntity, W extends VersionedWriteRequest>
     implements VersionedAggregateRepository<T, W> {
 
   private VersionedMetadataQuery versionedMetadataQuery;
@@ -74,7 +74,10 @@ public abstract class AbstractVersionedTableRepository<
     UUID versionId = UUID.randomUUID();
     VersionedInsertSpec insertSpec = insertSpec(dsl, versionId, entityId, request);
 
-    dsl.insertInto(insertSpec.table()).columns(insertSpec.columns()).values(insertSpec.values()).execute();
+    dsl.insertInto(insertSpec.table())
+        .columns(insertSpec.columns())
+        .values(insertSpec.values())
+        .execute();
 
     return versionId;
   }
@@ -333,7 +336,8 @@ public abstract class AbstractVersionedTableRepository<
   private Field<UUID> rollbackGroupIdField(Field<UUID> changeSetIdField) {
     Table<?> changeSet = DSL.table(DSL.name("change_set"));
     Field<UUID> id = DSL.field(DSL.name("change_set", "id"), SQLDataType.UUID);
-    Field<UUID> rollbackGroupId = DSL.field(DSL.name("change_set", "rollback_group_id"), SQLDataType.UUID);
+    Field<UUID> rollbackGroupId =
+        DSL.field(DSL.name("change_set", "rollback_group_id"), SQLDataType.UUID);
 
     return DSL.select(rollbackGroupId).from(changeSet).where(id.eq(changeSetIdField)).asField();
   }
@@ -342,10 +346,12 @@ public abstract class AbstractVersionedTableRepository<
     Table<?> changeSet = DSL.table(DSL.name("change_set"));
     Table<?> rollbackGroup = DSL.table(DSL.name("rollback_group"));
     Field<UUID> changeSetId = DSL.field(DSL.name("change_set", "id"), SQLDataType.UUID);
-    Field<UUID> rollbackGroupId = DSL.field(DSL.name("change_set", "rollback_group_id"), SQLDataType.UUID);
+    Field<UUID> rollbackGroupId =
+        DSL.field(DSL.name("change_set", "rollback_group_id"), SQLDataType.UUID);
     Field<UUID> rollbackGroupHistoryGroupId =
         DSL.field(DSL.name("rollback_group", "history_group_id"), SQLDataType.UUID);
-    Field<UUID> rollbackGroupTableId = DSL.field(DSL.name("rollback_group", "id"), SQLDataType.UUID);
+    Field<UUID> rollbackGroupTableId =
+        DSL.field(DSL.name("rollback_group", "id"), SQLDataType.UUID);
 
     return DSL.select(rollbackGroupHistoryGroupId)
         .from(changeSet)

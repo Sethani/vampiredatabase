@@ -53,22 +53,35 @@ public class PersonReferenceService {
             .collect(Collectors.groupingBy(InfoVersion::personId));
     Map<UUID, nl.sol.vampiredatabase.indexinfo.model.IndexInfo> indexInfoById =
         indexInfoRepository.findAll(dsl).stream()
-            .collect(Collectors.toMap(nl.sol.vampiredatabase.indexinfo.model.IndexInfo::id, Function.identity()));
+            .collect(
+                Collectors.toMap(
+                    nl.sol.vampiredatabase.indexinfo.model.IndexInfo::id, Function.identity()));
 
-    List<PersonVersion> visiblePeople = new ArrayList<>(personRepository.findAllCurrent(dsl, actor.id()));
+    List<PersonVersion> visiblePeople =
+        new ArrayList<>(personRepository.findAllCurrent(dsl, actor.id()));
     if (actor.personEntityId() != null
-        && visiblePeople.stream().noneMatch(person -> actor.personEntityId().equals(person.entityId()))) {
-      personRepository.findCurrentByEntityIdAnyAccess(dsl, actor.personEntityId()).ifPresent(visiblePeople::add);
+        && visiblePeople.stream()
+            .noneMatch(person -> actor.personEntityId().equals(person.entityId()))) {
+      personRepository
+          .findCurrentByEntityIdAnyAccess(dsl, actor.personEntityId())
+          .ifPresent(visiblePeople::add);
     }
 
     return visiblePeople.stream()
-        .map(person -> toReference(person, infosByPersonId.getOrDefault(person.entityId(), Collections.emptyList()), indexInfoById))
+        .map(
+            person ->
+                toReference(
+                    person,
+                    infosByPersonId.getOrDefault(person.entityId(), Collections.emptyList()),
+                    indexInfoById))
         .filter(
             option ->
                 tokens.stream()
-                    .allMatch(token -> option.getDisplayName().toLowerCase(Locale.ROOT).contains(token)))
+                    .allMatch(
+                        token -> option.getDisplayName().toLowerCase(Locale.ROOT).contains(token)))
         .sorted(
-            java.util.Comparator.comparing(ReferenceOption::getDisplayName, String.CASE_INSENSITIVE_ORDER)
+            java.util.Comparator.comparing(
+                    ReferenceOption::getDisplayName, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ReferenceOption::getId))
         .limit(cappedLimit)
         .toList();

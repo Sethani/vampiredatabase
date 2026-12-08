@@ -77,28 +77,37 @@ class RecursivePersonServiceTest {
     UUID ageCategoryId = insertCategory("age_status");
     UUID camarillaIndexId = insertIndexTag("camarilla", sectCategoryId);
     UUID elderIndexId = insertIndexTag("elder", ageCategoryId, camarillaIndexId, null, null);
-    UUID ancillaIndexId = insertIndexTag("ancilla", ageCategoryId, camarillaIndexId, elderIndexId, null);
+    UUID ancillaIndexId =
+        insertIndexTag("ancilla", ageCategoryId, camarillaIndexId, elderIndexId, null);
     AuthenticatedUser actor = insertUser("keeper", Set.of(securityTagId), Set.of("Admin"));
 
-    PersonVersion relatedPerson = personService.create(actor, new PersonWriteRequest(securityTagId, false));
-    PersonVersion subject = personService.create(actor, new PersonWriteRequest(securityTagId, false));
+    PersonVersion relatedPerson =
+        personService.create(actor, new PersonWriteRequest(securityTagId, false));
+    PersonVersion subject =
+        personService.create(actor, new PersonWriteRequest(securityTagId, false));
 
     tagService.create(
         actor,
-        new TagWriteRequest(camarillaIndexId, relatedPerson.id(), null, null, null, securityTagId, false));
+        new TagWriteRequest(
+            camarillaIndexId, relatedPerson.id(), null, null, null, securityTagId, false));
     tagService.create(
         actor,
-        new TagWriteRequest(camarillaIndexId, subject.id(), null, null, null, securityTagId, false));
+        new TagWriteRequest(
+            camarillaIndexId, subject.id(), null, null, null, securityTagId, false));
 
     tagService.create(
         actor,
         new TagWriteRequest(
             ancillaIndexId, subject.id(), null, null, relatedPerson.id(), securityTagId, false));
-    noteService.create(actor, new NoteWriteRequest("index_tag", ancillaIndexId, "Sect note", null, false));
+    noteService.create(
+        actor, new NoteWriteRequest("index_tag", ancillaIndexId, "Sect note", null, false));
 
     PersonView recursive = recursivePersonService.getCurrent(actor, subject.entityId(), 1);
     var relatedTag =
-        recursive.tags().stream().filter(tag -> tag.relatedPerson().isPresent()).findFirst().orElseThrow();
+        recursive.tags().stream()
+            .filter(tag -> tag.relatedPerson().isPresent())
+            .findFirst()
+            .orElseThrow();
 
     assertEquals(1, recursive.level());
     assertEquals(2, recursive.tags().size());
@@ -123,19 +132,33 @@ class RecursivePersonServiceTest {
     AuthenticatedUser actor = insertUser("keeper", Set.of(securityTagId), Set.of("Admin"));
 
     PersonVersion elder = personService.create(actor, new PersonWriteRequest(securityTagId, false));
-    PersonVersion ancilla = personService.create(actor, new PersonWriteRequest(securityTagId, false));
+    PersonVersion ancilla =
+        personService.create(actor, new PersonWriteRequest(securityTagId, false));
 
-    tagService.create(
-        actor, new TagWriteRequest(elderIndexId, elder.id(), null, null, null, securityTagId, false));
     tagService.create(
         actor,
-        new TagWriteRequest(ancillaIndexId, ancilla.id(), null, null, elder.id(), securityTagId, false));
+        new TagWriteRequest(elderIndexId, elder.id(), null, null, null, securityTagId, false));
+    tagService.create(
+        actor,
+        new TagWriteRequest(
+            ancillaIndexId, ancilla.id(), null, null, elder.id(), securityTagId, false));
 
     EnrichedPerson enriched = enrichedPersonService.getCurrent(actor, elder.entityId());
-    assertEquals(1, enriched.tags().stream().filter(tag -> tag.indexId().equals(elderIndexId)).findFirst().orElseThrow().childTags().size());
+    assertEquals(
+        1,
+        enriched.tags().stream()
+            .filter(tag -> tag.indexId().equals(elderIndexId))
+            .findFirst()
+            .orElseThrow()
+            .childTags()
+            .size());
 
     PersonView recursive = recursivePersonService.getCurrent(actor, elder.entityId(), 2);
-    var elderTag = recursive.tags().stream().filter(tag -> tag.indexId().equals(elderIndexId)).findFirst().orElseThrow();
+    var elderTag =
+        recursive.tags().stream()
+            .filter(tag -> tag.indexId().equals(elderIndexId))
+            .findFirst()
+            .orElseThrow();
 
     assertEquals(1, elderTag.childTags().size());
     assertEquals(ancillaIndexId, elderTag.childTags().getFirst().indexId());
@@ -143,11 +166,13 @@ class RecursivePersonServiceTest {
     assertEquals(ancilla.entityId(), elderTag.childTags().getFirst().target().orElseThrow().id());
     assertTrue(elderTag.childTags().getFirst().target().orElseThrow().person().isPresent());
     assertTrue(elderTag.childTags().getFirst().ownerPerson().isPresent());
-    assertEquals(ancilla.entityId(), elderTag.childTags().getFirst().ownerPerson().orElseThrow().entityId());
+    assertEquals(
+        ancilla.entityId(), elderTag.childTags().getFirst().ownerPerson().orElseThrow().entityId());
     assertEquals(1, elderTag.childTags().getFirst().ownerPerson().orElseThrow().level());
   }
 
-  private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
+  private AuthenticatedUser insertUser(
+      String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))

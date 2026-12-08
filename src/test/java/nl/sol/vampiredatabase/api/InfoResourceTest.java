@@ -60,7 +60,8 @@ class InfoResourceTest {
     UUID infoIndexId = insertInfoIndex("appearance", securityTagId);
     UUID userId = UUID.randomUUID();
     insertUser(userId, "info-delete-user", "secret123", Set.of(securityTagId));
-    AuthenticatedUser actor = new AuthenticatedUser(userId, "info-delete-user", "info-delete-user", "EN", Set.of());
+    AuthenticatedUser actor =
+        new AuthenticatedUser(userId, "info-delete-user", "info-delete-user", "EN", Set.of());
     UUID personVersionId = insertPerson();
 
     InfoVersion created =
@@ -85,7 +86,8 @@ class InfoResourceTest {
     insertUser(UUID.randomUUID(), username, password, grantedSecurityTags);
   }
 
-  private void insertUser(UUID userId, String username, String password, Set<UUID> grantedSecurityTags) {
+  private void insertUser(
+      UUID userId, String username, String password, Set<UUID> grantedSecurityTags) {
     dsl.insertInto(table(name("users")))
         .columns(
             field(name("id")),

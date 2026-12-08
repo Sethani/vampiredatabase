@@ -15,11 +15,11 @@ import nl.sol.vampiredatabase.person.repository.PersonRepository;
 import org.jooq.DSLContext;
 
 @ApplicationScoped
-public class PersonService
-    extends AbstractVersionedService<PersonVersion, PersonWriteRequest> {
+public class PersonService extends AbstractVersionedService<PersonVersion, PersonWriteRequest> {
 
   private final DSLContext dsl;
   private final PersonRepository personRepository;
+
   public PersonService(
       DSLContext dsl,
       PersonRepository personRepository,
@@ -42,7 +42,8 @@ public class PersonService
   }
 
   @Override
-  public PersonVersion getVersionAt(AuthenticatedUser actor, UUID entityId, java.time.OffsetDateTime timestamp) {
+  public PersonVersion getVersionAt(
+      AuthenticatedUser actor, UUID entityId, java.time.OffsetDateTime timestamp) {
     if (isOwnPerson(actor, entityId)) {
       return personRepository
           .findByEntityIdAtAnyAccess(dsl, entityId, timestamp)
@@ -53,7 +54,10 @@ public class PersonService
 
   @Override
   public java.util.List<PersonVersion> listVersionsBetween(
-      AuthenticatedUser actor, UUID entityId, java.time.OffsetDateTime from, java.time.OffsetDateTime until) {
+      AuthenticatedUser actor,
+      UUID entityId,
+      java.time.OffsetDateTime from,
+      java.time.OffsetDateTime until) {
     if (isOwnPerson(actor, entityId)) {
       return personRepository.findVersionsBetweenAnyAccess(dsl, entityId, from, until);
     }

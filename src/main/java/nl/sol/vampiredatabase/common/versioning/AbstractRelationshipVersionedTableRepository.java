@@ -10,7 +10,7 @@ import org.jooq.Field;
 import org.jooq.Table;
 
 public abstract class AbstractRelationshipVersionedTableRepository<
-    T extends VersionedEntity, W extends VersionedWriteRequest>
+        T extends VersionedEntity, W extends VersionedWriteRequest>
     extends AbstractVersionedTableRepository<T, W> {
 
   protected AbstractRelationshipVersionedTableRepository() {}

@@ -31,7 +31,9 @@ public class IndexBoonService {
   }
 
   public IndexBoon getById(UUID id) {
-    return repository.findById(dsl, id).orElseThrow(() -> new NoSuchElementException("Boon type not found"));
+    return repository
+        .findById(dsl, id)
+        .orElseThrow(() -> new NoSuchElementException("Boon type not found"));
   }
 
   public IndexBoon getById(UUID id, String languageId) {

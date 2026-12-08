@@ -33,11 +33,20 @@ public class IndexBoonRepository {
     return dsl.select(INDEX_BOON.ID, displayName)
         .from(INDEX_BOON)
         .leftJoin(requestedTranslation)
-        .on(requestedTranslation.INDEX_ID.eq(INDEX_BOON.ID).and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
+        .on(
+            requestedTranslation
+                .INDEX_ID
+                .eq(INDEX_BOON.ID)
+                .and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
         .leftJoin(englishTranslation)
-        .on(englishTranslation.INDEX_ID.eq(INDEX_BOON.ID).and(englishTranslation.LANGUAGE_ID.eq("EN")))
+        .on(
+            englishTranslation
+                .INDEX_ID
+                .eq(INDEX_BOON.ID)
+                .and(englishTranslation.LANGUAGE_ID.eq("EN")))
         .orderBy(INDEX_BOON.SIZE.asc(), displayName.asc())
-        .fetch(record -> new IndexBoonReference(record.get(INDEX_BOON.ID), record.get(displayName)));
+        .fetch(
+            record -> new IndexBoonReference(record.get(INDEX_BOON.ID), record.get(displayName)));
   }
 
   public Optional<IndexBoon> findById(DSLContext dsl, UUID id) {
@@ -56,13 +65,24 @@ public class IndexBoonRepository {
     return dsl.select(INDEX_BOON.ID, displayName, INDEX_BOON.SIZE)
         .from(INDEX_BOON)
         .leftJoin(requestedTranslation)
-        .on(requestedTranslation.INDEX_ID.eq(INDEX_BOON.ID).and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
+        .on(
+            requestedTranslation
+                .INDEX_ID
+                .eq(INDEX_BOON.ID)
+                .and(requestedTranslation.LANGUAGE_ID.eq(languageId)))
         .leftJoin(englishTranslation)
-        .on(englishTranslation.INDEX_ID.eq(INDEX_BOON.ID).and(englishTranslation.LANGUAGE_ID.eq("EN")))
+        .on(
+            englishTranslation
+                .INDEX_ID
+                .eq(INDEX_BOON.ID)
+                .and(englishTranslation.LANGUAGE_ID.eq("EN")))
         .where(INDEX_BOON.ID.eq(id))
         .fetchOptional(
             record ->
-                new IndexBoon(record.get(INDEX_BOON.ID), record.get(displayName), record.get(INDEX_BOON.SIZE)));
+                new IndexBoon(
+                    record.get(INDEX_BOON.ID),
+                    record.get(displayName),
+                    record.get(INDEX_BOON.SIZE)));
   }
 
   public IndexBoon insert(DSLContext dsl, IndexBoonWriteRequest request) {
@@ -97,7 +117,8 @@ public class IndexBoonRepository {
   }
 
   private IndexBoon mapRecord(Record record) {
-    return new IndexBoon(record.get(INDEX_BOON.ID), record.get(INDEX_BOON.NAME), record.get(INDEX_BOON.SIZE));
+    return new IndexBoon(
+        record.get(INDEX_BOON.ID), record.get(INDEX_BOON.NAME), record.get(INDEX_BOON.SIZE));
   }
 
   private void upsertEnglishTranslation(DSLContext dsl, UUID boonId, String input) {

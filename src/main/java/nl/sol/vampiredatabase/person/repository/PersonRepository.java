@@ -33,19 +33,30 @@ public class PersonRepository
   }
 
   @Override
-  protected VersionedInsertSpec insertSpec(UUID versionId, UUID entityId, PersonWriteRequest request) {
+  protected VersionedInsertSpec insertSpec(
+      UUID versionId, UUID entityId, PersonWriteRequest request) {
     return new VersionedInsertSpec(
         PERSON,
         new Field<?>[] {
-          PERSON.ID, PERSON.ENTITY_ID, PERSON.INDEX_DATA_SECURITY_ID, PERSON.PRIVACY_IND, PERSON.CURRENT_IND
+          PERSON.ID,
+          PERSON.ENTITY_ID,
+          PERSON.INDEX_DATA_SECURITY_ID,
+          PERSON.PRIVACY_IND,
+          PERSON.CURRENT_IND
         },
-        new Object[] {versionId, entityId, request.indexDataSecurityId(), request.privacyInd(), true});
+        new Object[] {
+          versionId, entityId, request.indexDataSecurityId(), request.privacyInd(), true
+        });
   }
 
   @Override
   protected Field<?>[] selectFields() {
     return versionedSelectFields(
-        PERSON.ID, ENTITY_ID_FIELD, PERSON.INDEX_DATA_SECURITY_ID, PERSON.PRIVACY_IND, PERSON.CURRENT_IND);
+        PERSON.ID,
+        ENTITY_ID_FIELD,
+        PERSON.INDEX_DATA_SECURITY_ID,
+        PERSON.PRIVACY_IND,
+        PERSON.CURRENT_IND);
   }
 
   @Override
@@ -62,7 +73,8 @@ public class PersonRepository
         Boolean.TRUE.equals(record.get(PERSON.CURRENT_IND)));
   }
 
-  public List<PersonVersion> findAllByEntityId(org.jooq.DSLContext dsl, UUID entityId, UUID callerUserId) {
+  public List<PersonVersion> findAllByEntityId(
+      org.jooq.DSLContext dsl, UUID entityId, UUID callerUserId) {
     return findAllByRelation(dsl, ENTITY_ID_FIELD, entityId, callerUserId);
   }
 
@@ -71,7 +83,9 @@ public class PersonRepository
         .from(PERSON)
         .join(nl.sol.vampiredatabase.jooq.Tables.METADATA)
         .on(
-            nl.sol.vampiredatabase.jooq.Tables.METADATA.ITEM_TYPE.eq("person")
+            nl.sol.vampiredatabase.jooq.Tables.METADATA
+                .ITEM_TYPE
+                .eq("person")
                 .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.ITEM_ID.eq(PERSON.ID))
                 .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.SEEN_UNTIL.eq(openEnded())))
         .leftJoin(lastEditUser())
@@ -79,28 +93,37 @@ public class PersonRepository
         .leftJoin(nextEditUser())
         .on(nextEditUserIdField().eq(nl.sol.vampiredatabase.jooq.Tables.METADATA.DELETED_BY))
         .where(PERSON.CURRENT_IND.eq(true))
-        .and(PERSON.PRIVACY_IND.eq(false).or(nl.sol.vampiredatabase.jooq.Tables.METADATA.CREATED_BY.eq(callerUserId)))
+        .and(
+            PERSON
+                .PRIVACY_IND
+                .eq(false)
+                .or(nl.sol.vampiredatabase.jooq.Tables.METADATA.CREATED_BY.eq(callerUserId)))
         .orderBy(ENTITY_ID_FIELD.asc())
         .fetch(this::mapRecord);
   }
 
   public Optional<UUID> findEntityIdByVersionId(org.jooq.DSLContext dsl, UUID versionId) {
     return Optional.ofNullable(
-        dsl.select(ENTITY_ID_FIELD).from(PERSON).where(PERSON.ID.eq(versionId)).fetchOne(ENTITY_ID_FIELD));
+        dsl.select(ENTITY_ID_FIELD)
+            .from(PERSON)
+            .where(PERSON.ID.eq(versionId))
+            .fetchOne(ENTITY_ID_FIELD));
   }
 
   public boolean existsCurrentByEntityId(org.jooq.DSLContext dsl, UUID entityId) {
-    return dsl.fetchExists(
-        PERSON, ENTITY_ID_FIELD.eq(entityId).and(PERSON.CURRENT_IND.eq(true)));
+    return dsl.fetchExists(PERSON, ENTITY_ID_FIELD.eq(entityId).and(PERSON.CURRENT_IND.eq(true)));
   }
 
-  public Optional<PersonVersion> findCurrentByEntityIdAnyAccess(org.jooq.DSLContext dsl, UUID entityId) {
+  public Optional<PersonVersion> findCurrentByEntityIdAnyAccess(
+      org.jooq.DSLContext dsl, UUID entityId) {
     Record record =
         dsl.select(selectFields())
             .from(PERSON)
             .join(nl.sol.vampiredatabase.jooq.Tables.METADATA)
             .on(
-                nl.sol.vampiredatabase.jooq.Tables.METADATA.ITEM_TYPE.eq("person")
+                nl.sol.vampiredatabase.jooq.Tables.METADATA
+                    .ITEM_TYPE
+                    .eq("person")
                     .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.ITEM_ID.eq(PERSON.ID))
                     .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.SEEN_UNTIL.eq(openEnded())))
             .leftJoin(lastEditUser())
@@ -120,7 +143,9 @@ public class PersonRepository
             .from(PERSON)
             .join(nl.sol.vampiredatabase.jooq.Tables.METADATA)
             .on(
-                nl.sol.vampiredatabase.jooq.Tables.METADATA.ITEM_TYPE.eq("person")
+                nl.sol.vampiredatabase.jooq.Tables.METADATA
+                    .ITEM_TYPE
+                    .eq("person")
                     .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.ITEM_ID.eq(PERSON.ID))
                     .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.SEEN_FROM.le(timestamp))
                     .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.SEEN_UNTIL.gt(timestamp)))
@@ -139,7 +164,9 @@ public class PersonRepository
         .from(PERSON)
         .join(nl.sol.vampiredatabase.jooq.Tables.METADATA)
         .on(
-            nl.sol.vampiredatabase.jooq.Tables.METADATA.ITEM_TYPE.eq("person")
+            nl.sol.vampiredatabase.jooq.Tables.METADATA
+                .ITEM_TYPE
+                .eq("person")
                 .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.ITEM_ID.eq(PERSON.ID))
                 .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.SEEN_FROM.lt(until))
                 .and(nl.sol.vampiredatabase.jooq.Tables.METADATA.SEEN_UNTIL.gt(from)))
