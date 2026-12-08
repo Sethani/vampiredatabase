@@ -28,7 +28,7 @@
         <quarkus.platform.version>3.32.3</quarkus.platform.version>
         <skipITs>true</skipITs>
         <surefire-plugin.version>3.5.4</surefire-plugin.version>
-        <testcontainers.version>1.21.3</testcontainers.version>
+        <testcontainers.version>1.21.4</testcontainers.version>
         <jooq.db.url>jdbc:postgresql://localhost:5432/vampiredatabase</jooq.db.url>
         <jooq.db.username>vampire</jooq.db.username>
         <jooq.db.password>vampire</jooq.db.password>
