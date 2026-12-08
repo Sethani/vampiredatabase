@@ -9,3 +9,9 @@ backups
 .certs
 sampleusers/dev
 temp
+
+data
+secrets
+.deploy.lock
+.vps-migration-active
+.vps-active

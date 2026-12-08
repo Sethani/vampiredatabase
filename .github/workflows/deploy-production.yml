@@ -11,6 +11,7 @@ on:
         type: choice
         options:
           - check-runner
+          - check-vps
           - deploy
         default: check-runner
 
@@ -35,11 +36,11 @@ jobs:
       - name: Validate deployment selectors
         shell: bash
         run: |
-          case "$DEPLOY_TRANSPORT" in ''|ssh|runner) ;; *) echo 'Invalid PROD_DEPLOY_TRANSPORT'; exit 1 ;; esac
+          case "$DEPLOY_TRANSPORT" in ''|ssh|runner|vps) ;; *) echo 'Invalid PROD_DEPLOY_TRANSPORT'; exit 1 ;; esac
           case "$WEB_MODE" in ''|certbot|tunnel|tunnel-container) ;; *) echo 'Invalid PROD_WEB_MODE'; exit 1 ;; esac
           case "$PROD_DEPLOY_MODE" in powershell|sh) ;; *) echo 'Invalid PROD_DEPLOY_MODE'; exit 1 ;; esac
-          if { [ "$WEB_MODE" = tunnel ] || [ "$WEB_MODE" = tunnel-container ]; } && [ "$DEPLOY_TRANSPORT" != runner ]; then
-            echo 'Tunnel deployment requires runner transport; restore certbot mode for SSH rollback'
+          if { [ "$WEB_MODE" = tunnel ] || [ "$WEB_MODE" = tunnel-container ]; } && [ "$DEPLOY_TRANSPORT" != runner ] && [ "$DEPLOY_TRANSPORT" != vps ]; then
+            echo 'Tunnel deployment requires runner or vps transport; restore certbot mode for SSH rollback'
             exit 1
           fi
 
@@ -77,7 +78,7 @@ jobs:
 
   deploy-runner:
     needs: validate-config
-    if: github.ref == 'refs/heads/production' && (inputs.operation == 'check-runner' || (vars.PROD_DEPLOY_TRANSPORT == 'runner' && (github.event_name == 'push' || inputs.operation == 'deploy')))
+    if: github.ref == 'refs/heads/production' && ((inputs.operation == 'check-runner' && vars.PROD_DEPLOY_TRANSPORT != 'vps') || (vars.PROD_DEPLOY_TRANSPORT == 'runner' && (github.event_name == 'push' || inputs.operation == 'deploy')))
     runs-on: [self-hosted, Windows, vampire-prod]
     timeout-minutes: 45
     env:
@@ -189,3 +190,30 @@ jobs:
             Start-Sleep -Seconds 2
           }
           if (-not $ready) { throw 'Deployed API did not become ready; inspect logs and use documented rollback' }
+
+  deploy-vps:
+    needs: validate-config
+    if: github.ref == 'refs/heads/production' && vars.PROD_DEPLOY_TRANSPORT == 'vps' && (github.event_name == 'push' || inputs.operation == 'deploy' || inputs.operation == 'check-vps' || inputs.operation == 'check-runner')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VPS_SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
+      VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+      VPS_SSH_USER: ${{ secrets.VPS_SSH_USER }}
+      VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+      VPS_SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+      REQUESTED_OPERATION: ${{ inputs.operation }}
+    steps:
+      - name: Deploy or check the VPS through its project-restricted SSH key
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${VPS_SSH_HOST:?}" "${VPS_SSH_USER:?}" "${VPS_SSH_PRIVATE_KEY:?}" "${VPS_SSH_KNOWN_HOSTS:?}"
+          umask 077
+          key_dir=$(mktemp -d)
+          trap 'rm -rf -- "$key_dir"' EXIT
+          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$key_dir/key"
+          printf '%s\n' "$VPS_SSH_KNOWN_HOSTS" > "$key_dir/known_hosts"
+          operation="deploy $GITHUB_SHA"
+          if [[ "$REQUESTED_OPERATION" == check-vps || "$REQUESTED_OPERATION" == check-runner ]]; then operation=check; fi
+          ssh -T -i "$key_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$key_dir/known_hosts" -o ConnectTimeout=20 -p "${VPS_SSH_PORT:-22}" "$VPS_SSH_USER@$VPS_SSH_HOST" "$operation"
