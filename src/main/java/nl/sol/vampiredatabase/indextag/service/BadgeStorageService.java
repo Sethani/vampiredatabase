@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -53,7 +55,12 @@ public class BadgeStorageService {
       Files.createDirectories(directory);
 
       String generatedFilename = UUID.randomUUID() + extension;
-      Files.copy(uploadedFile, directory.resolve(generatedFilename), StandardCopyOption.REPLACE_EXISTING);
+      Path storedFile = directory.resolve(generatedFilename);
+      Files.copy(uploadedFile, storedFile, StandardCopyOption.REPLACE_EXISTING);
+      // Multipart temporary files are private (0600). Public badges must be readable by Nginx.
+      if (Files.getFileAttributeView(storedFile, PosixFileAttributeView.class) != null) {
+        Files.setPosixFilePermissions(storedFile, PosixFilePermissions.fromString("rw-r--r--"));
+      }
       return generatedFilename;
     } catch (BadRequestException exception) {
       throw exception;
