@@ -1,7 +1,7 @@
 # Standalone alternative to docker-compose.prod.yml; do not combine the two.
 services:
   web:
-    image: nginx:1.27-alpine
+    image: nginx:1.31-alpine
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
       interval: 5s
