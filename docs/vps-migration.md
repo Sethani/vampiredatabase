@@ -19,9 +19,9 @@ Linux `.env` gebruikt `JWT_KEY_DIRECTORY=./secrets/jwt`, `BADGE_DATA_PATH=./data
 
 ## Databasebeheer via SSH over Tailscale
 
-Deze wijziging is voorbereid voor een afzonderlijk goedgekeurde deployment; de live VPS is hiervoor niet aangepast. PostgreSQL krijgt alleen op de VPS-host `127.0.0.1:15432`. API en backup blijven intern `db:5432` gebruiken. Volume, credentials, backups, Docker-netwerken en Cloudflare-route blijven behouden. De andere Compose-omgevingen krijgen deze VPS-binding niet.
+PostgreSQL gebruikt op de VPS-host uitsluitend `127.0.0.1:15432`. API en backup blijven intern `db:5432` gebruiken. De bestaande SSH-over-Tailscale-inrichting blijft behouden. Persoonlijke PostgreSQL-accounts, database-auditing en de gecoördineerde applicatiewachtwoordrotatie staan in [database-access.md](database-access.md). De andere Compose-omgevingen krijgen deze VPS-binding niet.
 
-De tunnelgebruiker, aparte SSH-sleutel, toegestane port-forwarding en lokale Docker-tunnelclient worden afzonderlijk ingericht. SSH verbindt met het Tailscale-adres van de VPS; het remote forwardingdoel is altijd `127.0.0.1:15432`. Voor een gewone lokale SSH-client is het patroon:
+De afzonderlijk beheerde SSH-accounts, sleutels, port-forwarding en lokale tunnelclient worden niet door database-accountbeheer gewijzigd. SSH verbindt met het Tailscale-adres van de VPS; het remote forwardingdoel is altijd `127.0.0.1:15432`. Voor een gewone lokale SSH-client is het patroon:
 
 ```sh
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15433:127.0.0.1:15432 <tunnelgebruiker>@<vps-tailscale-adres>
