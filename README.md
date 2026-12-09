@@ -1,10 +1,16 @@
 # Vampire Database
 
+## Current workflow
+
+Production runs on the Debian VPS; [docs/vps-migration.md](docs/vps-migration.md) is the operational runbook. The Certbot/Windows production commands below are legacy/rollback material, not the current VPS procedure. Never run destructive production resets for bug reproduction.
+
+For GitHub bug investigation (#45), execution permissions, isolated synthetic accounts and browser regression tests, read [docs/bug-investigation.md](docs/bug-investigation.md). Start with `npm ci`, `npx playwright install chromium`, then `npm run browser:test`; use `npm run browser:up` for interactive investigation.
+
 ## Environment Model
 
 Development:
 
-- uses [`docker-compose.dev.yml`](/C:/code/vampiredatabase/docker-compose.dev.yml)
+- uses [`docker-compose.dev.yml`](docker-compose.dev.yml)
 - is destructive by design
 - uses temporary PostgreSQL storage
 - applies schema and baseline reference data
@@ -14,7 +20,7 @@ Development:
 
 Testing:
 
-- uses [`docker-compose.test.yml`](/C:/code/vampiredatabase/docker-compose.test.yml)
+- uses [`docker-compose.test.yml`](docker-compose.test.yml)
 - is destructive by design, just like development
 - uses temporary PostgreSQL storage
 - applies schema and baseline reference data
@@ -24,13 +30,12 @@ Testing:
 
 Production:
 
-- uses [`docker-compose.prod.yml`](/C:/code/vampiredatabase/docker-compose.prod.yml)
-- can optionally use [`docker-compose.prod.nolegacy.yml`](/C:/code/vampiredatabase/docker-compose.prod.nolegacy.yml) to suppress legacy import
+- uses `docker-compose.tunnel.yml`, `docker-compose.tunnel-container.yml` and `docker-compose.vps.yml` via `scripts/compose-vps.sh`
+- disables legacy import by default; the Certbot production files below are retained for rollback
 - keeps PostgreSQL data in a named Docker volume
-- writes database dumps into `./backups/`
+- writes database dumps into the configured `BACKUP_DATA_PATH` (VPS path recorded in the runbook; confirm runtime settings with the operator)
 - runs automated PostgreSQL backups in a dedicated `backup` service
-- bootstraps Let's Encrypt automatically inside the containers
-- keeps cert renewal running in the `certbot` container
+- uses a dedicated Cloudflare connector for public HTTPS, with private application/database networking and IPv4-loopback database administration only
 
 ## Repository Layout
 
@@ -100,7 +105,7 @@ docker compose -p vampiredatabase-dev -f docker-compose.dev.yml up -d --build --
 After startup:
 
 - frontend is available at `http://localhost:8085`
-- the PostgreSQL container listens on `localhost:5433` on the host
+- the PostgreSQL container defaults to `127.0.0.1:5432` on the host (`DEV_DB_PORT` overrides it)
 - inside the container network, PostgreSQL is still on `db:5432`
 - the dev database is recreated on each forced rebuild
 - fake seeded people default to `40`
@@ -148,7 +153,7 @@ Setup for test users:
 1. Put the shared test accounts in `sampleusers/test/`.
 2. Commit those JSON files so the whole team gets the same test logins.
 3. Point `TEST_USER_FOLDER` in `.env` to that folder, or leave the default value.
-4. Start the test stack with [`docker-compose.test.yml`](/C:/code/vampiredatabase/docker-compose.test.yml).
+4. Start the test stack with [`docker-compose.test.yml`](docker-compose.test.yml).
 
 Recommended test folder behavior:
 
@@ -246,7 +251,7 @@ Sample user bootstrap enabled. Folder: /app/sampleusers/current. Files: [...]
 Sample user applied from admin.json: Admin
 ```
 
-## Protocol: Start Prod
+## Legacy / rollback: Start Prod with Certbot
 
 Stop the existing production stack without deleting data:
 
@@ -279,9 +284,11 @@ docker compose -p vampiredatabase-prod -f docker-compose.prod.yml ps
 docker compose -p vampiredatabase-prod -f docker-compose.prod.yml logs --tail=200 api
 ```
 
-## Protocol: Automated Prod Backups
+## Legacy / rollback: Automated Prod Backups
 
-Production includes a dedicated `backup` service in [`docker-compose.prod.yml`](/C:/code/vampiredatabase/docker-compose.prod.yml). It runs cron inside its own container and writes dumps into the existing `./backups/` host mount.
+These are the base Compose defaults. The VPS runbook records daily backups and fourteen retained dumps through runtime configuration; an operator must confirm actual current schedule, retention and offsite copies.
+
+Production includes a dedicated `backup` service in [`docker-compose.prod.yml`](docker-compose.prod.yml). It runs cron inside its own container and writes dumps into the existing `./backups/` host mount.
 
 Behavior:
 
@@ -326,15 +333,15 @@ After first deploy, trigger one manual backup and confirm fresh dumps appear in 
 
 ## Protocol: Automated Prod Deploys
 
-Production deploy automation should target the documented production compose flow, not a separate compose stack.
+Current VPS deployment uses `scripts/deploy-vps.sh` and `scripts/compose-vps.sh`; see the VPS runbook. GitHub Actions deploys after an owner-approved merged same-repository `testing` to `production` PR, or an explicit manual operation on production. Direct pushes do not trigger this workflow. The following PowerShell/Certbot setup is retained only for legacy rollback.
 
 Server-side deploy script:
 
-- [`scripts/deploy-prod.ps1`](/C:/code/vampiredatabase/scripts/deploy-prod.ps1) is the default deploy script for the current Windows-hosted production setup
-- [`scripts/deploy-prod.sh`](/C:/code/vampiredatabase/scripts/deploy-prod.sh) fetches `origin/production`
+- [`scripts/deploy-prod.ps1`](scripts/deploy-prod.ps1) is the legacy Windows deploy script
+- [`scripts/deploy-prod.sh`](scripts/deploy-prod.sh) fetches `origin/production`
 - it hard-resets the checked-out server repo to that branch tip
-- it redeploys production with [`docker-compose.prod.yml`](/C:/code/vampiredatabase/docker-compose.prod.yml)
-- it can optionally include [`docker-compose.prod.nolegacy.yml`](/C:/code/vampiredatabase/docker-compose.prod.nolegacy.yml) when `USE_NOLEGACY_OVERRIDE=true`
+- it redeploys production with [`docker-compose.prod.yml`](docker-compose.prod.yml)
+- it can optionally include [`docker-compose.prod.nolegacy.yml`](docker-compose.prod.nolegacy.yml) when `USE_NOLEGACY_OVERRIDE=true`
 
 Default server command:
 
@@ -350,10 +357,10 @@ docker compose -p vampiredatabase-prod -f docker-compose.prod.yml up -d --build 
 
 GitHub Actions workflow:
 
-- [`.github/workflows/deploy-production.yml`](/C:/code/vampiredatabase/.github/workflows/deploy-production.yml) runs on pushes to `production`
+- [`.github/workflows/deploy-production.yml`](.github/workflows/deploy-production.yml) runs after merged `testing` to `production` PRs or manual dispatch; it does not run on direct pushes
 - it SSHes into the server and runs the deploy script in the checked-out repo
-- it defaults to the PowerShell deploy path for the current Windows production host
-- later, when production moves to Linux, set `PROD_DEPLOY_MODE=sh` in GitHub Actions secrets to switch over to [`scripts/deploy-prod.sh`](/C:/code/vampiredatabase/scripts/deploy-prod.sh)
+- the VPS path uses `PROD_DEPLOY_TRANSPORT=vps`; legacy PowerShell/sh transports remain available for separately approved rollback
+- `PROD_DEPLOY_MODE` controls legacy transport only; it is not the VPS migration selector
 
 Required GitHub Actions secrets:
 
@@ -364,19 +371,19 @@ Required GitHub Actions secrets:
 - optional: `PROD_SSH_PORT`
 - optional: `PROD_DEPLOY_MODE`
   - default is `powershell`
-  - set to `sh` after production moves to Linux
+  - set to `sh` only for the legacy SSH shell transport
 
 Recommended server setup:
 
 1. Clone this repository onto the server once.
 2. Create the real production `.env` in that server checkout.
-3. Verify the deploy command works on the current production host.
+3. For an explicitly approved legacy rollback, verify the selected legacy deploy command.
    On Windows:
    `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy-prod.ps1 -Branch production`
-   On Linux later:
+   For legacy Linux SSH transport:
    `sh scripts/deploy-prod.sh`
 4. Add the GitHub Actions secrets.
-5. Merge to `production` and let the workflow trigger the redeploy.
+5. Release only through an explicitly owner-approved `testing` to `production` PR with passing CI and acceptance checks.
 
 This avoids FTP completely. The server keeps one working checkout and always redeploys from the latest `production` branch state.
 
@@ -497,13 +504,7 @@ Destroy development stack and data:
 docker compose -p vampiredatabase-dev -f docker-compose.dev.yml down -v --remove-orphans
 ```
 
-Destroy production stack and data:
-
-```text
-docker compose -p vampiredatabase-prod -f docker-compose.prod.yml down -v --remove-orphans
-```
-
-Use those only when you intentionally want to wipe the database volume.
+Only reset disposable development data this way. Production volumes must be preserved; production recovery follows the separately approved VPS runbook. For the isolated browser environment use `npm run browser:down`, which verifies its own project marker before removing generated state.
 
 ## Commands In Depth
 
@@ -512,8 +513,8 @@ Use those only when you intentionally want to wipe the database volume.
 - `down --remove-orphans` stops the stack cleanly without deleting named volumes.
 - `down -v --remove-orphans` also deletes named volumes, which is why it is destructive in production.
 - `docker-compose.prod.nolegacy.yml` exists only to disable the production legacy import during restore or special bootstrap cases.
-- In dev, host PostgreSQL access is on `localhost:5433`, not `5432`, because `5432` remains the container-side port.
-- The production PostgreSQL service is not published to the host by compose; normal access is through the container network or `docker compose exec`.
+- In dev, host PostgreSQL defaults to `127.0.0.1:5432` (`DEV_DB_PORT` overrides it); Test defaults to `127.0.0.1:5434`.
+- Base production Compose does not publish PostgreSQL. The VPS override adds only `127.0.0.1:15432`; administrative access requires a separately configured SSH tunnel, never direct public/Tailscale database access.
 
 ## Notes
 
