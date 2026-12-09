@@ -49,9 +49,7 @@ try {
     if(command==='up'||command==='refresh') {
       if(command==='up'&&fs.existsSync(runner.activeFile)) {
         if(Object.keys(options).length)throw new Error('Snapshot already exists; use refresh for different inputs');
-        const state=runner.read();runner.validate(state);
-        if(runner.sql(runner.container(state,'db'),'SELECT project FROM snapshot_runtime.identity;')!==state.project)throw new Error('Snapshot database identity mismatch');
-        show(state);return;
+        show(await runner.resume(runner.read()));return;
       }
       let previous=fs.existsSync(runner.activeFile)?runner.read():null;
       const backup=options.backup??previous?.sourceBackup??path.join(process.env.OneDrive??path.join(process.env.USERPROFILE??process.env.HOME,'OneDrive'),'Backups/VampireDatabase/latest.dump');
@@ -82,7 +80,7 @@ try {
         const directory=path.join(root,'snapshot-browser');
         const file=path.resolve(directory,options.spec);
         if(options.spec.startsWith('-')||!file.startsWith(directory+path.sep)||!/[.]spec[.][cm]?[jt]s$/.test(file)||fs.realpathSync(file)!==file)throw new Error('Choose a regular spec file inside snapshot-browser');
-        args.push(file);
+        args.push(file.replaceAll('\\','/'));
       }
       runner.run(process.execPath,args,{env:childEnv});console.log('Snapshot browser checks passed. Private results: '+path.join(state.directory,'results'));return;
     }

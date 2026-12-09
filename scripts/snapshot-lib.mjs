@@ -185,6 +185,22 @@ export class SnapshotRunner {
       copy(assets);state.assets={capturedAt:manifest.capturedAt,sourceRevision:manifest.sourceRevision,files:manifest.files.length};
     } else state.assets={files:0,trackedOnly:true};
   }
+  async resume(state) {
+    this.stage='resume saved snapshot';this.validate(state);
+    this.compose(state,['up','-d','--no-build','--no-deps','db']);
+    const db=this.container(state,'db');await this.ready(db);
+    requireThat(this.sql(db,'SELECT project FROM snapshot_runtime.identity;')===state.project,'Saved snapshot database identity mismatch');
+    this.compose(state,['up','-d','--no-build','--no-deps','api','web']);
+    this.compose(state,['exec','-T','web','nginx','-t']);
+    this.compose(state,['exec','-T','web','nginx','-s','reload']);
+    const binding=this.compose(state,['port','web','80']);requireThat(/^127\.0\.0\.1:\d+$/.test(binding),'Unexpected resumed web binding');
+    state.baseURL=`http://${binding}`;
+    for(let i=0;i<120;i++){
+      try{if((await fetch(state.baseURL+'/api/health',{signal:AbortSignal.timeout(2000)})).ok){atomicPrivate(this.activeFile,state);return state}}catch{}
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+    throw new Error('Saved snapshot readiness timeout');
+  }
   async prepare({backup,metadata,assets,revision='origin/production',syntheticFixture=false,baselineOf=null}) {
     requireThat(!process.env.CI||syntheticFixture,'CI may use synthetic snapshot fixtures only');
     requireThat(!fs.existsSync(this.pendingFile),'Incomplete snapshot exists; clean up with snapshot:down --pending');

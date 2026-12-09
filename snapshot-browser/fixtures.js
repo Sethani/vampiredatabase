@@ -1,5 +1,6 @@
 import {test as base,expect} from '@playwright/test';
 import fs from 'node:fs';
+import {redact} from '../browser/private-output.js';
 import {state,accounts,selected} from './state.js';
 export {state,accounts,selected,expect};
 export const test=base.extend({page:async({page},use,testInfo)=>{
@@ -9,8 +10,8 @@ export const test=base.extend({page:async({page},use,testInfo)=>{
     const url=new URL(route.request().url());
     return url.origin===state.baseURL||['data:','blob:'].includes(url.protocol)?route.continue():route.abort('blockedbyclient');
   });
-  page.on('console',message=>{if(message.type()==='error')diagnostics.push({kind:'console-error',path:safePath(message.location().url)})});
-  page.on('pageerror',()=>diagnostics.push({kind:'page-error'}));
+  page.on('console',message=>{if(message.type()==='error')diagnostics.push({kind:'console-error',path:safePath(message.location().url),message:redact(message.text(),accounts)})});
+  page.on('pageerror',error=>diagnostics.push({kind:'page-error',message:redact(error.stack??error.message,accounts)}));
   page.on('requestfailed',request=>diagnostics.push({kind:'request-failed',path:safePath(request.url())}));
   page.on('response',response=>{if(response.status()>=400)diagnostics.push({kind:'http-error',status:response.status(),path:safePath(response.url())})});
   await use(page);

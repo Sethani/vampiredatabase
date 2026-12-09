@@ -67,6 +67,9 @@ try{
   assert.equal(state.backup.sha256,previousState.backup.sha256,'Saved-baseline reset lost the original backup identity');
   assert.equal(runner.sql(runner.container(state,'db'),'SELECT count(*) FROM person;'),String(original['public.person'].rows),'Refresh retained test mutations');
   assert.equal((await fetch(state.baseURL+'/api/health')).status,200);
+  runner.compose(state,['stop','web','api','db']);
+  await runner.resume(state);
+  assert.equal(runner.sql(runner.container(state,'db'),'SELECT count(*) FROM person;'),String(original['public.person'].rows),'Resume changed saved data');
   assert.deepEqual(runner.fingerprints(source),original,'Refresh modified the source database');
   assert.equal(await checksum(backup),sha,'Refresh modified the source archive');
   // Simulate the temporary memory-only container left by a killed preparation.
