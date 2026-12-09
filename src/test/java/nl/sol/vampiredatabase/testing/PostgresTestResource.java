@@ -26,7 +26,7 @@ public class PostgresTestResource implements QuarkusTestResourceLifecycleManager
     }
 
     postgres =
-        new PostgreSQLContainer<>(DockerImageName.parse("postgres:17-alpine"))
+        new PostgreSQLContainer<>(DockerImageName.parse("postgres:18-alpine"))
             .withDatabaseName("vampiredatabase_test")
             .withUsername("vampire")
             .withPassword("vampire");

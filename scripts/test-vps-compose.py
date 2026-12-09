@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE_FILES = ["docker-compose.tunnel.yml", "docker-compose.tunnel-container.yml"]
 
 
-def render(files, env_file):
+def render(files, env_file, overrides=None):
     env = {key: value for key, value in os.environ.items() if not key.startswith("COMPOSE_")}
     for filename in files:
         for key in re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)", (ROOT / filename).read_text()):
@@ -21,6 +21,7 @@ def render(files, env_file):
         JWT_KEY_DIRECTORY="./target/ci-placeholder-keys",
         TUNNEL_TOKEN="synthetic-ci-only",
     )
+    env.update(overrides or {})
     command = ["docker", "compose", "--env-file", str(env_file), "-p", "ci-vps-port-check"]
     for filename in files:
         command.extend(["-f", filename])
@@ -37,6 +38,12 @@ class VpsComposeTest(unittest.TestCase):
             env_file.write_text("")
             cls.base = render(BASE_FILES, env_file)
             cls.vps = render(BASE_FILES + ["docker-compose.vps.yml"], env_file)
+            cls.pg18 = render(BASE_FILES + ["docker-compose.vps.yml"], env_file, {
+                'POSTGRES_IMAGE': 'postgres:18-alpine',
+                'POSTGRES_DATA_VOLUME_NAME': 'ci-vps-port-check_postgres18-data',
+                'POSTGRES_DATA_MOUNT': '/var/lib/postgresql',
+                'POSTGRES_BACKUP_IMAGE': 'vampiredatabase-prod-backup:pg18',
+            })
 
     def test_only_host_binding_is_ipv4_loopback_postgres(self):
         bindings = [
@@ -70,6 +77,17 @@ class VpsComposeTest(unittest.TestCase):
                              ("cloudflared", "command")):
             with self.subTest(service=service, key=key):
                 self.assertEqual(self.vps["services"][service][key], self.base["services"][service][key])
+
+    def test_major_upgrade_requires_explicit_runtime_selectors(self):
+        self.assertTrue(self.vps['services']['db']['image'].startswith('postgres:17-'))
+        self.assertEqual(self.pg18['services']['db']['image'], 'postgres:18-alpine')
+        self.assertEqual(self.pg18['volumes']['postgres-data']['name'], 'ci-vps-port-check_postgres18-data')
+        self.assertEqual(self.pg18['services']['db']['volumes'][0]['target'], '/var/lib/postgresql')
+        self.assertEqual(self.pg18['services']['db']['ports'], self.vps['services']['db']['ports'])
+        self.assertEqual(self.pg18['services']['backup']['build']['args']['POSTGRES_IMAGE'], 'postgres:18-alpine')
+        self.assertEqual(self.pg18['services']['backup']['image'], 'vampiredatabase-prod-backup:pg18')
+        for service in ('api', 'web', 'cloudflared'):
+            self.assertEqual(self.pg18['services'][service], self.vps['services'][service])
 
 
 if __name__ == "__main__":
