@@ -6,6 +6,8 @@ Production runs on the Debian VPS; [docs/vps-migration.md](docs/vps-migration.md
 
 For GitHub bug investigation (#45), execution permissions, isolated synthetic accounts and browser regression tests, read [docs/bug-investigation.md](docs/bug-investigation.md). Start with `npm ci`, `npx playwright install chromium`, then `npm run browser:test`; use `npm run browser:up` for interactive investigation.
 
+Offsite database backup (#41): [docs/offsite-backup.md](docs/offsite-backup.md) describes the laptop's hourly Tailscale pull, keeping one checksum-verified `latest.dump` in `OneDrive\Backups\VampireDatabase`.
+
 ## Environment Model
 
 Development:

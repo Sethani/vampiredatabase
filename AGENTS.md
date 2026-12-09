@@ -31,3 +31,10 @@
 - Interactive synthetic environment: `npm run browser:up`; inspect with `browser:status` and `browser:logs`; remove only that environment with `browser:down`.
 - Docker/browser execution may need a narrowly scoped approval outside the sandbox. Never change Docker security or assume local access establishes cloud access.
 - Preserve existing Dev/Test and unrelated containers. Never use production endpoints/data/credentials for reproduction; never print generated account passwords or signing keys.
+
+## Offsite backups (#41)
+
+- Read [docs/offsite-backup.md](docs/offsite-backup.md). The installed laptop task maintains one newest verified database dump in OneDrive; it does not change VPS retention or historical migration archives.
+- Run `node --test scripts/test-offsite-backup.mjs` for synthetic regression checks. CI must never run the live puller or task installer.
+- Production-derived dumps are private recovery data, separate from the synthetic #45 workflow. Restore verification uses an isolated no-network PostgreSQL container, then removes only that verifier.
+- The live local task is installed outside this checkout. Updating repository scripts does not update the installed runtime until its scoped installer is explicitly run.
