@@ -21,12 +21,12 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Filters that decide which people are included in the result set.")
 @JsonTypeName("PersonSearchFilters")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class PersonSearchFilters   {
   private UUID id;
   private String anyData;
-  private @Valid List<@Valid InfoFilter> infos = new ArrayList<>();
-  private @Valid List<@Valid TagFilter> tags = new ArrayList<>();
+  private List<@Valid InfoFilter> infos = new ArrayList<>();
+  private List<@Valid TagFilter> tags = new ArrayList<>();
 
   public PersonSearchFilters() {
   }
@@ -80,7 +80,7 @@ public class PersonSearchFilters   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
   @JsonProperty("infos")
-  @Valid public List<@Valid InfoFilter> getInfos() {
+  public List<@Valid InfoFilter> getInfos() {
     return infos;
   }
 
@@ -115,7 +115,7 @@ public class PersonSearchFilters   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
   @JsonProperty("tags")
-  @Valid public List<@Valid TagFilter> getTags() {
+  public List<@Valid TagFilter> getTags() {
     return tags;
   }
 
@@ -179,12 +179,8 @@ public class PersonSearchFilters   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

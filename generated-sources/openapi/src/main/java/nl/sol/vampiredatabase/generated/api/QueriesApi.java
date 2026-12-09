@@ -9,7 +9,6 @@ import jakarta.ws.rs.core.Response;
 
 
 
-
 import java.io.InputStream;
 import java.util.Map;
 import java.util.List;
@@ -32,7 +31,7 @@ import jakarta.validation.Valid;
     )
 })
 @Path("/api/queries/person/search")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public interface QueriesApi {
 
     @POST
@@ -54,5 +53,7 @@ public interface QueriesApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response searchPerson(@Valid @NotNull PersonSearchRequest personSearchRequest);
+    Response searchPerson(@Valid @NotNull PersonSearchRequest personSearchRequest
+);
+
 }

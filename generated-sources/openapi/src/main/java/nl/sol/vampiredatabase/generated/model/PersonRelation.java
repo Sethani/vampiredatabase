@@ -23,15 +23,15 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Either a lightweight person reference or a recursively expanded person object.")
 @JsonTypeName("PersonRelation")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class PersonRelation   {
   private UUID id;
   private String displayName;
   private Integer level;
   private UUID indexDataSecurityId;
   private Boolean privacyInd;
-  private @Valid List<@Valid Info> infos = new ArrayList<>();
-  private @Valid List<@Valid Tag> tags = new ArrayList<>();
+  private List<@Valid Info> infos = new ArrayList<>();
+  private List<@Valid Tag> tags = new ArrayList<>();
 
   public PersonRelation() {
   }
@@ -159,7 +159,7 @@ public class PersonRelation   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
   @JsonProperty(required = true, value = "infos")
-  @NotNull @Valid public List<@Valid Info> getInfos() {
+  @NotNull public List<@Valid Info> getInfos() {
     return infos;
   }
 
@@ -194,7 +194,7 @@ public class PersonRelation   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
   @JsonProperty(required = true, value = "tags")
-  @NotNull @Valid public List<@Valid Tag> getTags() {
+  @NotNull public List<@Valid Tag> getTags() {
     return tags;
   }
 
@@ -264,12 +264,8 @@ public class PersonRelation   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

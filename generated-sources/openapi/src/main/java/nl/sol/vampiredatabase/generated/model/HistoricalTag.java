@@ -20,13 +20,13 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Historical tag value with change highlighting for the latest revision step.")
 @JsonTypeName("HistoricalTag")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class HistoricalTag   {
   private UUID id;
   private String name;
   private Boolean currentInd;
   private HistoricalTagTarget target;
-  private @Valid List<@Valid HistoricalTag> children = new ArrayList<>();
+  private List<@Valid HistoricalTag> children = new ArrayList<>();
   private Boolean wasEditedInLastRevision;
 
   public HistoricalTag() {
@@ -131,7 +131,7 @@ public class HistoricalTag   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
   @JsonProperty("children")
-  @Valid public List<@Valid HistoricalTag> getChildren() {
+  public List<@Valid HistoricalTag> getChildren() {
     return children;
   }
 
@@ -218,12 +218,8 @@ public class HistoricalTag   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

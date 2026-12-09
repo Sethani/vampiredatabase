@@ -17,7 +17,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("CurrentUserResponse")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class CurrentUserResponse   {
   private UUID id;
   private String username;
@@ -26,7 +26,7 @@ public class CurrentUserResponse   {
   private UUID personEntityId;
   private String stylesheet;
   private Boolean active;
-  private @Valid List<String> permissions = new ArrayList<>();
+  private List<String> permissions = new ArrayList<>();
 
   public CurrentUserResponse() {
   }
@@ -263,12 +263,8 @@ public class CurrentUserResponse   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-
