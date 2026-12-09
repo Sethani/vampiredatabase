@@ -26,13 +26,14 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
@@ -230,7 +231,7 @@ public class TranslationsTags extends TableImpl<TranslationsTagsRecord> {
      */
     @Override
     public TranslationsTags where(Condition condition) {
-        return new TranslationsTags(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new TranslationsTags(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -297,7 +298,7 @@ public class TranslationsTags extends TableImpl<TranslationsTagsRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public TranslationsTags whereExists(Select<?> select) {
+    public TranslationsTags whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -305,7 +306,7 @@ public class TranslationsTags extends TableImpl<TranslationsTagsRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public TranslationsTags whereNotExists(Select<?> select) {
+    public TranslationsTags whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

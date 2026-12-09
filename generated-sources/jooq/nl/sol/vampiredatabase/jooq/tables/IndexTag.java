@@ -33,10 +33,10 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
@@ -110,7 +110,7 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
     /**
      * The column <code>public.index_tag.view_order</code>.
      */
-    public final TableField<IndexTagRecord, Integer> VIEW_ORDER = createField(DSL.name("view_order"), SQLDataType.INTEGER.nullable(false).identity(true), this, "");
+    public final TableField<IndexTagRecord, Integer> VIEW_ORDER = createField(DSL.name("view_order"), SQLDataType.INTEGER.nullable(false).generatedByDefaultAsIdentity(), this, "");
 
     /**
      * The column <code>public.index_tag.badge_filename</code>.
@@ -400,7 +400,7 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
      */
     @Override
     public IndexTag where(Condition condition) {
-        return new IndexTag(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new IndexTag(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -467,7 +467,7 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public IndexTag whereExists(Select<?> select) {
+    public IndexTag whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -475,7 +475,7 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public IndexTag whereNotExists(Select<?> select) {
+    public IndexTag whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }
