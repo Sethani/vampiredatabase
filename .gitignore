@@ -40,6 +40,10 @@ nb-configuration.xml
 *.rej
 
 # Local environment
+.browser-testing/
+.browser-results/
+playwright-report/
+node_modules/
 .env
 /backups/
 /sampleusers/dev/*

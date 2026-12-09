@@ -1,0 +1,61 @@
+name: Report a problem
+description: Tell us what went wrong in Vampire Database. Technical knowledge is not required.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please leave out passwords, private contact details and other sensitive information. Hide these in screenshots too."
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to do?
+      placeholder: For example, add someone to a gathering.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make the problem happen?
+      description: Tell us which page you opened and what you clicked or entered, in order.
+      placeholder: "1. Open …\n2. Click …\n3. …"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include an error message if one appeared.
+    validations:
+      required: true
+  - type: input
+    id: affected
+    attributes:
+      label: Which character, page or feature was involved?
+      description: Use a fictional character name or page name; avoid private personal information.
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Only happened once
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots (optional)
+      description: Drag pictures here if they help explain the problem. Hide sensitive information first.
+  - type: textarea
+    id: optional
+    attributes:
+      label: Anything else? (optional)
+      description: For example, approximate time, phone or computer, browser, or whether someone else saw it too. You do not need to look up technical details.

@@ -15,6 +15,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  browser:
+    name: Synthetic Chromium smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/test-browser-output.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run browser:test
+      - name: Clean up only the browser project
+        if: always()
+        run: npm run browser:down
+
   java:
     name: Java build and tests
     runs-on: ubuntu-latest

@@ -1,0 +1,9 @@
+{
+  "reader": { "rights": ["Read"], "data-security": "None" },
+  "writer": { "rights": ["Read", "Write"], "data-security": "None" },
+  "creator": { "rights": ["Read", "Write"], "data-security": "None" },
+  "keeper": { "rights": ["Read", "Write", "Keeper"], "data-security": ["Keeper"] },
+  "developer": { "rights": ["Read", "Developer"], "data-security": "None" },
+  "admin": { "rights": ["Read", "Write", "Admin"], "data-security": "None" },
+  "owner": { "rights": ["Read", "Write", "Owner"], "data-security": "All" }
+}
