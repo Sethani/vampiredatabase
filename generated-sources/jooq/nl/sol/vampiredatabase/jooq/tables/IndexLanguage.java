@@ -35,13 +35,14 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
@@ -329,7 +330,7 @@ public class IndexLanguage extends TableImpl<IndexLanguageRecord> {
      */
     @Override
     public IndexLanguage where(Condition condition) {
-        return new IndexLanguage(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new IndexLanguage(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -396,7 +397,7 @@ public class IndexLanguage extends TableImpl<IndexLanguageRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public IndexLanguage whereExists(Select<?> select) {
+    public IndexLanguage whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -404,7 +405,7 @@ public class IndexLanguage extends TableImpl<IndexLanguageRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public IndexLanguage whereNotExists(Select<?> select) {
+    public IndexLanguage whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

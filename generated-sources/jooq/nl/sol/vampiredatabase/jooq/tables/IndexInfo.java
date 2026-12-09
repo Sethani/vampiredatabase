@@ -31,13 +31,14 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
@@ -82,7 +83,7 @@ public class IndexInfo extends TableImpl<IndexInfoRecord> {
     /**
      * The column <code>public.index_info.view_order</code>.
      */
-    public final TableField<IndexInfoRecord, Integer> VIEW_ORDER = createField(DSL.name("view_order"), SQLDataType.INTEGER.nullable(false).identity(true), this, "");
+    public final TableField<IndexInfoRecord, Integer> VIEW_ORDER = createField(DSL.name("view_order"), SQLDataType.INTEGER.nullable(false).generatedByDefaultAsIdentity(), this, "");
 
     /**
      * The column <code>public.index_info.base_info</code>.
@@ -297,7 +298,7 @@ public class IndexInfo extends TableImpl<IndexInfoRecord> {
      */
     @Override
     public IndexInfo where(Condition condition) {
-        return new IndexInfo(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new IndexInfo(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -364,7 +365,7 @@ public class IndexInfo extends TableImpl<IndexInfoRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public IndexInfo whereExists(Select<?> select) {
+    public IndexInfo whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -372,7 +373,7 @@ public class IndexInfo extends TableImpl<IndexInfoRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public IndexInfo whereNotExists(Select<?> select) {
+    public IndexInfo whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }
