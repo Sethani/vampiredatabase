@@ -26,13 +26,14 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
@@ -235,7 +236,7 @@ public class UserPersonSearchLayoutTagCategory extends TableImpl<UserPersonSearc
      */
     @Override
     public UserPersonSearchLayoutTagCategory where(Condition condition) {
-        return new UserPersonSearchLayoutTagCategory(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new UserPersonSearchLayoutTagCategory(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -302,7 +303,7 @@ public class UserPersonSearchLayoutTagCategory extends TableImpl<UserPersonSearc
      * Create an inline derived table from this table
      */
     @Override
-    public UserPersonSearchLayoutTagCategory whereExists(Select<?> select) {
+    public UserPersonSearchLayoutTagCategory whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -310,7 +311,7 @@ public class UserPersonSearchLayoutTagCategory extends TableImpl<UserPersonSearc
      * Create an inline derived table from this table
      */
     @Override
-    public UserPersonSearchLayoutTagCategory whereNotExists(Select<?> select) {
+    public UserPersonSearchLayoutTagCategory whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }
