@@ -33,6 +33,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -83,7 +84,7 @@ public class SiteElements extends TableImpl<SiteElementsRecord> {
     }
 
     private SiteElements(Name alias, Table<SiteElementsRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -136,7 +137,7 @@ public class SiteElements extends TableImpl<SiteElementsRecord> {
 
         @Override
         public SiteElementsPath as(Table<?> alias) {
-            return new SiteElementsPath(alias.getQualifiedName(), this);
+            return new SiteElementsPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -188,7 +189,7 @@ public class SiteElements extends TableImpl<SiteElementsRecord> {
 
     @Override
     public SiteElements as(Table<?> alias) {
-        return new SiteElements(alias.getQualifiedName(), this);
+        return new SiteElements(alias.getUnqualifiedName(), this);
     }
 
     /**

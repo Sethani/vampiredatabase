@@ -97,6 +97,6 @@ public class UserPersonSearchLayoutTagCategoryRecord extends UpdatableRecordImpl
         setUserPersonSearchLayoutId(userPersonSearchLayoutId);
         setIndexCategoryId(indexCategoryId);
         setDisplayOrder(displayOrder);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

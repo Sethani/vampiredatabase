@@ -181,6 +181,6 @@ public class InfoRecord extends UpdatableRecordImpl<InfoRecord> {
         setCurrentInd(currentInd);
         setPersonEntityId(personEntityId);
         setStatusCurrentInd(statusCurrentInd);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

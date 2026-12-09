@@ -35,6 +35,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -115,7 +116,7 @@ public class Tag extends TableImpl<TagRecord> {
     }
 
     private Tag(Name alias, Table<TagRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -168,7 +169,7 @@ public class Tag extends TableImpl<TagRecord> {
 
         @Override
         public TagPath as(Table<?> alias) {
-            return new TagPath(alias.getQualifiedName(), this);
+            return new TagPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -243,7 +244,7 @@ public class Tag extends TableImpl<TagRecord> {
 
     @Override
     public Tag as(Table<?> alias) {
-        return new Tag(alias.getQualifiedName(), this);
+        return new Tag(alias.getUnqualifiedName(), this);
     }
 
     /**

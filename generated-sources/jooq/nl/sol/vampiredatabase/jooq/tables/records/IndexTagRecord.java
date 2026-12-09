@@ -196,6 +196,6 @@ public class IndexTagRecord extends UpdatableRecordImpl<IndexTagRecord> {
         setRankPoints(rankPoints);
         setViewOrder(viewOrder);
         setBadgeFilename(badgeFilename);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -13,6 +13,7 @@
 - Use Java 25 and the Maven wrapper or Maven. Run mvn -B -ntp -DskipITs=false verify; the existing Quarkus tests use a temporary PostgreSQL 17 Testcontainers database.
 - Check Compose configurations and build images with synthetic CI credentials and isolated project names. CI must never connect to the production database, SSH host or Cloudflare tunnel.
 - Treat jOOQ and OpenAPI generator upgrades individually. Review generated-source changes and run all applicable tests. Do not silently discard tracked generated sources.
+- PostgreSQL remains version 17. The jOOQ open-source 3.20 line supports it; 3.21 requires PostgreSQL 18. Check the [upstream database support matrix](https://www.jooq.org/download/support-matrix) before accepting a new jOOQ minor line; a dependency update does not authorize a database major upgrade.
 - Do not merge a failing or unverified dependency update. Keep unrelated dependency upgrades separate.
 
 ## Production safety

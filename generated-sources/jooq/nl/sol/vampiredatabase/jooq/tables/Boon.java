@@ -37,6 +37,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -122,7 +123,7 @@ public class Boon extends TableImpl<BoonRecord> {
     }
 
     private Boon(Name alias, Table<BoonRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -175,7 +176,7 @@ public class Boon extends TableImpl<BoonRecord> {
 
         @Override
         public BoonPath as(Table<?> alias) {
-            return new BoonPath(alias.getQualifiedName(), this);
+            return new BoonPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -248,7 +249,7 @@ public class Boon extends TableImpl<BoonRecord> {
 
     @Override
     public Boon as(Table<?> alias) {
-        return new Boon(alias.getQualifiedName(), this);
+        return new Boon(alias.getUnqualifiedName(), this);
     }
 
     /**

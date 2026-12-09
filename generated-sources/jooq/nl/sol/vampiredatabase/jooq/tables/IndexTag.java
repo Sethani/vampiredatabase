@@ -16,7 +16,6 @@ import nl.sol.vampiredatabase.jooq.tables.IndexCategory.IndexCategoryPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexDataSecurity.IndexDataSecurityPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexEvent.IndexEventPath;
 import nl.sol.vampiredatabase.jooq.tables.IndexLanguage.IndexLanguagePath;
-import nl.sol.vampiredatabase.jooq.tables.IndexTag.IndexTagPath;
 import nl.sol.vampiredatabase.jooq.tables.Tag.TagPath;
 import nl.sol.vampiredatabase.jooq.tables.TranslationsTags.TranslationsTagsPath;
 import nl.sol.vampiredatabase.jooq.tables.records.IndexTagRecord;
@@ -42,6 +41,7 @@ import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
 import org.jooq.impl.Internal;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -122,7 +122,7 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
     }
 
     private IndexTag(Name alias, Table<IndexTagRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -175,7 +175,7 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
 
         @Override
         public IndexTagPath as(Table<?> alias) {
-            return new IndexTagPath(alias.getQualifiedName(), this);
+            return new IndexTagPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -368,7 +368,7 @@ public class IndexTag extends TableImpl<IndexTagRecord> {
 
     @Override
     public IndexTag as(Table<?> alias) {
-        return new IndexTag(alias.getQualifiedName(), this);
+        return new IndexTag(alias.getUnqualifiedName(), this);
     }
 
     /**

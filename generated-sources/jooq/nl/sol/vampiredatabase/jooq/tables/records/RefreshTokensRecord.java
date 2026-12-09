@@ -197,6 +197,6 @@ public class RefreshTokensRecord extends UpdatableRecordImpl<RefreshTokensRecord
         setLastUsedAt(lastUsedAt);
         setUserAgent(userAgent);
         setIpAddress(ipAddress);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

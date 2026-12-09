@@ -36,6 +36,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -111,7 +112,7 @@ public class Metadata extends TableImpl<MetadataRecord> {
     }
 
     private Metadata(Name alias, Table<MetadataRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -164,7 +165,7 @@ public class Metadata extends TableImpl<MetadataRecord> {
 
         @Override
         public MetadataPath as(Table<?> alias) {
-            return new MetadataPath(alias.getQualifiedName(), this);
+            return new MetadataPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -252,7 +253,7 @@ public class Metadata extends TableImpl<MetadataRecord> {
 
     @Override
     public Metadata as(Table<?> alias) {
-        return new Metadata(alias.getQualifiedName(), this);
+        return new Metadata(alias.getUnqualifiedName(), this);
     }
 
     /**

@@ -136,6 +136,6 @@ public class IndexEventRecord extends UpdatableRecordImpl<IndexEventRecord> {
         setDefaultDomainId(defaultDomainId);
         setDefaultHostTitleId(defaultHostTitleId);
         setXp(xp);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

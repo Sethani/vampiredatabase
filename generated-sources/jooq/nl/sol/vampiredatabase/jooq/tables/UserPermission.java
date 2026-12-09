@@ -33,6 +33,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -78,7 +79,7 @@ public class UserPermission extends TableImpl<UserPermissionRecord> {
     }
 
     private UserPermission(Name alias, Table<UserPermissionRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -131,7 +132,7 @@ public class UserPermission extends TableImpl<UserPermissionRecord> {
 
         @Override
         public UserPermissionPath as(Table<?> alias) {
-            return new UserPermissionPath(alias.getQualifiedName(), this);
+            return new UserPermissionPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -192,7 +193,7 @@ public class UserPermission extends TableImpl<UserPermissionRecord> {
 
     @Override
     public UserPermission as(Table<?> alias) {
-        return new UserPermission(alias.getQualifiedName(), this);
+        return new UserPermission(alias.getUnqualifiedName(), this);
     }
 
     /**

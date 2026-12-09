@@ -196,6 +196,6 @@ public class TagRecord extends UpdatableRecordImpl<TagRecord> {
         setPersonEntityId(personEntityId);
         setRelatedTagEntityId(relatedTagEntityId);
         setStatusCurrentInd(statusCurrentInd);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

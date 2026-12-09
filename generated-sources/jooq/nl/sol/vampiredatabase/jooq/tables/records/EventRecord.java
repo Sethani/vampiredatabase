@@ -288,6 +288,6 @@ public class EventRecord extends UpdatableRecordImpl<EventRecord> {
         setPrivacyInd(privacyInd);
         setCurrentInd(currentInd);
         setHostEntityId(hostEntityId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

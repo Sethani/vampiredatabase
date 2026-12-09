@@ -182,6 +182,6 @@ public class MetadataRecord extends UpdatableRecordImpl<MetadataRecord> {
         setDeletedBy(deletedBy);
         setCreatedChangeSetId(createdChangeSetId);
         setDeletedChangeSetId(deletedChangeSetId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -91,6 +91,6 @@ public class UserDataSecurityRecord extends UpdatableRecordImpl<UserDataSecurity
         setId(id);
         setUserId(userId);
         setIndexDataSecurityId(indexDataSecurityId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

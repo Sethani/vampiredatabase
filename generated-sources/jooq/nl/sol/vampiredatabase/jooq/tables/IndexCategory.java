@@ -38,6 +38,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -93,7 +94,7 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
     }
 
     private IndexCategory(Name alias, Table<IndexCategoryRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -146,7 +147,7 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
 
         @Override
         public IndexCategoryPath as(Table<?> alias) {
-            return new IndexCategoryPath(alias.getQualifiedName(), this);
+            return new IndexCategoryPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -273,7 +274,7 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
 
     @Override
     public IndexCategory as(Table<?> alias) {
-        return new IndexCategory(alias.getQualifiedName(), this);
+        return new IndexCategory(alias.getUnqualifiedName(), this);
     }
 
     /**
