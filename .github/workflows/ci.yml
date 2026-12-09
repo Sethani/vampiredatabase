@@ -15,6 +15,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  database-access:
+    name: PostgreSQL administration and audit checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/test-database-access.mjs
+      - run: python3 scripts/test-database-rotation.py
+
   browser:
     name: Synthetic Chromium smoke tests
     runs-on: ubuntu-latest

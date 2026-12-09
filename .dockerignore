@@ -12,6 +12,9 @@ scripts/test-browser-output.mjs
 scripts/offsite-backup*.mjs
 scripts/test-offsite-backup.mjs
 scripts/install-offsite-backup-task.ps1
+scripts/database-*
+scripts/test-database-*
+scripts/__pycache__
 .env
 
 backups
