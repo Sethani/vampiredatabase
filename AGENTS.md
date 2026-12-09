@@ -38,3 +38,10 @@
 - Run `node --test scripts/test-offsite-backup.mjs` for synthetic regression checks. CI must never run the live puller or task installer.
 - Production-derived dumps are private recovery data, separate from the synthetic #45 workflow. Restore verification uses an isolated no-network PostgreSQL container, then removes only that verifier.
 - The live local task is installed outside this checkout. Updating repository scripts does not update the installed runtime until its scoped installer is explicitly run.
+
+## Individual database administration (#42)
+
+- Read [docs/database-access.md](docs/database-access.md). `sethani` and `veerybird` use personal PostgreSQL logins through the existing tunnel; `session_user` is the audit identity even when `current_user` is the shared non-login database owner.
+- Tests: `node scripts/test-database-access.mjs` and `python scripts/test-database-rotation.py`; these use synthetic isolated resources, never production.
+- The guarded `database-access.mjs` operator workflow changes live database roles/auditing and rotates the application secret. It requires explicit owner authorization, is never run by CI/deployment, and must not overwrite previously issued personal credentials.
+- Keep credential files, SQL verifiers and private recovery capsules out of logs, chat and Git. Never enable raw SQL audit logging to capture passwords. Preserve existing SSH/Tailscale/Cloudflare configuration and the loopback binding.

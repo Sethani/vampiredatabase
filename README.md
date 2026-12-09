@@ -8,6 +8,8 @@ For GitHub bug investigation (#45), execution permissions, isolated synthetic ac
 
 Offsite database backup (#41): [docs/offsite-backup.md](docs/offsite-backup.md) describes the laptop's hourly Tailscale pull, keeping one checksum-verified `latest.dump` in `OneDrive\Backups\VampireDatabase`.
 
+Personal database administration (#42): [docs/database-access.md](docs/database-access.md) describes the scoped `sethani`/`veerybird` accounts, metadata-only audit trail, private credential handoff and safe application-password rotation.
+
 ## Environment Model
 
 Development:
