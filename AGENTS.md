@@ -18,8 +18,16 @@
 ## Production safety
 
 - Production is hosted on the Debian VPS; see docs/vps-migration.md for the current runbook (older Windows instructions are rollback/legacy).
-- A production push currently triggers deployment. Do not change production refs, Actions deployment settings, secrets, or live services without explicit owner approval.
+- Deployment runs after a merged same-repository testing-to-production PR or an explicit manual workflow operation; a direct production push is not a deployment trigger. Do not change production refs, Actions deployment settings, secrets, or live services without explicit owner approval.
 - Never run down -v, volume pruning, destructive database commands or legacy import against production. Preserve database volumes, badges, backups, JWT keys and tunnel identity.
 - Never start a second connector for an independent production database. Never commit or print real .env values, credentials or private keys.
 - Use project-scoped Compose commands; do not disturb other VPS projects.
 - Document untested changes and blockers honestly.
+
+## Bug investigation (#45)
+
+- Read [docs/bug-investigation.md](docs/bug-investigation.md) for reproduction, execution approvals, diagnostics and the issue-to-PR workflow.
+- Prefer backend/integration tests when adequate. For browser behavior use `npm ci`, `npx playwright install chromium`, then `npm run browser:test`.
+- Interactive synthetic environment: `npm run browser:up`; inspect with `browser:status` and `browser:logs`; remove only that environment with `browser:down`.
+- Docker/browser execution may need a narrowly scoped approval outside the sandbox. Never change Docker security or assume local access establishes cloud access.
+- Preserve existing Dev/Test and unrelated containers. Never use production endpoints/data/credentials for reproduction; never print generated account passwords or signing keys.

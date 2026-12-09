@@ -3,6 +3,12 @@ target
 .idea
 .quarkus
 node_modules
+.browser-testing
+.browser-results
+playwright-report
+scripts/browser-env.mjs
+scripts/browser-inspect.mjs
+scripts/test-browser-output.mjs
 .env
 
 backups
