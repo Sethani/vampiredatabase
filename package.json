@@ -1,0 +1,19 @@
+{
+  "name": "vampiredatabase-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "browser:test": "node scripts/browser-env.mjs test",
+    "browser:up": "node scripts/browser-env.mjs up",
+    "browser:down": "node scripts/browser-env.mjs down",
+    "browser:status": "node scripts/browser-env.mjs status",
+    "browser:logs": "node scripts/browser-env.mjs logs",
+    "browser:inspect": "node scripts/browser-inspect.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}
