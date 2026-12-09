@@ -33,6 +33,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -78,7 +79,7 @@ public class UserDataSecurity extends TableImpl<UserDataSecurityRecord> {
     }
 
     private UserDataSecurity(Name alias, Table<UserDataSecurityRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -131,7 +132,7 @@ public class UserDataSecurity extends TableImpl<UserDataSecurityRecord> {
 
         @Override
         public UserDataSecurityPath as(Table<?> alias) {
-            return new UserDataSecurityPath(alias.getQualifiedName(), this);
+            return new UserDataSecurityPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -192,7 +193,7 @@ public class UserDataSecurity extends TableImpl<UserDataSecurityRecord> {
 
     @Override
     public UserDataSecurity as(Table<?> alias) {
-        return new UserDataSecurity(alias.getQualifiedName(), this);
+        return new UserDataSecurity(alias.getUnqualifiedName(), this);
     }
 
     /**

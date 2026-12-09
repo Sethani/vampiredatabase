@@ -136,6 +136,6 @@ public class IndexInfoRecord extends UpdatableRecordImpl<IndexInfoRecord> {
         setViewOrder(viewOrder);
         setBaseInfo(baseInfo);
         setComputedKind(computedKind);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -14,10 +14,10 @@
         <build-helper-maven-plugin.version>3.6.1</build-helper-maven-plugin.version>
         <compiler-plugin.version>3.14.1</compiler-plugin.version>
         <exec-maven-plugin.version>3.6.1</exec-maven-plugin.version>
-        <jooq.version>3.19.18</jooq.version>
+        <jooq.version>3.20.21</jooq.version>
         <maven.compiler.release>25</maven.compiler.release>
         <maven.resources.plugin.version>3.5.0</maven.resources.plugin.version>
-        <openapi-generator.version>7.14.0</openapi-generator.version>
+        <openapi-generator.version>7.28.0</openapi-generator.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <spotless-maven-plugin.version>2.44.5</spotless-maven-plugin.version>
@@ -263,6 +263,8 @@
                                 <hideGenerationTimestamp>true</hideGenerationTimestamp>
                                 <generatePom>false</generatePom>
                                 <interfaceOnly>true</interfaceOnly>
+                                <!-- Preserve ordinary nullable fields without a JsonNullable runtime module. -->
+                                <openApiNullable>false</openApiNullable>
                                 <returnResponse>true</returnResponse>
                                 <sourceFolder>src/main/java</sourceFolder>
                                 <useBeanValidation>true</useBeanValidation>
@@ -322,7 +324,7 @@
                             <name>org.jooq.meta.postgres.PostgresDatabase</name>
                             <inputSchema>public</inputSchema>
                             <includes>.*</includes>
-                            <excludes>flyway_schema_history|pgp_armor_headers</excludes>
+                            <excludes>flyway_schema_history|flyway_dev_seed_history|pgp_armor_headers</excludes>
                         </database>
                         <generate>
                             <daos>false</daos>

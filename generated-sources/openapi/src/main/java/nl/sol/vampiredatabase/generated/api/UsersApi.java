@@ -11,7 +11,6 @@ import jakarta.ws.rs.core.Response;
 
 
 
-
 import java.io.InputStream;
 import java.util.Map;
 import java.util.List;
@@ -34,7 +33,7 @@ import jakarta.validation.Valid;
     )
 })
 @Path("/api/users")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public interface UsersApi {
 
     @POST
@@ -51,7 +50,9 @@ public interface UsersApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response createUser(@Valid @NotNull UserCreateRequest userCreateRequest);
+    Response createUser(@Valid @NotNull UserCreateRequest userCreateRequest
+);
+
 
     @DELETE
     @Path("/{id}")
@@ -75,7 +76,9 @@ public interface UsersApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response deleteUser(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response deleteUser(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Path("/{id}")
@@ -99,7 +102,9 @@ public interface UsersApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response getUserById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response getUserById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @PUT
     @Path("/{id}")
@@ -127,5 +132,8 @@ public interface UsersApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response replaceUser(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@Valid @NotNull UserUpdateRequest userUpdateRequest);
+    Response replaceUser(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@Valid @NotNull UserUpdateRequest userUpdateRequest
+);
+
 }

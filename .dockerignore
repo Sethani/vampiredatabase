@@ -14,6 +14,8 @@ scripts/test-offsite-backup.mjs
 scripts/install-offsite-backup-task.ps1
 scripts/database-*
 scripts/test-database-*
+scripts/postgres-upgrade.py
+scripts/test-postgres-upgrade.py
 scripts/__pycache__
 .env
 

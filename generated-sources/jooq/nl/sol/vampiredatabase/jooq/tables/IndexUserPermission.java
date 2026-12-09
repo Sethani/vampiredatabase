@@ -33,6 +33,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -73,7 +74,7 @@ public class IndexUserPermission extends TableImpl<IndexUserPermissionRecord> {
     }
 
     private IndexUserPermission(Name alias, Table<IndexUserPermissionRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -128,7 +129,7 @@ public class IndexUserPermission extends TableImpl<IndexUserPermissionRecord> {
 
         @Override
         public IndexUserPermissionPath as(Table<?> alias) {
-            return new IndexUserPermissionPath(alias.getQualifiedName(), this);
+            return new IndexUserPermissionPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -180,7 +181,7 @@ public class IndexUserPermission extends TableImpl<IndexUserPermissionRecord> {
 
     @Override
     public IndexUserPermission as(Table<?> alias) {
-        return new IndexUserPermission(alias.getQualifiedName(), this);
+        return new IndexUserPermission(alias.getUnqualifiedName(), this);
     }
 
     /**

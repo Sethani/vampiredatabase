@@ -51,7 +51,7 @@ This is the currently verified VPS/host-key mapping; confirm it before installin
 
 ## Restore verification
 
-Use PostgreSQL 17 tools and an isolated local container with `--network none`, no host ports, a temporary database and disposable storage. Copy only `latest.dump` into it, then use `pg_restore --exit-on-error --clean --if-exists --no-owner --no-acl` into the isolated database. `--no-owner --no-acl` is appropriate for this validation, not a complete reconstruction of production roles. Never restore into Dev/shared Test/production as a verification shortcut.
+Use PostgreSQL 18 tools after the [major upgrade](postgres-upgrade.md), with an isolated local container using `--network none`, no host ports, a temporary database and disposable storage mounted at `/var/lib/postgresql`. PostgreSQL 18 can also restore the older PostgreSQL 17 logical archives. Copy only `latest.dump` into it, then use `pg_restore --exit-on-error --clean --if-exists --no-owner --no-acl` into the isolated database. `--no-owner --no-acl` is appropriate for this validation, not a complete reconstruction of production roles. Never restore into Dev/shared Test/production as a verification shortcut.
 
 On 9 December 2026 the copied dump was restored completely in such a verifier and all application tables/sequences were fingerprinted with `scripts/db-fingerprint.py`, without logging record contents. The verifier and its data were removed. The local private `restore-verification.json` records the checksum and time tested; `restored-fingerprint.json` contains counts/hashes, not rows. Later copied dumps have transfer verification automatically; they do not inherit a full-restore verification claim for a different checksum. Periodic restore drills remain useful.
 

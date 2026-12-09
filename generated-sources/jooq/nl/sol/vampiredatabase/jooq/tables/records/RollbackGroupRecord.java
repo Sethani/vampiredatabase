@@ -76,6 +76,6 @@ public class RollbackGroupRecord extends UpdatableRecordImpl<RollbackGroupRecord
 
         setId(id);
         setHistoryGroupId(historyGroupId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

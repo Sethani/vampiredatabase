@@ -74,6 +74,6 @@ public class IndexLanguageRecord extends UpdatableRecordImpl<IndexLanguageRecord
 
         setId(id);
         setName(name);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -18,15 +18,15 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("PersonSearchLayoutRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class PersonSearchLayoutRequest   {
   private String name;
   private Boolean sharedLayout = false;
   private Boolean defaultLayout = false;
   private Boolean globalDefaultLayout = false;
   private Boolean showBadges = false;
-  private @Valid List<UUID> infoIndexIds = new ArrayList<>();
-  private @Valid List<UUID> tagCategoryIds = new ArrayList<>();
+  private List<UUID> infoIndexIds = new ArrayList<>();
+  private List<UUID> tagCategoryIds = new ArrayList<>();
   private PersonSort sort;
 
   public PersonSearchLayoutRequest() {
@@ -270,12 +270,8 @@ public class PersonSearchLayoutRequest   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

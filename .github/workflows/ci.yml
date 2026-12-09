@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: node scripts/test-database-access.mjs
       - run: python3 scripts/test-database-rotation.py
+      - run: python3 scripts/test-postgres-upgrade.py --docker
 
   browser:
     name: Synthetic Chromium smoke tests
@@ -97,3 +98,5 @@ jobs:
         run: docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml build api backup
       - name: Validate pinned runtime image availability
         run: docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml pull web db cloudflared
+      - name: Build PostgreSQL 18 backup image (never migrate)
+        run: docker build --build-arg POSTGRES_IMAGE=postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411 -f docker/backup/Dockerfile -t ci-vampire-backup-pg18 .

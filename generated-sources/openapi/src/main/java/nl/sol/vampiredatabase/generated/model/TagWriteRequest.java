@@ -19,14 +19,14 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Write model for a single tag row. Existing rows may include an id; new rows omit it. `relatedPersonId` is only a helper input for resolving or creating a required parent tag. `relatedPersonIds` is the parent-side helper input for creating counterpart tags on one or more selected people, such as assigning multiple Childer from a Sire tag. ")
 @JsonTypeName("TagWriteRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class TagWriteRequest   {
   private UUID id;
   private UUID indexId;
   private UUID relatedTagId;
   private UUID relatedIndexTagId;
   private UUID relatedPersonId;
-  private @Valid List<UUID> relatedPersonIds = new ArrayList<>();
+  private List<UUID> relatedPersonIds = new ArrayList<>();
   private UUID indexDataSecurityId;
   private Boolean currentInd = true;
   private Boolean privacyInd = false;
@@ -277,12 +277,8 @@ public class TagWriteRequest   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

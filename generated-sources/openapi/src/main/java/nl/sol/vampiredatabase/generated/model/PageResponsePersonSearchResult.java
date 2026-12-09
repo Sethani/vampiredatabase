@@ -19,9 +19,9 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Paged result set of projected person search rows.")
 @JsonTypeName("PageResponsePersonSearchResult")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class PageResponsePersonSearchResult   {
-  private @Valid List<@Valid PersonSearchResult> content = new ArrayList<>();
+  private List<@Valid PersonSearchResult> content = new ArrayList<>();
   private Integer page;
   private Integer size;
   private Integer totalElements;
@@ -55,7 +55,7 @@ public class PageResponsePersonSearchResult   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
   @JsonProperty(required = true, value = "content")
-  @NotNull @Valid public List<@Valid PersonSearchResult> getContent() {
+  @NotNull public List<@Valid PersonSearchResult> getContent() {
     return content;
   }
 
@@ -201,12 +201,8 @@ public class PageResponsePersonSearchResult   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

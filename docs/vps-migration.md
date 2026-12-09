@@ -8,7 +8,7 @@ Gebruik `docker-compose.tunnel.yml`, `docker-compose.tunnel-container.yml` en `d
 
 Persistente gegevens:
 
-- PostgreSQL: volume `vampiredatabase-prod_postgres-data`; alle gebruikers, rechten, inhoud, refresh-tokens en Flyway-historie.
+- PostgreSQL: de actieve volume en major-versie volgen de expliciete runtime-selectors. Na de [17-naar-18-upgrade](postgres-upgrade.md): `vampiredatabase-prod_postgres18-data`, gemount op `/var/lib/postgresql`. De oorspronkelijke `vampiredatabase-prod_postgres-data` blijft als bevroren herstelkopie behouden; niet terugschakelen nadat nieuwe writes op 18 zijn toegelaten. Alle gebruikers, rechten, inhoud, refresh-tokens en Flyway-historie worden behouden.
 - Uploads: `data/badges`, gemount in API en web; directories 0755, bestanden 0644. Nieuwe uploads krijgen deze leesrechten via de API.
 - Secrets: `.env` en `secrets/jwt` (ongewijzigde private/public key). Directory 0700, bestanden 0600. `secrets` en `data` staan niet in Git of de Docker-buildcontext.
 - Backups: `/opt/backups/vampire-database`, uitsluitend voor dit project. Migratiesnapshots staan in een subdirectory buiten normale retentie.

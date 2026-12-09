@@ -33,6 +33,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -82,7 +83,7 @@ public class UserPersonSearchLayoutInfo extends TableImpl<UserPersonSearchLayout
     }
 
     private UserPersonSearchLayoutInfo(Name alias, Table<UserPersonSearchLayoutInfoRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -138,7 +139,7 @@ public class UserPersonSearchLayoutInfo extends TableImpl<UserPersonSearchLayout
 
         @Override
         public UserPersonSearchLayoutInfoPath as(Table<?> alias) {
-            return new UserPersonSearchLayoutInfoPath(alias.getQualifiedName(), this);
+            return new UserPersonSearchLayoutInfoPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -199,7 +200,7 @@ public class UserPersonSearchLayoutInfo extends TableImpl<UserPersonSearchLayout
 
     @Override
     public UserPersonSearchLayoutInfo as(Table<?> alias) {
-        return new UserPersonSearchLayoutInfo(alias.getQualifiedName(), this);
+        return new UserPersonSearchLayoutInfo(alias.getUnqualifiedName(), this);
     }
 
     /**

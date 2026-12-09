@@ -32,6 +32,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -92,7 +93,7 @@ public class IndexEvent extends TableImpl<IndexEventRecord> {
     }
 
     private IndexEvent(Name alias, Table<IndexEventRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -145,7 +146,7 @@ public class IndexEvent extends TableImpl<IndexEventRecord> {
 
         @Override
         public IndexEventPath as(Table<?> alias) {
-            return new IndexEventPath(alias.getQualifiedName(), this);
+            return new IndexEventPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -207,7 +208,7 @@ public class IndexEvent extends TableImpl<IndexEventRecord> {
 
     @Override
     public IndexEvent as(Table<?> alias) {
-        return new IndexEvent(alias.getQualifiedName(), this);
+        return new IndexEvent(alias.getUnqualifiedName(), this);
     }
 
     /**

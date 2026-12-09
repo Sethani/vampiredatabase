@@ -21,11 +21,11 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="A compact person row shaped according to the requested search projection. ")
 @JsonTypeName("PersonSearchResult")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class PersonSearchResult   {
   private UUID id;
-  private @Valid List<@Valid SearchInfo> infos = new ArrayList<>();
-  private @Valid List<@Valid SearchTag> tags = new ArrayList<>();
+  private List<@Valid SearchInfo> infos = new ArrayList<>();
+  private List<@Valid SearchTag> tags = new ArrayList<>();
 
   public PersonSearchResult() {
   }
@@ -70,7 +70,7 @@ public class PersonSearchResult   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
   @JsonProperty(required = true, value = "infos")
-  @NotNull @Valid public List<@Valid SearchInfo> getInfos() {
+  @NotNull public List<@Valid SearchInfo> getInfos() {
     return infos;
   }
 
@@ -105,7 +105,7 @@ public class PersonSearchResult   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
   @JsonProperty(required = true, value = "tags")
-  @NotNull @Valid public List<@Valid SearchTag> getTags() {
+  @NotNull public List<@Valid SearchTag> getTags() {
     return tags;
   }
 
@@ -167,12 +167,8 @@ public class PersonSearchResult   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

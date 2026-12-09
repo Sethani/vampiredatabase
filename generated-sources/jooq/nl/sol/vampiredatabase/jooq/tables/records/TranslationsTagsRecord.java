@@ -106,6 +106,6 @@ public class TranslationsTagsRecord extends UpdatableRecordImpl<TranslationsTags
         setIndexId(indexId);
         setLanguageId(languageId);
         setInput(input);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

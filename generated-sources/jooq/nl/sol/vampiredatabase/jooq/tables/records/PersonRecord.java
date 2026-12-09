@@ -121,6 +121,6 @@ public class PersonRecord extends UpdatableRecordImpl<PersonRecord> {
         setIndexDataSecurityId(indexDataSecurityId);
         setPrivacyInd(privacyInd);
         setCurrentInd(currentInd);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

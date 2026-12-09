@@ -121,6 +121,6 @@ public class IndexCategoryRecord extends UpdatableRecordImpl<IndexCategoryRecord
         setIndexDataSecurityId(indexDataSecurityId);
         setViewOrder(viewOrder);
         setMenu(menu);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -22,12 +22,12 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Recursive historical read model for administrative use. Revision navigation metadata is exposed only on the top-level person aggregate. ")
 @JsonTypeName("HistoricalPerson")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class HistoricalPerson   {
   private UUID id;
   private Integer level;
-  private @Valid List<@Valid HistoricalInfo> infos = new ArrayList<>();
-  private @Valid List<@Valid HistoricalTag> tags = new ArrayList<>();
+  private List<@Valid HistoricalInfo> infos = new ArrayList<>();
+  private List<@Valid HistoricalTag> tags = new ArrayList<>();
   private Edit lastEdit;
   private Edit nextEdit;
   private Boolean isFirst;
@@ -101,7 +101,7 @@ public class HistoricalPerson   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
   @JsonProperty(required = true, value = "infos")
-  @NotNull @Valid public List<@Valid HistoricalInfo> getInfos() {
+  @NotNull public List<@Valid HistoricalInfo> getInfos() {
     return infos;
   }
 
@@ -136,7 +136,7 @@ public class HistoricalPerson   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(required = true, description = "")
   @JsonProperty(required = true, value = "tags")
-  @NotNull @Valid public List<@Valid HistoricalTag> getTags() {
+  @NotNull public List<@Valid HistoricalTag> getTags() {
     return tags;
   }
 
@@ -263,12 +263,8 @@ public class HistoricalPerson   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

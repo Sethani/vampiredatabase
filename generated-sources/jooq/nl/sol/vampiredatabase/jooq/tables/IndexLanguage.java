@@ -42,6 +42,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -82,7 +83,7 @@ public class IndexLanguage extends TableImpl<IndexLanguageRecord> {
     }
 
     private IndexLanguage(Name alias, Table<IndexLanguageRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -135,7 +136,7 @@ public class IndexLanguage extends TableImpl<IndexLanguageRecord> {
 
         @Override
         public IndexLanguagePath as(Table<?> alias) {
-            return new IndexLanguagePath(alias.getQualifiedName(), this);
+            return new IndexLanguagePath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -296,7 +297,7 @@ public class IndexLanguage extends TableImpl<IndexLanguageRecord> {
 
     @Override
     public IndexLanguage as(Table<?> alias) {
-        return new IndexLanguage(alias.getQualifiedName(), this);
+        return new IndexLanguage(alias.getUnqualifiedName(), this);
     }
 
     /**

@@ -106,6 +106,6 @@ public class TranslationsBoonRecord extends UpdatableRecordImpl<TranslationsBoon
         setIndexId(indexId);
         setLanguageId(languageId);
         setInput(input);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

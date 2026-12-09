@@ -21,12 +21,12 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Write model for a person aggregate. The person identifier is supplied in the URL, not in this object. ")
 @JsonTypeName("PersonWriteRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class PersonWriteRequest   {
   private UUID indexDataSecurityId;
   private Boolean privacyInd = false;
-  private @Valid List<@Valid InfoWriteRequest> infos = new ArrayList<>();
-  private @Valid List<@Valid TagWriteRequest> tags = new ArrayList<>();
+  private List<@Valid InfoWriteRequest> infos = new ArrayList<>();
+  private List<@Valid TagWriteRequest> tags = new ArrayList<>();
 
   public PersonWriteRequest() {
   }
@@ -79,7 +79,7 @@ public class PersonWriteRequest   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
   @JsonProperty("infos")
-  @Valid public List<@Valid InfoWriteRequest> getInfos() {
+  public List<@Valid InfoWriteRequest> getInfos() {
     return infos;
   }
 
@@ -114,7 +114,7 @@ public class PersonWriteRequest   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
   @JsonProperty("tags")
-  @Valid public List<@Valid TagWriteRequest> getTags() {
+  public List<@Valid TagWriteRequest> getTags() {
     return tags;
   }
 
@@ -178,12 +178,8 @@ public class PersonWriteRequest   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

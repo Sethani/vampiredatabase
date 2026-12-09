@@ -36,6 +36,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -81,7 +82,7 @@ public class HistoryGroup extends TableImpl<HistoryGroupRecord> {
     }
 
     private HistoryGroup(Name alias, Table<HistoryGroupRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -134,7 +135,7 @@ public class HistoryGroup extends TableImpl<HistoryGroupRecord> {
 
         @Override
         public HistoryGroupPath as(Table<?> alias) {
-            return new HistoryGroupPath(alias.getQualifiedName(), this);
+            return new HistoryGroupPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -195,7 +196,7 @@ public class HistoryGroup extends TableImpl<HistoryGroupRecord> {
 
     @Override
     public HistoryGroup as(Table<?> alias) {
-        return new HistoryGroup(alias.getQualifiedName(), this);
+        return new HistoryGroup(alias.getUnqualifiedName(), this);
     }
 
     /**

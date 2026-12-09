@@ -227,6 +227,6 @@ public class UsersRecord extends UpdatableRecordImpl<UsersRecord> {
         setCreatedAt(createdAt);
         setUpdatedAt(updatedAt);
         setPersonEntityId(personEntityId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

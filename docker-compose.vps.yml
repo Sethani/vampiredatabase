@@ -11,8 +11,12 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:15432:5432"
+    # Changed only by the explicit, rehearsed major-upgrade operator.
+    volumes: !override
+      - postgres-data:${POSTGRES_DATA_MOUNT:-/var/lib/postgresql/data}
+      - ${BACKUP_DATA_PATH:-./backups}:/backups
   backup:
-    image: vampiredatabase-prod-backup
+    image: ${POSTGRES_BACKUP_IMAGE:-vampiredatabase-prod-backup}
     restart: unless-stopped
     environment:
       BACKUP_UID: ${BACKUP_UID:-1001}
@@ -21,4 +25,7 @@ services:
       args:
         POSTGRES_IMAGE: ${POSTGRES_IMAGE:-postgres:17-alpine@sha256:6f30057d31f5861b66f3545d4821f987aacf1dd920765f0acadea0c58ff975b1}
     tmpfs:
-      - /var/lib/postgresql/data
+      - /var/lib/postgresql
+volumes:
+  postgres-data:
+    name: ${POSTGRES_DATA_VOLUME_NAME:-${COMPOSE_PROJECT_NAME}_postgres-data}
