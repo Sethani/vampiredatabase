@@ -95,6 +95,6 @@ public class TranslationsSiteElementsRecord extends UpdatableRecordImpl<Translat
         setSiteElementId(siteElementId);
         setLanguage(language);
         setTranslationrecord(translationrecord);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -13,7 +13,6 @@ import java.util.UUID;
 import nl.sol.vampiredatabase.jooq.Indexes;
 import nl.sol.vampiredatabase.jooq.Keys;
 import nl.sol.vampiredatabase.jooq.Public;
-import nl.sol.vampiredatabase.jooq.tables.RefreshTokens.RefreshTokensPath;
 import nl.sol.vampiredatabase.jooq.tables.Users.UsersPath;
 import nl.sol.vampiredatabase.jooq.tables.records.RefreshTokensRecord;
 
@@ -36,6 +35,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -116,7 +116,7 @@ public class RefreshTokens extends TableImpl<RefreshTokensRecord> {
     }
 
     private RefreshTokens(Name alias, Table<RefreshTokensRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -169,7 +169,7 @@ public class RefreshTokens extends TableImpl<RefreshTokensRecord> {
 
         @Override
         public RefreshTokensPath as(Table<?> alias) {
-            return new RefreshTokensPath(alias.getQualifiedName(), this);
+            return new RefreshTokensPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -235,7 +235,7 @@ public class RefreshTokens extends TableImpl<RefreshTokensRecord> {
 
     @Override
     public RefreshTokens as(Table<?> alias) {
-        return new RefreshTokens(alias.getQualifiedName(), this);
+        return new RefreshTokens(alias.getUnqualifiedName(), this);
     }
 
     /**

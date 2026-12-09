@@ -33,9 +33,9 @@ function sql(user, input, options = {}) {
 }
 function check(name, work) { work(); checks++; console.log(`PASS: ${name}`); }
 try {
-  const started = command(['run','-d','--name',container,'--network','none','--tmpfs','/var/lib/postgresql/data',
+  const started = command(['run','-d','--name',container,'--network','none','--tmpfs','/var/lib/postgresql',
     '-e','POSTGRES_USER=vampire','-e','POSTGRES_DB=vampiredatabase','-e','POSTGRES_PASSWORD=synthetic-test-only',
-    '-e','POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256','postgres:17-alpine']);
+    '-e','POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256','postgres:18-alpine']);
   assert.equal(started.status,0,clean(started.stderr));
   let ready = false;
   for (let attempt=0; attempt<60; attempt++) {
@@ -118,7 +118,7 @@ try {
     assert.equal(sql('veerybird','SELECT 1;',{password:credentials.veerybird.password}),'1');
     assert.equal(sql('vampire','SELECT 1;',{password:credentials.vampire.password}),'1');
   });
-  console.log(`${checks} database access/audit checks passed against PostgreSQL 17 and the full schema.`);
+  console.log(`${checks} database access/audit checks passed against PostgreSQL 18 and the full schema.`);
 } finally {
   assert(/^vampire-access-test-[a-f0-9]{12}$/.test(container));
   command(['rm','-f','-v',container]);

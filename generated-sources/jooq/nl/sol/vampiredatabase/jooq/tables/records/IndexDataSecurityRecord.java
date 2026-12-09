@@ -76,6 +76,6 @@ public class IndexDataSecurityRecord extends UpdatableRecordImpl<IndexDataSecuri
 
         setId(id);
         setName(name);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -166,6 +166,6 @@ public class NoteRecord extends UpdatableRecordImpl<NoteRecord> {
         setIndexDataSecurityId(indexDataSecurityId);
         setPrivacyInd(privacyInd);
         setCurrentInd(currentInd);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -11,7 +11,6 @@ import jakarta.ws.rs.core.Response;
 
 
 
-
 import java.io.InputStream;
 import java.util.Map;
 import java.util.List;
@@ -34,7 +33,7 @@ import jakarta.validation.Valid;
     )
 })
 @Path("/api/me")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public interface MeApi {
 
     @POST
@@ -57,7 +56,9 @@ public interface MeApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response createCurrentUserPersonSearchLayout(@Valid @NotNull PersonSearchLayoutRequest personSearchLayoutRequest);
+    Response createCurrentUserPersonSearchLayout(@Valid @NotNull PersonSearchLayoutRequest personSearchLayoutRequest
+);
+
 
     @DELETE
     @Path("/person-search-layouts/{id}")
@@ -78,7 +79,9 @@ public interface MeApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response deleteCurrentUserPersonSearchLayout(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response deleteCurrentUserPersonSearchLayout(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Produces({ "application/json" })
@@ -96,6 +99,7 @@ public interface MeApi {
         })
     })
     Response getCurrentUser();
+
 
     @GET
     @Path("/person-search-layouts/default")
@@ -118,6 +122,7 @@ public interface MeApi {
     })
     Response getCurrentUserDefaultPersonSearchLayout();
 
+
     @GET
     @Path("/person-search-layouts/{id}")
     @Produces({ "application/json" })
@@ -137,7 +142,9 @@ public interface MeApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response getCurrentUserPersonSearchLayoutById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response getCurrentUserPersonSearchLayoutById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Path("/person-search-layouts")
@@ -156,6 +163,7 @@ public interface MeApi {
         })
     })
     Response listCurrentUserPersonSearchLayouts();
+
 
     @PUT
     @Path("/person-search-layouts/{id}")
@@ -180,5 +188,8 @@ public interface MeApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response replaceCurrentUserPersonSearchLayout(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@Valid @NotNull PersonSearchLayoutRequest personSearchLayoutRequest);
+    Response replaceCurrentUserPersonSearchLayout(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@Valid @NotNull PersonSearchLayoutRequest personSearchLayoutRequest
+);
+
 }

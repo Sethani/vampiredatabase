@@ -21,7 +21,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="A current title/tag on a person. `id` is the tag aggregate id that can be used for delete operations. `target` describes the direct thing this title points at when known. `children` contains reverse-linked titles such as an Elder's Ancilla or a Sire's Childer. ")
 @JsonTypeName("Tag")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class Tag   {
   private UUID id;
   private UUID indexId;
@@ -31,7 +31,7 @@ public class Tag   {
   private Boolean currentInd;
   private Boolean privacyInd;
   private Edit lastEdit;
-  private @Valid List<@Valid Tag> children = new ArrayList<>();
+  private List<@Valid Tag> children = new ArrayList<>();
 
   public Tag() {
   }
@@ -213,7 +213,7 @@ public class Tag   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
   @JsonProperty("children")
-  @Valid public List<@Valid Tag> getChildren() {
+  public List<@Valid Tag> getChildren() {
     return children;
   }
 
@@ -287,12 +287,8 @@ public class Tag   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

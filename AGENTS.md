@@ -10,9 +10,10 @@
 
 ## Validation
 
-- Use Java 25 and the Maven wrapper or Maven. Run mvn -B -ntp -DskipITs=false verify; the existing Quarkus tests use a temporary PostgreSQL 17 Testcontainers database.
+- Use Java 25 and the Maven wrapper or Maven. Run mvn -B -ntp -DskipITs=false verify; the existing Quarkus tests use a temporary PostgreSQL 18 Testcontainers database.
 - Check Compose configurations and build images with synthetic CI credentials and isolated project names. CI must never connect to the production database, SSH host or Cloudflare tunnel.
 - Treat jOOQ and OpenAPI generator upgrades individually. Review generated-source changes and run all applicable tests. Do not silently discard tracked generated sources.
+- PostgreSQL 18 migration uses the explicit [major-upgrade operator](docs/postgres-upgrade.md), never an automatic image-tag change. Production defaults stay on 17 until its rehearsed runtime selectors are switched. jOOQ 3.20 supports PostgreSQL 17+, while 3.21 requires 18; check the [upstream support matrix](https://www.jooq.org/download/support-matrix) for future updates.
 - Do not merge a failing or unverified dependency update. Keep unrelated dependency upgrades separate.
 
 ## Production safety
@@ -23,6 +24,7 @@
 - Never start a second connector for an independent production database. Never commit or print real .env values, credentials or private keys.
 - Use project-scoped Compose commands; do not disturb other VPS projects.
 - Document untested changes and blockers honestly.
+- PostgreSQL major upgrades: read [docs/postgres-upgrade.md](docs/postgres-upgrade.md). Never reuse a previous major's data volume. Preserve all non-template databases, roles/verifiers, database-specific settings, ownership and audit history. Test only synthetic fixtures in CI; live rehearsal/cutover requires explicit owner authorization.
 
 ## Bug investigation (#45)
 

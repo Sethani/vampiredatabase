@@ -42,6 +42,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -82,7 +83,7 @@ public class IndexDataSecurity extends TableImpl<IndexDataSecurityRecord> {
     }
 
     private IndexDataSecurity(Name alias, Table<IndexDataSecurityRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -135,7 +136,7 @@ public class IndexDataSecurity extends TableImpl<IndexDataSecurityRecord> {
 
         @Override
         public IndexDataSecurityPath as(Table<?> alias) {
-            return new IndexDataSecurityPath(alias.getQualifiedName(), this);
+            return new IndexDataSecurityPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -299,7 +300,7 @@ public class IndexDataSecurity extends TableImpl<IndexDataSecurityRecord> {
 
     @Override
     public IndexDataSecurity as(Table<?> alias) {
-        return new IndexDataSecurity(alias.getQualifiedName(), this);
+        return new IndexDataSecurity(alias.getUnqualifiedName(), this);
     }
 
     /**

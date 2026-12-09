@@ -20,11 +20,11 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="A projected tag value included in a person search result row.")
 @JsonTypeName("SearchTag")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class SearchTag   {
   private UUID id;
   private UUID indexId;
-  private @Valid List<UUID> categoryIds = new ArrayList<>();
+  private List<UUID> categoryIds = new ArrayList<>();
   private String name;
   private Boolean currentInd;
   private TagTarget target;
@@ -220,12 +220,8 @@ public class SearchTag   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

@@ -8,7 +8,6 @@ import nl.sol.vampiredatabase.jooq.tables.Boon;
 import nl.sol.vampiredatabase.jooq.tables.ChangeSet;
 import nl.sol.vampiredatabase.jooq.tables.Event;
 import nl.sol.vampiredatabase.jooq.tables.EventParticipant;
-import nl.sol.vampiredatabase.jooq.tables.FlywayDevSeedHistory;
 import nl.sol.vampiredatabase.jooq.tables.HistoryGroup;
 import nl.sol.vampiredatabase.jooq.tables.Info;
 import nl.sol.vampiredatabase.jooq.tables.Metadata;
@@ -36,7 +35,6 @@ public class Indexes {
     // INDEX definitions
     // -------------------------------------------------------------------------
 
-    public static final Index FLYWAY_DEV_SEED_HISTORY_S_IDX = Internal.createIndex(DSL.name("flyway_dev_seed_history_s_idx"), FlywayDevSeedHistory.FLYWAY_DEV_SEED_HISTORY, new OrderField[] { FlywayDevSeedHistory.FLYWAY_DEV_SEED_HISTORY.SUCCESS }, false);
     public static final Index IDX_BOON_ENTITY_ID = Internal.createIndex(DSL.name("idx_boon_entity_id"), Boon.BOON, new OrderField[] { Boon.BOON.ENTITY_ID }, false);
     public static final Index IDX_CHANGE_SET_OWNER_LOOKUP = Internal.createIndex(DSL.name("idx_change_set_owner_lookup"), ChangeSet.CHANGE_SET, new OrderField[] { ChangeSet.CHANGE_SET.OWNER_TYPE, ChangeSet.CHANGE_SET.OWNER_ENTITY_ID }, false);
     public static final Index IDX_CHANGE_SET_ROLLBACK_GROUP_ID = Internal.createIndex(DSL.name("idx_change_set_rollback_group_id"), ChangeSet.CHANGE_SET, new OrderField[] { ChangeSet.CHANGE_SET.ROLLBACK_GROUP_ID }, false);

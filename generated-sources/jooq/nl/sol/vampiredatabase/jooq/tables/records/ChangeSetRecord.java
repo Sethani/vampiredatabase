@@ -106,6 +106,6 @@ public class ChangeSetRecord extends UpdatableRecordImpl<ChangeSetRecord> {
         setRollbackGroupId(rollbackGroupId);
         setOwnerType(ownerType);
         setOwnerEntityId(ownerEntityId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

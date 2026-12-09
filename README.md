@@ -10,6 +10,8 @@ Offsite database backup (#41): [docs/offsite-backup.md](docs/offsite-backup.md) 
 
 Personal database administration (#42): [docs/database-access.md](docs/database-access.md) describes the scoped `sethani`/`veerybird` accounts, metadata-only audit trail, private credential handoff and safe application-password rotation.
 
+PostgreSQL 18: [docs/postgres-upgrade.md](docs/postgres-upgrade.md) describes the rehearsed major upgrade, new storage volume, preserved credentials/auditing and rollback boundary. Dev/Test use PostgreSQL 18; production changes only through the explicitly authorized operator.
+
 ## Environment Model
 
 Development:

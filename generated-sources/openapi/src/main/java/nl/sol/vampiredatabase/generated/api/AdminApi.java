@@ -26,7 +26,6 @@ import jakarta.ws.rs.core.Response;
 
 
 
-
 import java.io.InputStream;
 import java.util.Map;
 import java.util.List;
@@ -49,7 +48,7 @@ import jakarta.validation.Valid;
     )
 })
 @Path("/api/admin")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public interface AdminApi {
 
     @GET
@@ -70,6 +69,7 @@ public interface AdminApi {
     })
     Response adminPing();
 
+
     @POST
     @Path("/index/boon-types")
     @Consumes({ "application/json" })
@@ -84,7 +84,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexBoonResponse.class))
         })
     })
-    Response createAdminIndexBoon(@Valid @NotNull AdminIndexBoonRequest adminIndexBoonRequest);
+    Response createAdminIndexBoon(@Valid @NotNull AdminIndexBoonRequest adminIndexBoonRequest
+);
+
 
     @POST
     @Path("/index/categories")
@@ -100,7 +102,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexCategoryResponse.class))
         })
     })
-    Response createAdminIndexCategory(@Valid @NotNull AdminIndexCategoryRequest adminIndexCategoryRequest);
+    Response createAdminIndexCategory(@Valid @NotNull AdminIndexCategoryRequest adminIndexCategoryRequest
+);
+
 
     @POST
     @Path("/index/event-templates")
@@ -116,7 +120,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexEventResponse.class))
         })
     })
-    Response createAdminIndexEvent(@Valid @NotNull AdminIndexEventRequest adminIndexEventRequest);
+    Response createAdminIndexEvent(@Valid @NotNull AdminIndexEventRequest adminIndexEventRequest
+);
+
 
     @POST
     @Path("/index/info-types")
@@ -141,7 +147,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response createAdminIndexInfo(@Valid @NotNull AdminIndexInfoRequest adminIndexInfoRequest);
+    Response createAdminIndexInfo(@Valid @NotNull AdminIndexInfoRequest adminIndexInfoRequest
+);
+
 
     @POST
     @Path("/index/languages")
@@ -157,7 +165,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexLanguageResponse.class))
         })
     })
-    Response createAdminIndexLanguage(@Valid @NotNull AdminIndexLanguageRequest adminIndexLanguageRequest);
+    Response createAdminIndexLanguage(@Valid @NotNull AdminIndexLanguageRequest adminIndexLanguageRequest
+);
+
 
     @POST
     @Path("/index/tags")
@@ -173,7 +183,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexTagResponse.class))
         })
     })
-    Response createAdminIndexTag(@Valid @NotNull AdminIndexTagRequest adminIndexTagRequest);
+    Response createAdminIndexTag(@Valid @NotNull AdminIndexTagRequest adminIndexTagRequest
+);
+
 
     @DELETE
     @Path("/index/boon-types/{id}")
@@ -187,7 +199,9 @@ public interface AdminApi {
             
         })
     })
-    Response deleteAdminIndexBoonById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response deleteAdminIndexBoonById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @DELETE
     @Path("/index/categories/{id}")
@@ -201,7 +215,9 @@ public interface AdminApi {
             
         })
     })
-    Response deleteAdminIndexCategoryById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response deleteAdminIndexCategoryById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @DELETE
     @Path("/index/event-templates/{id}")
@@ -215,7 +231,9 @@ public interface AdminApi {
             
         })
     })
-    Response deleteAdminIndexEventById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response deleteAdminIndexEventById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @DELETE
     @Path("/index/info-types/{id}")
@@ -239,7 +257,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response deleteAdminIndexInfoById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response deleteAdminIndexInfoById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @DELETE
     @Path("/index/languages/{languageId}")
@@ -253,7 +273,9 @@ public interface AdminApi {
             
         })
     })
-    Response deleteAdminIndexLanguageById(@PathParam("languageId") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Language identifier") String languageId);
+    Response deleteAdminIndexLanguageById(@PathParam("languageId") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Language identifier") String languageId
+);
+
 
     @DELETE
     @Path("/index/tags/{id}")
@@ -267,7 +289,9 @@ public interface AdminApi {
             
         })
     })
-    Response deleteAdminIndexTagById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response deleteAdminIndexTagById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Path("/index/boon-types/{id}")
@@ -282,7 +306,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexBoonResponse.class))
         })
     })
-    Response getAdminIndexBoonById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response getAdminIndexBoonById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Path("/index/categories/{id}")
@@ -297,7 +323,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexCategoryResponse.class))
         })
     })
-    Response getAdminIndexCategoryById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response getAdminIndexCategoryById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Path("/index/event-templates/{id}")
@@ -312,7 +340,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexEventResponse.class))
         })
     })
-    Response getAdminIndexEventById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response getAdminIndexEventById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Path("/index/info-types/{id}")
@@ -336,7 +366,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response getAdminIndexInfoById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response getAdminIndexInfoById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Path("/index/languages/{languageId}")
@@ -351,7 +383,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexLanguageResponse.class))
         })
     })
-    Response getAdminIndexLanguageById(@PathParam("languageId") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Language identifier") String languageId);
+    Response getAdminIndexLanguageById(@PathParam("languageId") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Language identifier") String languageId
+);
+
 
     @GET
     @Path("/index/tags/{id}")
@@ -366,7 +400,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexTagResponse.class))
         })
     })
-    Response getAdminIndexTagById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response getAdminIndexTagById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Path("/person/{id}/history")
@@ -390,7 +426,11 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response getPersonHistoryById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@QueryParam("recursionDepth") @Min(0)  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Maximum recursion depth for recursively expanded related people. If omitted, the backend may return the default permitted recursive depth. ")  Integer recursionDepth,@QueryParam("at")  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Historical timestamp to resolve. If omitted, the backend may use the latest available version visible to the caller. ")  OffsetDateTime at);
+    Response getPersonHistoryById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@QueryParam("recursionDepth") @Min(0)  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Maximum recursion depth for recursively expanded related people. If omitted, the backend may return the default permitted recursive depth. ")  Integer recursionDepth
+,@QueryParam("at")  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Historical timestamp to resolve. If omitted, the backend may use the latest available version visible to the caller. ")  OffsetDateTime at
+);
+
 
     @GET
     @Path("/users/{id}/access")
@@ -414,7 +454,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response getUserAccessById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response getUserAccessById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Path("/index/boon-types")
@@ -431,6 +473,7 @@ public interface AdminApi {
     })
     Response listAdminIndexBoons();
 
+
     @GET
     @Path("/index/categories")
     @Produces({ "application/json" })
@@ -446,6 +489,7 @@ public interface AdminApi {
     })
     Response listAdminIndexCategories();
 
+
     @GET
     @Path("/index/event-templates")
     @Produces({ "application/json" })
@@ -460,6 +504,7 @@ public interface AdminApi {
         })
     })
     Response listAdminIndexEvents();
+
 
     @GET
     @Path("/index/info-types")
@@ -482,6 +527,7 @@ public interface AdminApi {
     })
     Response listAdminIndexInfos();
 
+
     @GET
     @Path("/index/languages")
     @Produces({ "application/json" })
@@ -496,6 +542,7 @@ public interface AdminApi {
         })
     })
     Response listAdminIndexLanguages();
+
 
     @GET
     @Path("/index/tags")
@@ -512,6 +559,7 @@ public interface AdminApi {
     })
     Response listAdminIndexTags();
 
+
     @PUT
     @Path("/index/categories/reorder")
     @Consumes({ "application/json" })
@@ -526,7 +574,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexCategoryResponse.class, type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.ARRAY ))
         })
     })
-    Response reorderAdminIndexCategories(@Valid @NotNull AdminReorderRequest adminReorderRequest);
+    Response reorderAdminIndexCategories(@Valid @NotNull AdminReorderRequest adminReorderRequest
+);
+
 
     @PUT
     @Path("/index/info-types/reorder")
@@ -542,7 +592,9 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexInfoResponse.class, type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.ARRAY ))
         })
     })
-    Response reorderAdminIndexInfos(@Valid @NotNull AdminReorderRequest adminReorderRequest);
+    Response reorderAdminIndexInfos(@Valid @NotNull AdminReorderRequest adminReorderRequest
+);
+
 
     @PUT
     @Path("/users/{id}/access")
@@ -570,7 +622,10 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response replaceUserAccessById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@Valid @NotNull AdminUserAccessRequest adminUserAccessRequest);
+    Response replaceUserAccessById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@Valid @NotNull AdminUserAccessRequest adminUserAccessRequest
+);
+
 
     @PUT
     @Path("/index/boon-types/{id}")
@@ -586,7 +641,10 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexBoonResponse.class))
         })
     })
-    Response updateAdminIndexBoonById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@Valid @NotNull AdminIndexBoonRequest adminIndexBoonRequest);
+    Response updateAdminIndexBoonById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@Valid @NotNull AdminIndexBoonRequest adminIndexBoonRequest
+);
+
 
     @PUT
     @Path("/index/categories/{id}")
@@ -602,7 +660,10 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexCategoryResponse.class))
         })
     })
-    Response updateAdminIndexCategoryById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@Valid @NotNull AdminIndexCategoryRequest adminIndexCategoryRequest);
+    Response updateAdminIndexCategoryById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@Valid @NotNull AdminIndexCategoryRequest adminIndexCategoryRequest
+);
+
 
     @PUT
     @Path("/index/event-templates/{id}")
@@ -618,7 +679,10 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexEventResponse.class))
         })
     })
-    Response updateAdminIndexEventById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@Valid @NotNull AdminIndexEventRequest adminIndexEventRequest);
+    Response updateAdminIndexEventById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@Valid @NotNull AdminIndexEventRequest adminIndexEventRequest
+);
+
 
     @PUT
     @Path("/index/info-types/{id}")
@@ -646,7 +710,10 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response updateAdminIndexInfoById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@Valid @NotNull AdminIndexInfoRequest adminIndexInfoRequest);
+    Response updateAdminIndexInfoById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@Valid @NotNull AdminIndexInfoRequest adminIndexInfoRequest
+);
+
 
     @PUT
     @Path("/index/languages/{languageId}")
@@ -662,7 +729,10 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexLanguageResponse.class))
         })
     })
-    Response updateAdminIndexLanguageById(@PathParam("languageId") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Language identifier") String languageId,@Valid @NotNull AdminIndexLanguageRequest adminIndexLanguageRequest);
+    Response updateAdminIndexLanguageById(@PathParam("languageId") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Language identifier") String languageId
+,@Valid @NotNull AdminIndexLanguageRequest adminIndexLanguageRequest
+);
+
 
     @PUT
     @Path("/index/tags/{id}")
@@ -678,5 +748,8 @@ public interface AdminApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = AdminIndexTagResponse.class))
         })
     })
-    Response updateAdminIndexTagById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@Valid @NotNull AdminIndexTagRequest adminIndexTagRequest);
+    Response updateAdminIndexTagById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@Valid @NotNull AdminIndexTagRequest adminIndexTagRequest
+);
+
 }

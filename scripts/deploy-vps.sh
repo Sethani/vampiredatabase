@@ -3,12 +3,13 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 compose() { sh "$ROOT/scripts/compose-vps.sh" "$@"; }
+database_volume() { compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["volumes"]["postgres-data"]["name"])'; }
 operation=${1:-check}
 if [ "$operation" = check ]; then
   docker version --format '{{.Server.Version}}'
   compose config --quiet
   git rev-parse --is-inside-work-tree
-  docker volume inspect vampiredatabase-prod_postgres-data --format '{{.Name}}'
+  docker volume inspect "$(database_volume)" --format '{{.Name}}'
   exit 0
 fi
 [ "$operation" = deploy ] || exit 64
@@ -22,7 +23,7 @@ flock -w 300 9
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo 'Tracked VPS edits require review' >&2; exit 1; }
 git fetch origin production
 [ "$(git rev-parse origin/production)" = "$sha" ] || { echo 'Superseded deployment refused' >&2; exit 1; }
-docker volume inspect vampiredatabase-prod_postgres-data > /dev/null
+docker volume inspect "$(database_volume)" > /dev/null
 compose exec -T backup /opt/vampiredatabase/backup/run-backup.sh
 git reset --hard "$sha"
 compose config --quiet

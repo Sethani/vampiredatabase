@@ -10,7 +10,6 @@ import jakarta.ws.rs.core.Response;
 
 
 
-
 import java.io.InputStream;
 import java.util.Map;
 import java.util.List;
@@ -33,7 +32,7 @@ import jakarta.validation.Valid;
     )
 })
 @Path("/api/person")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public interface PersonApi {
 
     @POST
@@ -55,7 +54,9 @@ public interface PersonApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response createPerson(@Valid @NotNull PersonWriteRequest personWriteRequest);
+    Response createPerson(@Valid @NotNull PersonWriteRequest personWriteRequest
+);
+
 
     @DELETE
     @Path("/{id}")
@@ -76,7 +77,9 @@ public interface PersonApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response deletePerson(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response deletePerson(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
     @Path("/{id}")
@@ -97,7 +100,10 @@ public interface PersonApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response getPersonById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@QueryParam("recursionDepth") @Min(0)  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Maximum recursion depth for recursively expanded related people. If omitted, the backend may return the default permitted recursive depth. ")  Integer recursionDepth);
+    Response getPersonById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@QueryParam("recursionDepth") @Min(0)  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Maximum recursion depth for recursively expanded related people. If omitted, the backend may return the default permitted recursive depth. ")  Integer recursionDepth
+);
+
 
     @PUT
     @Path("/{id}")
@@ -122,5 +128,9 @@ public interface PersonApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response replacePerson(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id,@Valid @NotNull PersonWriteRequest personWriteRequest,@QueryParam("recursionDepth") @Min(0)  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Maximum recursion depth for recursively expanded related people. If omitted, the backend may return the default permitted recursive depth. ")  Integer recursionDepth);
+    Response replacePerson(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+,@Valid @NotNull PersonWriteRequest personWriteRequest
+,@QueryParam("recursionDepth") @Min(0)  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Maximum recursion depth for recursively expanded related people. If omitted, the backend may return the default permitted recursive depth. ")  Integer recursionDepth
+);
+
 }

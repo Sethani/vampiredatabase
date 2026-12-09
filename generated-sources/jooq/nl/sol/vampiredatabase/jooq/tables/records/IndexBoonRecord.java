@@ -91,6 +91,6 @@ public class IndexBoonRecord extends UpdatableRecordImpl<IndexBoonRecord> {
         setId(id);
         setName(name);
         setSize(size);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

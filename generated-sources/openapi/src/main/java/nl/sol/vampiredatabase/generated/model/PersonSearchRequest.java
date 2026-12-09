@@ -21,12 +21,12 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="Person search request with explicit filtering, sorting, and projection control. ")
 @JsonTypeName("PersonSearchRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class PersonSearchRequest   {
   private Integer page = 0;
   private Integer size = 20;
   private PersonSearchFilters filters;
-  private @Valid List<@Valid PersonSort> sort = new ArrayList<>();
+  private List<@Valid PersonSort> sort = new ArrayList<>();
   private PersonSearchProjection projection;
 
   public PersonSearchRequest() {
@@ -102,7 +102,7 @@ public class PersonSearchRequest   {
   
   @org.eclipse.microprofile.openapi.annotations.media.Schema(description = "")
   @JsonProperty("sort")
-  @Valid public List<@Valid PersonSort> getSort() {
+  public List<@Valid PersonSort> getSort() {
     return sort;
   }
 
@@ -187,12 +187,8 @@ public class PersonSearchRequest   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

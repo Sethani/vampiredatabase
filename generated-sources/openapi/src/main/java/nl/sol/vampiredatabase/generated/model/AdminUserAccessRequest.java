@@ -17,12 +17,12 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 
 @org.eclipse.microprofile.openapi.annotations.media.Schema(description="")
 @JsonTypeName("AdminUserAccessRequest")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public class AdminUserAccessRequest   {
   private UUID personEntityId;
   private Boolean active;
-  private @Valid List<String> permissions = new ArrayList<>();
-  private @Valid List<UUID> dataSecurityIds = new ArrayList<>();
+  private List<String> permissions = new ArrayList<>();
+  private List<UUID> dataSecurityIds = new ArrayList<>();
 
   public AdminUserAccessRequest() {
   }
@@ -181,12 +181,8 @@ public class AdminUserAccessRequest   {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
 }
-

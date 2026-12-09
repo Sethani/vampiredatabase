@@ -33,6 +33,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -83,7 +84,7 @@ public class TranslationsInfo extends TableImpl<TranslationsInfoRecord> {
     }
 
     private TranslationsInfo(Name alias, Table<TranslationsInfoRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -136,7 +137,7 @@ public class TranslationsInfo extends TableImpl<TranslationsInfoRecord> {
 
         @Override
         public TranslationsInfoPath as(Table<?> alias) {
-            return new TranslationsInfoPath(alias.getQualifiedName(), this);
+            return new TranslationsInfoPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -197,7 +198,7 @@ public class TranslationsInfo extends TableImpl<TranslationsInfoRecord> {
 
     @Override
     public TranslationsInfo as(Table<?> alias) {
-        return new TranslationsInfo(alias.getQualifiedName(), this);
+        return new TranslationsInfo(alias.getUnqualifiedName(), this);
     }
 
     /**

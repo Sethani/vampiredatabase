@@ -91,6 +91,6 @@ public class RollbackGroupTargetRecord extends UpdatableRecordImpl<RollbackGroup
         setRollbackGroupId(rollbackGroupId);
         setTargetType(targetType);
         setTargetEntityId(targetEntityId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

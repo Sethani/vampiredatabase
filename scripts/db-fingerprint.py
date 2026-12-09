@@ -13,7 +13,7 @@ parser.add_argument('--output', required=True)
 args = parser.parse_args()
 
 def query(sql):
-    return subprocess.check_output(['docker', 'exec', '-e', 'PGOPTIONS=-c TimeZone=UTC -c extra_float_digits=3', args.container,
+    return subprocess.check_output(['docker', 'exec', '-e', 'PGOPTIONS=-c role=none -c TimeZone=UTC -c extra_float_digits=3', args.container,
         'psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-U', args.user, '-d', args.database, '-c', sql])
 
 manifest = {'tables': {}, 'sequences': {}}

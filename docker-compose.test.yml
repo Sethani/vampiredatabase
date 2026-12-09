@@ -40,7 +40,7 @@ services:
       - ${TEST_USER_FOLDER:-./sampleusers/test}:/app/sampleusers/current:ro
 
   db:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_DB: vampiredatabase
       POSTGRES_USER: vampire
@@ -48,4 +48,4 @@ services:
     ports:
       - "127.0.0.1:${TEST_DB_PORT:-5434}:5432"
     tmpfs:
-      - /var/lib/postgresql/data
+      - /var/lib/postgresql
