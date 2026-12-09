@@ -32,7 +32,16 @@
 - Prefer backend/integration tests when adequate. For browser behavior use `npm ci`, `npx playwright install chromium`, then `npm run browser:test`.
 - Interactive synthetic environment: `npm run browser:up`; inspect with `browser:status` and `browser:logs`; remove only that environment with `browser:down`.
 - Docker/browser execution may need a narrowly scoped approval outside the sandbox. Never change Docker security or assume local access establishes cloud access.
-- Preserve existing Dev/Test and unrelated containers. Never use production endpoints/data/credentials for reproduction; never print generated account passwords or signing keys.
+- Preserve existing Dev/Test and unrelated containers. Never use production endpoints or credentials for reproduction; never print generated account passwords or signing keys. For an explicitly requested production-data reproduction, use the separate private #44 snapshot workflow below, never the synthetic browser workflow.
+
+## Production-snapshot bug reproduction (#44)
+
+- Read [docs/snapshot-testing.md](docs/snapshot-testing.md). `snapshot:up` restores a verified local backup into a separate private project, replaces application passwords and clears refresh tokens in no-network memory-only staging, then starts the copy. Original user IDs, permissions, activity flags, security grants and character data are preserved.
+- Production-derived data, test accounts, fresh signing keys, captured assets, sanitized baselines and browser artifacts live outside Git/OneDrive under the protected local snapshot directory. Never attach these files or raw diagnostics to Issues/PRs. The existing managed offsite backup is read only.
+- `snapshot:assets` is an explicit read-only SSH capture of badge files/current release SHA; never run it in CI. Normal up/test/refresh operations do not connect to production. CI runs only `node scripts/test-snapshot-env.mjs`, which creates its own synthetic input.
+- Use `snapshot:test` for private browser checks and `snapshot:inspect -- --account account-001` for a fresh isolated browser context. Add issue regressions in `snapshot-browser/`; fixtures restrict browser requests to the allocated loopback origin. Baseline tests use real restored profiles, not synthetic role grants.
+- Verify a fix with `snapshot:refresh -- --from-baseline --revision working-tree`: this resets data from the same saved sanitized baseline and builds the local fix. A plain `snapshot:refresh` reads the selected source backup again. Both rotate test credentials/keys and replace the old project only after the new one is healthy.
+- Cleanup only through `snapshot:down`; `--pending` removes an interrupted new preparation while preserving the previous active copy. Never prune global Docker resources or touch the existing Dev/Test/tunnel projects. Java/API behavior changes still require normal unit/integration verification.
 
 ## Offsite backups (#41)
 

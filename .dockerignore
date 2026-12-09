@@ -16,6 +16,10 @@ scripts/database-*
 scripts/test-database-*
 scripts/postgres-upgrade.py
 scripts/test-postgres-upgrade.py
+scripts/snapshot-*
+scripts/test-snapshot-env.mjs
+snapshot-browser
+playwright.snapshot.config.js
 scripts/__pycache__
 .env
 

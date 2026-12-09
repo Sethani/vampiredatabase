@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {storageFor,validateState} from '../scripts/snapshot-lib.mjs';
+export const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const file=process.env.VAMPIRE_SNAPSHOT_STATE??path.join(storageFor(root),'active.json');
+export const state=validateState(JSON.parse(fs.readFileSync(file,'utf8')),root,path.dirname(file));
+if((process.env.CI||path.dirname(file)!==storageFor(root))&&!state.syntheticFixture)throw new Error('Only synthetic snapshot fixtures are permitted in CI/custom test storage');
+if(state.phase!=='ready')throw new Error('Snapshot is not ready');
+export const accounts=JSON.parse(fs.readFileSync(path.join(state.directory,'accounts.json'),'utf8'));
+export const selected=process.env.VAMPIRE_SNAPSHOT_ACCOUNT??Object.keys(accounts).find(key=>accounts[key].active&&accounts[key].permissions.includes('Read'));
+if(!selected||!accounts[selected])throw new Error('Select an existing snapshot account alias from the private accounts file');
