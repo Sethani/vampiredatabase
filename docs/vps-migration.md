@@ -56,6 +56,8 @@ Deployment volgt uitsluitend op een gemergede PR van testing naar production uit
 
 ## Backups en herstel
 
+Offsitebeleid voor de laptop: [offsite-backup.md](offsite-backup.md). De lokale taak bewaart één nieuwste geverifieerde dump in OneDrive via SSH over Tailscale. Dit verandert de VPS-retentie niet; de aparte migratiearchieven blijven behouden.
+
 VPS-backupcron: dagelijks 03:15 UTC (04:15 Nederlandse wintertijd, 05:15 zomertijd); 14 voltooide dumps worden bewaard. De container maakt unieke tijdelijke bestanden en publiceert een dump pas na succes. Lopende dumps tellen niet mee bij retentie. VPS-files worden 0600 en eigendom van sethani (BACKUP_UID/GID); bestaande Windows-configuraties zonder deze instellingen blijven ondersteund.
 
 Handmatig: `sh scripts/compose-vps.sh exec -T backup /opt/vampiredatabase/backup/run-backup.sh`. Controleer bestand, eigenaar, grootte en herstelbaarheid. Bewaar vóór migratie/retentiewijzigingen een kopie van ALLE bestaande dumps buiten het rotatiepad.

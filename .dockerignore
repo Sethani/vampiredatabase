@@ -9,6 +9,9 @@ playwright-report
 scripts/browser-env.mjs
 scripts/browser-inspect.mjs
 scripts/test-browser-output.mjs
+scripts/offsite-backup*.mjs
+scripts/test-offsite-backup.mjs
+scripts/install-offsite-backup-task.ps1
 .env
 
 backups
