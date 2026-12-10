@@ -5,9 +5,13 @@ param(
     [string]$SshAlias = 'sethani-vps',
     [string]$Destination = (Join-Path $env:OneDrive 'Backups\VampireDatabase'),
     [string]$IdentityFile,
-    [switch]$RestrictedIdentity
+    [switch]$RestrictedIdentity,
+    [string]$HeartbeatUrlFile,
+    [switch]$DisableHeartbeat
 )
 $ErrorActionPreference = 'Stop'
+if ($HeartbeatUrlFile -and $DisableHeartbeat) { throw 'Choose a heartbeat file or disable monitoring, not both' }
+if ($HeartbeatUrlFile -and !(Test-Path -LiteralPath $HeartbeatUrlFile -PathType Leaf)) { throw 'Private heartbeat file is missing' }
 $taskName = 'VampireDatabaseOffsiteBackup'
 $runtime = Join-Path $env:LOCALAPPDATA 'VampireDatabaseBackup'
 $configPath = Join-Path $runtime 'config.json'
@@ -44,7 +48,7 @@ foreach ($directory in @($runtime, $Destination)) {
     & (Join-Path $env:SystemRoot 'System32\icacls.exe') $directory /inheritance:r /grant:r "${account}:(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Could not restrict backup-directory permissions' }
 }
-foreach ($file in @('offsite-backup.mjs', 'offsite-backup-lib.mjs', 'backup-notifications.mjs', 'backup-notify.ps1')) {
+foreach ($file in @('offsite-backup.mjs', 'offsite-backup-lib.mjs', 'backup-notifications.mjs', 'backup-notify.ps1', 'backup-heartbeat.mjs')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $runtime $file) -Force
 }
 $configuration = [ordered]@{
@@ -69,6 +73,10 @@ if ($RestrictedIdentity) {
     $configuration.sshUser = $previous.sshUser
 }
 $appId = 'HKCU:\Software\Classes\AppUserModelId\VampireDatabase.Backup'
+if (!$DisableHeartbeat) {
+    if ($HeartbeatUrlFile) { $configuration.heartbeatUrlFile = [IO.Path]::GetFullPath($HeartbeatUrlFile) }
+    elseif ($previous -and $previous.heartbeatUrlFile) { $configuration.heartbeatUrlFile = $previous.heartbeatUrlFile }
+}
 New-Item -Path $appId -Force | Out-Null
 New-ItemProperty -Path $appId -Name DisplayName -Value 'Vampire Database backup' -PropertyType String -Force | Out-Null
 # UTF-8 without BOM works with Node JSON.parse on both Windows PowerShell and pwsh.

@@ -6,6 +6,7 @@ import { createWriteStream } from 'node:fs';
 import { syncLatest, writeJson } from './offsite-backup-lib.mjs';
 import { backupNotice, noticeDelivered } from './backup-notifications.mjs';
 import { fileURLToPath } from 'node:url';
+import { copyHeartbeat, recordHeartbeat } from './backup-heartbeat.mjs';
 
 const args = process.argv.slice(2);
 if (args.length !== 2 || args[0] !== '--config') throw new Error('Usage: node offsite-backup.mjs --config <local-config.json>');
@@ -101,6 +102,11 @@ try {
   await writeJson(statusFile, status);
   console.log(`${result.changed ? 'Updated' : 'Already current'}: latest.dump; SHA-256 ${result.sha256}; source age ${ageHours.toFixed(1)} hours.`);
   await notify(status).catch(() => {});
+  // Monitoring never changes backup success, freshness policy or retry exit codes.
+  try {
+    const outcome=await copyHeartbeat({urlFile:config.heartbeatUrlFile,archive:path.join(config.destination,'latest.dump'),manifest:result});
+    await recordHeartbeat(config.stateDirectory,outcome);
+  } catch { /* Private monitoring status is best-effort, just like transport. */ }
   if (status.stale) { console.error('Latest available VPS dump is older than 36 hours; check the production backup schedule.'); process.exitCode = 2; }
 } catch (error) {
   const status = { ...previous, lastAttempt: new Date().toISOString(), error: error.message };
