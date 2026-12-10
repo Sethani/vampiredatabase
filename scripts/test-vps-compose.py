@@ -89,6 +89,16 @@ class VpsComposeTest(unittest.TestCase):
         for service in ('api', 'web', 'cloudflared'):
             self.assertEqual(self.pg18['services'][service], self.vps['services'][service])
 
+    def test_runtime_identity_does_not_change_bootstrap_or_database_storage(self):
+        with tempfile.TemporaryDirectory(prefix='synthetic-runtime-compose-') as directory:
+            file=Path(directory)/'empty.env'
+            file.write_text('')
+            model=render(BASE_FILES+['docker-compose.vps.yml'],file,{'PROD_DB_USER':'vd_runtime'})
+        self.assertEqual(model['services']['api']['environment']['DB_USERNAME'],'vd_runtime')
+        self.assertEqual(model['services']['backup']['environment']['DB_USER'],'vd_runtime')
+        self.assertEqual(model['services']['db'],self.vps['services']['db'])
+        self.assertEqual(model['volumes'],self.vps['volumes'])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

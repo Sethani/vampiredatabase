@@ -12,10 +12,19 @@ scripts/test-browser-output.mjs
 scripts/offsite-backup*.mjs
 scripts/test-offsite-backup.mjs
 scripts/install-offsite-backup-task.ps1
+scripts/run-offsite-backup.ps1
+scripts/backup-*
+scripts/install-backup-identity.sh
+scripts/maintenance-ssh.mjs
+scripts/test-backup-*
 scripts/database-*
 scripts/test-database-*
 scripts/postgres-upgrade.py
 scripts/test-postgres-upgrade.py
+scripts/snapshot-*
+scripts/test-snapshot-env.mjs
+snapshot-browser
+playwright.snapshot.config.js
 scripts/__pycache__
 .env
 

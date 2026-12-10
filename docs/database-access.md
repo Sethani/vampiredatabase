@@ -6,6 +6,8 @@ Initial credentials are stored privately on the owner's laptop in `%LOCALAPPDATA
 
 ## Permissions and identities
 
+For the subsequent runtime hardening, emergency-administrator recovery and restricted backup identity, see [database-hardening.md](database-hardening.md). Its explicit cutover replaces application use of the bootstrap superuser described below; the personal developer roles remain unchanged. Current personal credentials are held in the developers' password managers; the initial local JSON files are not required to remain present.
+
 Both logins are members of the non-login `vd_app_admin` database owner. It owns this application database and the existing application tables/sequences/schema, while future normal application/developer DDL also runs as this owner. This allows both developers to read all application/authentication data and create, alter, grant privileges on or remove application objects, including objects created by the other developer.
 
 The developer logins have no SUPERUSER, CREATEDB, CREATEROLE, REPLICATION, BYPASSRLS or role-membership administration powers. They do not gain ownership of the bootstrap `postgres` database or other cluster objects. Existing extension internals such as operator-owned pgcrypto remain operator-managed. The protected audit schema is readable, but ordinary developer roles cannot delete or rewrite its records.

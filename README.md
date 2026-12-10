@@ -12,6 +12,8 @@ Personal database administration (#42): [docs/database-access.md](docs/database-
 
 PostgreSQL 18: [docs/postgres-upgrade.md](docs/postgres-upgrade.md) describes the rehearsed major upgrade, new storage volume, preserved credentials/auditing and rollback boundary. Dev/Test use PostgreSQL 18; production changes only through the explicitly authorized operator.
 
+Production-data bug reproduction (#44): [docs/snapshot-testing.md](docs/snapshot-testing.md) describes a private local copy with original users/permissions, test-only passwords, separate signing keys and browser checks. Start with `npm run snapshot:up`, then `npm run snapshot:test`. Use `snapshot:refresh -- --from-baseline --revision working-tree` to check a fix against the same data.
+
 ## Environment Model
 
 Development:
