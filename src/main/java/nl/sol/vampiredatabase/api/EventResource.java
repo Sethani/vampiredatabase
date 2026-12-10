@@ -34,6 +34,7 @@ import nl.sol.vampiredatabase.event.service.EnrichedEventService;
 import nl.sol.vampiredatabase.event.service.EventService;
 import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantWriteRequest;
 import nl.sol.vampiredatabase.eventparticipant.service.EventParticipantService;
+import nl.sol.vampiredatabase.indextag.repository.IndexTagRepository;
 import nl.sol.vampiredatabase.person.repository.PersonRepository;
 import nl.sol.vampiredatabase.person.service.PersonSearchService;
 import nl.sol.vampiredatabase.tag.model.TagVersion;
@@ -54,6 +55,7 @@ public class EventResource {
   private final EventParticipantService eventParticipantService;
   private final PersonSearchService personSearchService;
   private final TagRepository tagRepository;
+  private final IndexTagRepository indexTagRepository;
   private final PersonRepository personRepository;
   private final SecurityTagAccessService securityTagAccessService;
   private final DSLContext dsl;
@@ -66,6 +68,7 @@ public class EventResource {
       EventParticipantService eventParticipantService,
       PersonSearchService personSearchService,
       TagRepository tagRepository,
+      IndexTagRepository indexTagRepository,
       PersonRepository personRepository,
       SecurityTagAccessService securityTagAccessService,
       DSLContext dsl,
@@ -76,6 +79,7 @@ public class EventResource {
     this.eventParticipantService = eventParticipantService;
     this.personSearchService = personSearchService;
     this.tagRepository = tagRepository;
+    this.indexTagRepository = indexTagRepository;
     this.personRepository = personRepository;
     this.securityTagAccessService = securityTagAccessService;
     this.dsl = dsl;
@@ -285,19 +289,30 @@ public class EventResource {
       nl.sol.vampiredatabase.auth.model.AuthenticatedUser actor, UUID domainId) {
     LinkedHashSet<UUID> participantIds = new LinkedHashSet<>();
     Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(dsl, actor.id());
-    tagRepository.findAllCurrent(dsl, actor.id()).stream()
-        .filter(
-            tag ->
-                securityTagAccessService.canAccess(
-                    actor,
-                    tag.lastEdit().userId(),
-                    tag.indexDataSecurityId(),
-                    tag.privacyInd(),
-                    grantedTags))
-        .filter(TagVersion::statusCurrentInd)
+    List<TagVersion> visibleCurrentTags =
+        tagRepository.findAllCurrent(dsl, actor.id()).stream()
+            .filter(
+                tag ->
+                    securityTagAccessService.canAccess(
+                        actor,
+                        tag.lastEdit().userId(),
+                        tag.indexDataSecurityId(),
+                        tag.privacyInd(),
+                        grantedTags))
+            .filter(TagVersion::statusCurrentInd)
+            .toList();
+    Set<UUID> inactiveTagIds = indexTagRepository.findInactiveCharacterTagIds(dsl);
+    Set<UUID> inactivePersonIds =
+        visibleCurrentTags.stream()
+            .filter(tag -> inactiveTagIds.contains(tag.indexId()))
+            .map(TagVersion::personId)
+            .filter(java.util.Objects::nonNull)
+            .collect(java.util.stream.Collectors.toSet());
+    visibleCurrentTags.stream()
         .filter(tag -> domainId.equals(tag.indexId()) || domainId.equals(tag.relatedIndexTagId()))
         .map(TagVersion::personId)
         .filter(java.util.Objects::nonNull)
+        .filter(personId -> !inactivePersonIds.contains(personId))
         .forEach(participantIds::add);
     return participantIds;
   }

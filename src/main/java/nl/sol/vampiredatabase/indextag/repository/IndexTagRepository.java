@@ -1,5 +1,6 @@
 package nl.sol.vampiredatabase.indextag.repository;
 
+import static nl.sol.vampiredatabase.jooq.Tables.INDEX_CATEGORY;
 import static nl.sol.vampiredatabase.jooq.Tables.INDEX_TAG;
 import static nl.sol.vampiredatabase.jooq.Tables.TRANSLATIONS_TAGS;
 import static nl.sol.vampiredatabase.jooq.Tables.USER_DATA_SECURITY;
@@ -19,6 +20,17 @@ import org.jooq.impl.DSL;
 
 @ApplicationScoped
 public class IndexTagRepository {
+
+  /** Internal reference keys, independent of translations and installation-specific IDs. */
+  public Set<UUID> findInactiveCharacterTagIds(DSLContext dsl) {
+    return dsl.select(INDEX_TAG.ID)
+        .from(INDEX_TAG)
+        .join(INDEX_CATEGORY)
+        .on(INDEX_CATEGORY.ID.eq(INDEX_TAG.CATEGORY_ID))
+        .where(DSL.lower(INDEX_CATEGORY.NAME).eq("active"))
+        .and(DSL.lower(INDEX_TAG.NAME).in("died", "left", "inert"))
+        .fetchSet(INDEX_TAG.ID);
+  }
 
   public Optional<IndexTagDefinition> findById(DSLContext dsl, UUID id) {
     return dsl.select(
