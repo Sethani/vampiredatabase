@@ -2,10 +2,11 @@ param(
     [Parameter(Mandatory)][string]$NodeExecutable,
     [Parameter(Mandatory)][string]$ConfigPath,
     [Parameter(Mandatory)][string]$LogPath,
-    [string]$EntryPath = (Join-Path $PSScriptRoot 'offsite-backup.mjs')
+    [string]$EntryPath
 )
 $ErrorActionPreference = 'Stop'
 try {
+    if (!$EntryPath) { $EntryPath = Join-Path $PSScriptRoot 'offsite-backup.mjs' }
     $start = New-Object Diagnostics.ProcessStartInfo
     $start.FileName = $NodeExecutable
     $start.Arguments = '"' + $EntryPath + '" --config "' + $ConfigPath + '"'
