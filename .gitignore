@@ -62,3 +62,4 @@ __pycache__/
 /.deploy.lock
 /.vps-migration-active
 /.vps-active
+/.backup-monitoring-active
