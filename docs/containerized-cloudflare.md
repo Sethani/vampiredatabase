@@ -1,5 +1,7 @@
 # Dedicated Cloudflare connector (optional)
 
+> Historical migration/rollback documentation. For the current Debian VPS procedure and merged-PR/manual deployment triggers, use [vps-migration.md](vps-migration.md). Runtime selectors, Tailscale/Portainer access and backup settings require operator confirmation.
+
 Production cutover completed on 2026-12-02 in [runner deployment 46914305151](https://github.com/Sethani/vampiredatabase/actions/runs/46914305151). The selected mode is `tunnel-container`; public HTTPS is healthy, HTTP redirects preserve path/query, and a public request was observed through the dedicated connector's request counter. Web, API, database and connector publish no host ports. The original PostgreSQL volume and 11 users / 309 people / 37 schema migrations are preserved. The Windows Cloudflared service remains running for other projects.
 
 The existing host-level tunnel and Certbot modes remain supported. This is a separate, optional production mode; it is not required for local development or synthetic testing. The existing production hostname is tantalum.sethani.nl.

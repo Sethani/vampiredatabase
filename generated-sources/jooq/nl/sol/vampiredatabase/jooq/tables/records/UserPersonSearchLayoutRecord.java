@@ -250,6 +250,6 @@ public class UserPersonSearchLayoutRecord extends UpdatableRecordImpl<UserPerson
         setShowBadges(showBadges);
         setIsShared(isShared);
         setIsGlobalDefault(isGlobalDefault);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

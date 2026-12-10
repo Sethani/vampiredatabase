@@ -26,13 +26,15 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -83,7 +85,7 @@ public class TranslationsTags extends TableImpl<TranslationsTagsRecord> {
     }
 
     private TranslationsTags(Name alias, Table<TranslationsTagsRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -136,7 +138,7 @@ public class TranslationsTags extends TableImpl<TranslationsTagsRecord> {
 
         @Override
         public TranslationsTagsPath as(Table<?> alias) {
-            return new TranslationsTagsPath(alias.getQualifiedName(), this);
+            return new TranslationsTagsPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -197,7 +199,7 @@ public class TranslationsTags extends TableImpl<TranslationsTagsRecord> {
 
     @Override
     public TranslationsTags as(Table<?> alias) {
-        return new TranslationsTags(alias.getQualifiedName(), this);
+        return new TranslationsTags(alias.getUnqualifiedName(), this);
     }
 
     /**
@@ -229,7 +231,7 @@ public class TranslationsTags extends TableImpl<TranslationsTagsRecord> {
      */
     @Override
     public TranslationsTags where(Condition condition) {
-        return new TranslationsTags(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new TranslationsTags(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -296,7 +298,7 @@ public class TranslationsTags extends TableImpl<TranslationsTagsRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public TranslationsTags whereExists(Select<?> select) {
+    public TranslationsTags whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -304,7 +306,7 @@ public class TranslationsTags extends TableImpl<TranslationsTagsRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public TranslationsTags whereNotExists(Select<?> select) {
+    public TranslationsTags whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

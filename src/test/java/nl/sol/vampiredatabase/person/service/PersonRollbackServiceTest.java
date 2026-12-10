@@ -73,13 +73,13 @@ class PersonRollbackServiceTest {
     UUID tagIndexId = insertIndexTag("camarilla", insertCategory("sect"), null);
     AuthenticatedUser actor = insertUser("keeper", Set.of(securityTagId), Set.of("Admin"));
 
-    PersonVersion person = personService.create(actor, new PersonWriteRequest(securityTagId, false));
+    PersonVersion person =
+        personService.create(actor, new PersonWriteRequest(securityTagId, false));
 
     Thread.sleep(20);
     InfoVersion info =
         infoService.create(
-            actor,
-            new InfoWriteRequest(infoIndexId, "initial", person.id(), securityTagId, false));
+            actor, new InfoWriteRequest(infoIndexId, "initial", person.id(), securityTagId, false));
     OffsetDateTime rollbackMoment = OffsetDateTime.now();
 
     Thread.sleep(20);
@@ -109,7 +109,8 @@ class PersonRollbackServiceTest {
   }
 
   @Test
-  void rollbackRemovesCrossPersonRelationGroupsButKeepsUnrelatedChildHistory() throws InterruptedException {
+  void rollbackRemovesCrossPersonRelationGroupsButKeepsUnrelatedChildHistory()
+      throws InterruptedException {
     UUID securityTagId = insertSecurityTag("Private");
     UUID infoIndexId = insertInfoIndex("appearance", securityTagId);
     UUID lineageCategoryId = insertCategory("lineage");
@@ -122,7 +123,8 @@ class PersonRollbackServiceTest {
     AuthenticatedUser actor = insertUser("keeper", Set.of(securityTagId), Set.of("Admin"));
 
     PersonVersion sire = personService.create(actor, new PersonWriteRequest(securityTagId, false));
-    PersonVersion childe = personService.create(actor, new PersonWriteRequest(securityTagId, false));
+    PersonVersion childe =
+        personService.create(actor, new PersonWriteRequest(securityTagId, false));
     OffsetDateTime rollbackMoment = OffsetDateTime.now();
     Thread.sleep(20);
 
@@ -142,8 +144,7 @@ class PersonRollbackServiceTest {
 
     InfoVersion childInfo =
         infoService.create(
-            actor,
-            new InfoWriteRequest(infoIndexId, "kept", childe.id(), securityTagId, false));
+            actor, new InfoWriteRequest(infoIndexId, "kept", childe.id(), securityTagId, false));
 
     UUID childeTagEntityId =
         dsl.select(field(name("entity_id"), UUID.class))
@@ -155,12 +156,15 @@ class PersonRollbackServiceTest {
 
     personRollbackService.rollbackTo(sire.entityId(), rollbackMoment);
 
-    assertThrows(NoSuchElementException.class, () -> tagService.getCurrent(actor, sireTag.entityId()));
-    assertThrows(NoSuchElementException.class, () -> tagService.getCurrent(actor, childeTagEntityId));
+    assertThrows(
+        NoSuchElementException.class, () -> tagService.getCurrent(actor, sireTag.entityId()));
+    assertThrows(
+        NoSuchElementException.class, () -> tagService.getCurrent(actor, childeTagEntityId));
     assertEquals("kept", infoService.getCurrent(actor, childInfo.entityId()).value());
   }
 
-  private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
+  private AuthenticatedUser insertUser(
+      String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))
@@ -224,7 +228,6 @@ class PersonRollbackServiceTest {
 
   private int countVersions(String tableName, UUID entityId) {
     return dsl.fetchCount(
-        table(name(tableName)),
-        field(name("entity_id"), UUID.class).eq(entityId));
+        table(name(tableName)), field(name("entity_id"), UUID.class).eq(entityId));
   }
 }

@@ -26,6 +26,7 @@ nb-configuration.xml
 
 # Visual Studio Code
 .vscode
+.vs/
 .factorypath
 
 # OSX
@@ -40,6 +41,11 @@ nb-configuration.xml
 *.rej
 
 # Local environment
+.browser-testing/
+.browser-results/
+playwright-report/
+node_modules/
+__pycache__/
 .env
 /backups/
 /sampleusers/dev/*

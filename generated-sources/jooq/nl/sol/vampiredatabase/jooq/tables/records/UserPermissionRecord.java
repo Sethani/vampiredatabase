@@ -91,6 +91,6 @@ public class UserPermissionRecord extends UpdatableRecordImpl<UserPermissionReco
         setId(id);
         setUserId(userId);
         setIndexUserPermissionId(indexUserPermissionId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

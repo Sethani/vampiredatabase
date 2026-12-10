@@ -4,7 +4,6 @@ import static nl.sol.vampiredatabase.jooq.Tables.HISTORY_GROUP;
 import static nl.sol.vampiredatabase.jooq.Tables.ROLLBACK_GROUP;
 import static nl.sol.vampiredatabase.jooq.Tables.ROLLBACK_GROUP_TARGET;
 import static nl.sol.vampiredatabase.jooq.Tables.USERS;
-import static org.jooq.impl.SQLDataType.TIMESTAMPWITHTIMEZONE;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.OffsetDateTime;
@@ -24,11 +23,13 @@ public class HistoryGroupRepository {
   private static final Field<UUID> HISTORY_GROUP_ID = HISTORY_GROUP.ID;
   private static final Field<OffsetDateTime> OCCURRED_AT = HISTORY_GROUP.OCCURRED_AT;
   private static final Field<UUID> ACTOR_USER_ID = HISTORY_GROUP.ACTOR_USER_ID;
-  private static final Field<UUID> ROLLBACK_GROUP_HISTORY_GROUP_ID = ROLLBACK_GROUP.HISTORY_GROUP_ID;
+  private static final Field<UUID> ROLLBACK_GROUP_HISTORY_GROUP_ID =
+      ROLLBACK_GROUP.HISTORY_GROUP_ID;
   private static final Field<UUID> ROLLBACK_GROUP_TARGET_ROLLBACK_GROUP_ID =
       ROLLBACK_GROUP_TARGET.ROLLBACK_GROUP_ID;
   private static final Field<String> ROLLBACK_GROUP_TARGET_TYPE = ROLLBACK_GROUP_TARGET.TARGET_TYPE;
-  private static final Field<UUID> ROLLBACK_GROUP_TARGET_ENTITY_ID = ROLLBACK_GROUP_TARGET.TARGET_ENTITY_ID;
+  private static final Field<UUID> ROLLBACK_GROUP_TARGET_ENTITY_ID =
+      ROLLBACK_GROUP_TARGET.TARGET_ENTITY_ID;
 
   private final Users actorUser = USERS.as("history_group_user");
   private final Field<String> actorDisplayName =
@@ -73,7 +74,12 @@ public class HistoryGroupRepository {
   public Optional<Edit> findEarliestForTarget(
       DSLContext dsl, String targetType, UUID targetEntityId) {
     return fetchSingle(
-        dsl, targetType, targetEntityId, DSL.trueCondition(), OCCURRED_AT.asc(), HISTORY_GROUP_ID.asc());
+        dsl,
+        targetType,
+        targetEntityId,
+        DSL.trueCondition(),
+        OCCURRED_AT.asc(),
+        HISTORY_GROUP_ID.asc());
   }
 
   public List<Edit> findBetween(
@@ -113,11 +119,7 @@ public class HistoryGroupRepository {
 
   private org.jooq.SelectConditionStep<? extends Record> baseSelect(DSLContext dsl) {
     return dsl.select(
-            OCCURRED_AT,
-            HISTORY_GROUP_ID,
-            ACTOR_USER_ID,
-            actorUser.USERNAME,
-            actorDisplayName)
+            OCCURRED_AT, HISTORY_GROUP_ID, ACTOR_USER_ID, actorUser.USERNAME, actorDisplayName)
         .from(HISTORY_GROUP)
         .leftJoin(actorUser)
         .on(actorUser.ID.eq(ACTOR_USER_ID))

@@ -106,6 +106,6 @@ public class SiteElementsRecord extends UpdatableRecordImpl<SiteElementsRecord> 
         setTranslationKey(translationKey);
         setPage(page);
         setDescription(description);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

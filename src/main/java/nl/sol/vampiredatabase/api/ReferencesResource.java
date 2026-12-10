@@ -2,8 +2,8 @@ package nl.sol.vampiredatabase.api;
 
 import io.quarkus.security.Authenticated;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.ws.rs.GET;
 import jakarta.ws.rs.ForbiddenException;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -16,6 +16,7 @@ import java.util.UUID;
 import nl.sol.vampiredatabase.api.mapper.ApiModelMapper;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.service.AuthService;
+import nl.sol.vampiredatabase.generated.model.ReferenceOption;
 import nl.sol.vampiredatabase.indexboon.service.IndexBoonService;
 import nl.sol.vampiredatabase.indexcategory.model.IndexCategoryReference;
 import nl.sol.vampiredatabase.indexcategory.service.IndexCategoryService;
@@ -28,12 +29,11 @@ import nl.sol.vampiredatabase.indextag.model.IndexTagNoteReference;
 import nl.sol.vampiredatabase.indextag.service.IndexTagService;
 import nl.sol.vampiredatabase.note.service.NoteService;
 import nl.sol.vampiredatabase.person.service.PersonReferenceService;
-import nl.sol.vampiredatabase.generated.model.ReferenceOption;
 import nl.sol.vampiredatabase.siteelements.service.SiteTranslationService;
-import org.jooq.DSLContext;
-import org.jooq.impl.DSL;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 
 @ApplicationScoped
 @Path("/api/references")
@@ -55,19 +55,19 @@ public class ReferencesResource {
   private final JsonWebToken jsonWebToken;
 
   public ReferencesResource(
-          DSLContext dsl,
-          AuthService authService,
-          IndexCategoryService indexCategoryService,
-          IndexInfoService indexInfoService,
-          IndexBoonService indexBoonService,
-          IndexEventService indexEventService,
-          IndexLanguageService indexLanguageService,
-          IndexTagService indexTagService,
-          NoteService noteService,
-          PersonReferenceService personReferenceService,
-          SiteTranslationService siteTranslationService,
-          ApiModelMapper apiModelMapper,
-          JsonWebToken jsonWebToken) {
+      DSLContext dsl,
+      AuthService authService,
+      IndexCategoryService indexCategoryService,
+      IndexInfoService indexInfoService,
+      IndexBoonService indexBoonService,
+      IndexEventService indexEventService,
+      IndexLanguageService indexLanguageService,
+      IndexTagService indexTagService,
+      NoteService noteService,
+      PersonReferenceService personReferenceService,
+      SiteTranslationService siteTranslationService,
+      ApiModelMapper apiModelMapper,
+      JsonWebToken jsonWebToken) {
     this.dsl = dsl;
     this.authService = authService;
     this.indexCategoryService = indexCategoryService;
@@ -89,8 +89,12 @@ public class ReferencesResource {
   @Tag(name = "References")
   public Response getInfoTypes() {
     List<ReferenceOption> options =
-        indexInfoService.listVisibleEditableReferences(authService.activeAuthenticatedUser(jsonWebToken)).stream()
-            .map(indexInfo -> apiModelMapper.toReferenceOption(indexInfo.id(), indexInfo.displayName()))
+        indexInfoService
+            .listVisibleEditableReferences(authService.activeAuthenticatedUser(jsonWebToken))
+            .stream()
+            .map(
+                indexInfo ->
+                    apiModelMapper.toReferenceOption(indexInfo.id(), indexInfo.displayName()))
             .toList();
 
     return Response.ok(options).build();
@@ -102,8 +106,12 @@ public class ReferencesResource {
   @Tag(name = "References")
   public Response getSearchInfoTypes() {
     List<ReferenceOption> options =
-        indexInfoService.listVisibleReferences(authService.activeAuthenticatedUser(jsonWebToken)).stream()
-            .map(indexInfo -> apiModelMapper.toReferenceOption(indexInfo.id(), indexInfo.displayName()))
+        indexInfoService
+            .listVisibleReferences(authService.activeAuthenticatedUser(jsonWebToken))
+            .stream()
+            .map(
+                indexInfo ->
+                    apiModelMapper.toReferenceOption(indexInfo.id(), indexInfo.displayName()))
             .toList();
 
     return Response.ok(options).build();
@@ -115,7 +123,8 @@ public class ReferencesResource {
   @Tag(name = "References")
   public Response getCategories() {
     List<IndexCategoryReference> options =
-        indexCategoryService.listVisibleReferences(authService.activeAuthenticatedUser(jsonWebToken));
+        indexCategoryService.listVisibleReferences(
+            authService.activeAuthenticatedUser(jsonWebToken));
 
     return Response.ok(options).build();
   }
@@ -129,7 +138,8 @@ public class ReferencesResource {
       indexCategoryService.getVisibleById(authService.activeAuthenticatedUser(jsonWebToken), id);
       List<ReferenceOption> options =
           indexTagService
-              .listVisibleReferencesByCategory(authService.activeAuthenticatedUser(jsonWebToken), id)
+              .listVisibleReferencesByCategory(
+                  authService.activeAuthenticatedUser(jsonWebToken), id)
               .stream()
               .map(tag -> apiModelMapper.toReferenceOption(tag.id(), tag.displayName()))
               .toList();
@@ -149,7 +159,10 @@ public class ReferencesResource {
       var tag = indexTagService.getVisibleReferenceById(actor, id);
       List<IndexTagNoteReference> notes =
           noteService.getCurrentForTarget(actor, "index_tag", id).stream()
-              .map(note -> new IndexTagNoteReference(note.entityId(), note.value(), note.privacyInd(), note.lastEdit()))
+              .map(
+                  note ->
+                      new IndexTagNoteReference(
+                          note.entityId(), note.value(), note.privacyInd(), note.lastEdit()))
               .toList();
 
       return Response.ok(new IndexTagDetails(tag.id(), tag.displayName(), notes)).build();
@@ -179,7 +192,8 @@ public class ReferencesResource {
         indexTagService.listVisible(actor).stream()
             .map(
                 tag -> {
-                  String displayName = indexTagService.getVisibleReferenceById(actor, tag.id()).displayName();
+                  String displayName =
+                      indexTagService.getVisibleReferenceById(actor, tag.id()).displayName();
                   return new EditableTagDefinitionReference(
                       tag.id(),
                       displayName,
@@ -215,7 +229,9 @@ public class ReferencesResource {
     var actor = authService.activeAuthenticatedUser(jsonWebToken);
     List<ReferenceOption> options =
         indexBoonService.listReferences(getChosenLanguage(actor, null)).stream()
-            .map(indexBoon -> apiModelMapper.toReferenceOption(indexBoon.id(), indexBoon.displayName()))
+            .map(
+                indexBoon ->
+                    apiModelMapper.toReferenceOption(indexBoon.id(), indexBoon.displayName()))
             .toList();
 
     return Response.ok(options).build();
@@ -248,7 +264,9 @@ public class ReferencesResource {
     authService.activeAuthenticatedUser(jsonWebToken);
     List<ReferenceOption> options =
         indexEventService.listReferences().stream()
-            .map(indexEvent -> apiModelMapper.toReferenceOption(indexEvent.id(), indexEvent.displayName()))
+            .map(
+                indexEvent ->
+                    apiModelMapper.toReferenceOption(indexEvent.id(), indexEvent.displayName()))
             .toList();
 
     return Response.ok(options).build();
@@ -266,7 +284,8 @@ public class ReferencesResource {
     var id = DSL.field(DSL.name("index_data_security", "id"), UUID.class);
     var name = DSL.field(DSL.name("index_data_security", "name"), String.class);
     var userId = DSL.field(DSL.name("user_data_security", "user_id"), UUID.class);
-    var securityId = DSL.field(DSL.name("user_data_security", "index_data_security_id"), UUID.class);
+    var securityId =
+        DSL.field(DSL.name("user_data_security", "index_data_security_id"), UUID.class);
 
     List<ReferenceOption> options =
         (privileged
@@ -307,21 +326,25 @@ public class ReferencesResource {
   @Path("/site-elements/translation")
   @Tag(name = "References")
   public Response getTranslation(
-          @jakarta.ws.rs.QueryParam("page") String page,
-          @jakarta.ws.rs.QueryParam("translationKey") String translationKey,
-          @jakarta.ws.rs.QueryParam("language") String language) {
+      @jakarta.ws.rs.QueryParam("page") String page,
+      @jakarta.ws.rs.QueryParam("translationKey") String translationKey,
+      @jakarta.ws.rs.QueryParam("language") String language) {
     var actor = authService.optionalActiveAuthenticatedUser(jsonWebToken).orElse(null);
-    return Response.ok(siteTranslationService.getTranslation(page, translationKey, getChosenLanguage(actor, language))).build();
+    return Response.ok(
+            siteTranslationService.getTranslation(
+                page, translationKey, getChosenLanguage(actor, language)))
+        .build();
   }
 
   @GET
   @Path("/site-elements/translations/{page}")
   @Tag(name = "References")
   public Response getPageTranslation(
-          @PathParam("page") String page,
-          @jakarta.ws.rs.QueryParam("language") String language) {
+      @PathParam("page") String page, @jakarta.ws.rs.QueryParam("language") String language) {
     var actor = authService.optionalActiveAuthenticatedUser(jsonWebToken).orElse(null);
-    return Response.ok(siteTranslationService.getTranslationsForPage(page, getChosenLanguage(actor, language))).build();
+    return Response.ok(
+            siteTranslationService.getTranslationsForPage(page, getChosenLanguage(actor, language)))
+        .build();
   }
 
   private String getChosenLanguage(AuthenticatedUser actor, String language) {

@@ -92,6 +92,6 @@ public class HistoryGroupRecord extends UpdatableRecordImpl<HistoryGroupRecord> 
         setId(id);
         setOccurredAt(occurredAt);
         setActorUserId(actorUserId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

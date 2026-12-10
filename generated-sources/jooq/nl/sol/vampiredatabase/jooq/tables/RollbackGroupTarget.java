@@ -27,13 +27,15 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -79,7 +81,7 @@ public class RollbackGroupTarget extends TableImpl<RollbackGroupTargetRecord> {
     }
 
     private RollbackGroupTarget(Name alias, Table<RollbackGroupTargetRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -134,7 +136,7 @@ public class RollbackGroupTarget extends TableImpl<RollbackGroupTargetRecord> {
 
         @Override
         public RollbackGroupTargetPath as(Table<?> alias) {
-            return new RollbackGroupTargetPath(alias.getQualifiedName(), this);
+            return new RollbackGroupTargetPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -183,7 +185,7 @@ public class RollbackGroupTarget extends TableImpl<RollbackGroupTargetRecord> {
 
     @Override
     public RollbackGroupTarget as(Table<?> alias) {
-        return new RollbackGroupTarget(alias.getQualifiedName(), this);
+        return new RollbackGroupTarget(alias.getUnqualifiedName(), this);
     }
 
     /**
@@ -215,7 +217,7 @@ public class RollbackGroupTarget extends TableImpl<RollbackGroupTargetRecord> {
      */
     @Override
     public RollbackGroupTarget where(Condition condition) {
-        return new RollbackGroupTarget(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new RollbackGroupTarget(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -282,7 +284,7 @@ public class RollbackGroupTarget extends TableImpl<RollbackGroupTargetRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public RollbackGroupTarget whereExists(Select<?> select) {
+    public RollbackGroupTarget whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -290,7 +292,7 @@ public class RollbackGroupTarget extends TableImpl<RollbackGroupTargetRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public RollbackGroupTarget whereNotExists(Select<?> select) {
+    public RollbackGroupTarget whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

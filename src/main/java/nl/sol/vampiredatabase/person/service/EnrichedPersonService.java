@@ -10,25 +10,25 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
-import java.util.stream.Stream;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.common.metadata.Edit;
 import nl.sol.vampiredatabase.common.metadata.HistoryGroupRepository;
 import nl.sol.vampiredatabase.common.security.SecurityTagAccessService;
 import nl.sol.vampiredatabase.common.versioning.VersionedEntity;
-import nl.sol.vampiredatabase.info.model.EnrichedInfo;
-import nl.sol.vampiredatabase.info.model.InfoVersion;
-import nl.sol.vampiredatabase.info.repository.InfoRepository;
 import nl.sol.vampiredatabase.indexinfo.model.IndexInfo;
 import nl.sol.vampiredatabase.indexinfo.repository.IndexInfoRepository;
 import nl.sol.vampiredatabase.indextag.model.IndexTagReference;
 import nl.sol.vampiredatabase.indextag.repository.IndexTagRepository;
+import nl.sol.vampiredatabase.info.model.EnrichedInfo;
+import nl.sol.vampiredatabase.info.model.InfoVersion;
+import nl.sol.vampiredatabase.info.repository.InfoRepository;
 import nl.sol.vampiredatabase.note.model.NoteVersion;
 import nl.sol.vampiredatabase.note.service.NoteService;
 import nl.sol.vampiredatabase.person.model.EnrichedPerson;
-import nl.sol.vampiredatabase.person.model.PersonView;
 import nl.sol.vampiredatabase.person.model.PersonVersion;
+import nl.sol.vampiredatabase.person.model.PersonView;
 import nl.sol.vampiredatabase.person.model.ReferencedPerson;
 import nl.sol.vampiredatabase.person.repository.PersonRepository;
 import nl.sol.vampiredatabase.tag.model.EnrichedTag;
@@ -82,9 +82,11 @@ public class EnrichedPersonService {
     PersonVersion person = personService.getCurrent(actor, entityId);
     Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(dsl, actor.id());
     List<InfoVersion> visibleInfos =
-        filterAccessible(infoRepository.findCurrentByPersonId(dsl, entityId, actor.id()), actor, grantedTags);
+        filterAccessible(
+            infoRepository.findCurrentByPersonId(dsl, entityId, actor.id()), actor, grantedTags);
     List<TagVersion> visibleTags =
-        filterAccessible(tagRepository.findCurrentByPersonId(dsl, entityId, actor.id()), actor, grantedTags);
+        filterAccessible(
+            tagRepository.findCurrentByPersonId(dsl, entityId, actor.id()), actor, grantedTags);
 
     return enrich(
         actor,
@@ -93,9 +95,12 @@ public class EnrichedPersonService {
         person,
         visibleInfos,
         visibleTags,
-        filterAccessible(personRepository.findAllByEntityId(dsl, entityId, actor.id()), actor, grantedTags),
-        filterAccessible(infoRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags),
-        filterAccessible(tagRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags));
+        filterAccessible(
+            personRepository.findAllByEntityId(dsl, entityId, actor.id()), actor, grantedTags),
+        filterAccessible(
+            infoRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags),
+        filterAccessible(
+            tagRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags));
   }
 
   public EnrichedPerson getVersionAt(
@@ -104,10 +109,14 @@ public class EnrichedPersonService {
     Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(dsl, actor.id());
     List<InfoVersion> visibleInfos =
         filterAccessible(
-            infoRepository.findByPersonIdAt(dsl, entityId, timestamp, actor.id()), actor, grantedTags);
+            infoRepository.findByPersonIdAt(dsl, entityId, timestamp, actor.id()),
+            actor,
+            grantedTags);
     List<TagVersion> visibleTags =
         filterAccessible(
-            tagRepository.findByPersonIdAt(dsl, entityId, timestamp, actor.id()), actor, grantedTags);
+            tagRepository.findByPersonIdAt(dsl, entityId, timestamp, actor.id()),
+            actor,
+            grantedTags);
 
     return enrich(
         actor,
@@ -116,24 +125,30 @@ public class EnrichedPersonService {
         person,
         visibleInfos,
         visibleTags,
-        filterAccessible(personRepository.findAllByEntityId(dsl, entityId, actor.id()), actor, grantedTags),
-        filterAccessible(infoRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags),
-        filterAccessible(tagRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags));
+        filterAccessible(
+            personRepository.findAllByEntityId(dsl, entityId, actor.id()), actor, grantedTags),
+        filterAccessible(
+            infoRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags),
+        filterAccessible(
+            tagRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags));
   }
 
   public List<EnrichedPerson> listVersionsBetween(
       AuthenticatedUser actor, UUID entityId, OffsetDateTime from, OffsetDateTime until) {
     Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(dsl, actor.id());
     List<PersonVersion> personHistory =
-        filterAccessible(personRepository.findAllByEntityId(dsl, entityId, actor.id()), actor, grantedTags);
+        filterAccessible(
+            personRepository.findAllByEntityId(dsl, entityId, actor.id()), actor, grantedTags);
     if (personHistory.isEmpty()) {
       throw new NoSuchElementException("Person not found");
     }
 
     List<InfoVersion> infoHistory =
-        filterAccessible(infoRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags);
+        filterAccessible(
+            infoRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags);
     List<TagVersion> tagHistory =
-        filterAccessible(tagRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags);
+        filterAccessible(
+            tagRepository.findAllByPersonId(dsl, entityId, actor.id()), actor, grantedTags);
 
     List<Edit> changeRevisions = historyGroupRepository.findBetween(dsl, entityId, from, until);
 
@@ -164,10 +179,11 @@ public class EnrichedPersonService {
             .orElse(person.lastEdit());
     Optional<Edit> aggregateNextEdit =
         historyGroupRepository.findNextForPersonAfter(dsl, person.entityId(), snapshotTimestamp);
-    boolean isFirst = historyGroupRepository
-        .findEarliestForPerson(dsl, person.entityId())
-        .map(first -> first.sameRevisionAs(aggregateLastEdit))
-        .orElse(true);
+    boolean isFirst =
+        historyGroupRepository
+            .findEarliestForPerson(dsl, person.entityId())
+            .map(first -> first.sameRevisionAs(aggregateLastEdit))
+            .orElse(true);
     List<EnrichedInfo> enrichedInfos =
         visibleInfos.stream()
             .flatMap(
@@ -184,7 +200,10 @@ public class EnrichedPersonService {
             .toList();
     List<EnrichedTag> enrichedTags =
         visibleTags.stream()
-            .map(tag -> enrichTag(actor, grantedTags, snapshotTimestamp, tag, aggregateLastEdit, true, false))
+            .map(
+                tag ->
+                    enrichTag(
+                        actor, grantedTags, snapshotTimestamp, tag, aggregateLastEdit, true, false))
             .toList();
 
     return new EnrichedPerson(
@@ -207,7 +226,10 @@ public class EnrichedPersonService {
   }
 
   EnrichedTag enrichTagAt(
-      AuthenticatedUser actor, OffsetDateTime timestamp, TagVersion tagVersion, boolean includeChildren) {
+      AuthenticatedUser actor,
+      OffsetDateTime timestamp,
+      TagVersion tagVersion,
+      boolean includeChildren) {
     Set<UUID> grantedTags = personRepository.findGrantedSecurityTags(dsl, actor.id());
     return enrichTag(actor, grantedTags, timestamp, tagVersion, null, includeChildren, true);
   }
@@ -244,7 +266,10 @@ public class EnrichedPersonService {
   }
 
   private List<EnrichedTag> childTags(
-      AuthenticatedUser actor, Set<UUID> grantedTags, OffsetDateTime snapshotTimestamp, UUID relatedTagId) {
+      AuthenticatedUser actor,
+      Set<UUID> grantedTags,
+      OffsetDateTime snapshotTimestamp,
+      UUID relatedTagId) {
     return filterAccessible(
             tagRepository.findByRelatedTagIdAt(dsl, relatedTagId, snapshotTimestamp, actor.id()),
             actor,
@@ -290,9 +315,9 @@ public class EnrichedPersonService {
   private String tagName(TagVersion tag, AuthenticatedUser actor) {
     String displayName =
         indexTagRepository
-        .findReferenceById(dsl, tag.indexId(), languageId(actor))
-        .map(IndexTagReference::displayName)
-        .orElse(tag.indexId().toString());
+            .findReferenceById(dsl, tag.indexId(), languageId(actor))
+            .map(IndexTagReference::displayName)
+            .orElse(tag.indexId().toString());
     return tag.statusCurrentInd() ? displayName : formerPrefix(actor) + " " + displayName;
   }
 
@@ -300,7 +325,9 @@ public class EnrichedPersonService {
     if (tag.relatedTagId() == null) {
       return null;
     }
-    return tagRepository.findRelatedPersonEntityIdAt(dsl, tag.relatedTagId(), tag.lastEdit().editedAt()).orElse(null);
+    return tagRepository
+        .findRelatedPersonEntityIdAt(dsl, tag.relatedTagId(), tag.lastEdit().editedAt())
+        .orElse(null);
   }
 
   private UUID ownerPersonEntityId(TagVersion tag) {
@@ -332,8 +359,7 @@ public class EnrichedPersonService {
       return Optional.empty();
     }
     return Optional.of(
-        TagTarget.person(
-            personEntityId, shallowPerson(actor, personEntityId, snapshotTimestamp)));
+        TagTarget.person(personEntityId, shallowPerson(actor, personEntityId, snapshotTimestamp)));
   }
 
   private String languageId(AuthenticatedUser actor) {

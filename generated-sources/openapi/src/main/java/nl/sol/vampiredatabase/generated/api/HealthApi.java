@@ -7,7 +7,6 @@ import jakarta.ws.rs.core.Response;
 
 
 
-
 import java.io.InputStream;
 import java.util.Map;
 import java.util.List;
@@ -30,7 +29,7 @@ import jakarta.validation.Valid;
     )
 })
 @Path("/api/health")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public interface HealthApi {
 
     @GET
@@ -44,4 +43,5 @@ public interface HealthApi {
         })
     })
     Response getHealth();
+
 }

@@ -97,6 +97,6 @@ public class UserPersonSearchLayoutInfoRecord extends UpdatableRecordImpl<UserPe
         setUserPersonSearchLayoutId(userPersonSearchLayoutId);
         setIndexInfoId(indexInfoId);
         setDisplayOrder(displayOrder);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

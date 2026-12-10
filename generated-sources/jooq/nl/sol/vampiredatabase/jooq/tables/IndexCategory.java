@@ -31,13 +31,15 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -81,7 +83,7 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
     /**
      * The column <code>public.index_category.view_order</code>.
      */
-    public final TableField<IndexCategoryRecord, Integer> VIEW_ORDER = createField(DSL.name("view_order"), SQLDataType.INTEGER.nullable(false).identity(true), this, "");
+    public final TableField<IndexCategoryRecord, Integer> VIEW_ORDER = createField(DSL.name("view_order"), SQLDataType.INTEGER.nullable(false).generatedByDefaultAsIdentity(), this, "");
 
     /**
      * The column <code>public.index_category.menu</code>.
@@ -93,7 +95,7 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
     }
 
     private IndexCategory(Name alias, Table<IndexCategoryRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -146,7 +148,7 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
 
         @Override
         public IndexCategoryPath as(Table<?> alias) {
-            return new IndexCategoryPath(alias.getQualifiedName(), this);
+            return new IndexCategoryPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -273,7 +275,7 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
 
     @Override
     public IndexCategory as(Table<?> alias) {
-        return new IndexCategory(alias.getQualifiedName(), this);
+        return new IndexCategory(alias.getUnqualifiedName(), this);
     }
 
     /**
@@ -305,7 +307,7 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
      */
     @Override
     public IndexCategory where(Condition condition) {
-        return new IndexCategory(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new IndexCategory(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -372,7 +374,7 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public IndexCategory whereExists(Select<?> select) {
+    public IndexCategory whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -380,7 +382,7 @@ public class IndexCategory extends TableImpl<IndexCategoryRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public IndexCategory whereNotExists(Select<?> select) {
+    public IndexCategory whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

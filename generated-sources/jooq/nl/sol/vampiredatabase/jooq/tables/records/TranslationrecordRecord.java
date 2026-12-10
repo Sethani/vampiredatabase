@@ -136,6 +136,6 @@ public class TranslationrecordRecord extends UpdatableRecordImpl<Translationreco
         setLanguageId(languageId);
         setValue(value);
         setDescription(description);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

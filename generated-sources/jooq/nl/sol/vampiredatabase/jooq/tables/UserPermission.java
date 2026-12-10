@@ -26,13 +26,15 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -78,7 +80,7 @@ public class UserPermission extends TableImpl<UserPermissionRecord> {
     }
 
     private UserPermission(Name alias, Table<UserPermissionRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -131,7 +133,7 @@ public class UserPermission extends TableImpl<UserPermissionRecord> {
 
         @Override
         public UserPermissionPath as(Table<?> alias) {
-            return new UserPermissionPath(alias.getQualifiedName(), this);
+            return new UserPermissionPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -192,7 +194,7 @@ public class UserPermission extends TableImpl<UserPermissionRecord> {
 
     @Override
     public UserPermission as(Table<?> alias) {
-        return new UserPermission(alias.getQualifiedName(), this);
+        return new UserPermission(alias.getUnqualifiedName(), this);
     }
 
     /**
@@ -224,7 +226,7 @@ public class UserPermission extends TableImpl<UserPermissionRecord> {
      */
     @Override
     public UserPermission where(Condition condition) {
-        return new UserPermission(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new UserPermission(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -291,7 +293,7 @@ public class UserPermission extends TableImpl<UserPermissionRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public UserPermission whereExists(Select<?> select) {
+    public UserPermission whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -299,7 +301,7 @@ public class UserPermission extends TableImpl<UserPermissionRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public UserPermission whereNotExists(Select<?> select) {
+    public UserPermission whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

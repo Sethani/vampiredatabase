@@ -1,7 +1,7 @@
-# Add after tunnel.yml and tunnel-container.yml. No host ports; project-only changes.
+# Add after tunnel.yml and tunnel-container.yml. Database host access is loopback-only.
 services:
   web:
-    image: ${NGINX_IMAGE:-nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10}
+    image: ${NGINX_IMAGE:-nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae}
     restart: unless-stopped
   api:
     image: vampiredatabase-prod-api
@@ -9,8 +9,14 @@ services:
   db:
     image: ${POSTGRES_IMAGE:-postgres:17-alpine@sha256:6f30057d31f5861b66f3545d4821f987aacf1dd920765f0acadea0c58ff975b1}
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:15432:5432"
+    # Changed only by the explicit, rehearsed major-upgrade operator.
+    volumes: !override
+      - postgres-data:${POSTGRES_DATA_MOUNT:-/var/lib/postgresql/data}
+      - ${BACKUP_DATA_PATH:-./backups}:/backups
   backup:
-    image: vampiredatabase-prod-backup
+    image: ${POSTGRES_BACKUP_IMAGE:-vampiredatabase-prod-backup}
     restart: unless-stopped
     environment:
       BACKUP_UID: ${BACKUP_UID:-1001}
@@ -19,4 +25,7 @@ services:
       args:
         POSTGRES_IMAGE: ${POSTGRES_IMAGE:-postgres:17-alpine@sha256:6f30057d31f5861b66f3545d4821f987aacf1dd920765f0acadea0c58ff975b1}
     tmpfs:
-      - /var/lib/postgresql/data
+      - /var/lib/postgresql
+volumes:
+  postgres-data:
+    name: ${POSTGRES_DATA_VOLUME_NAME:-${COMPOSE_PROJECT_NAME}_postgres-data}

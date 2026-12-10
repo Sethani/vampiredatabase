@@ -7,11 +7,13 @@ import java.util.Set;
 import java.util.UUID;
 import org.jooq.DSLContext;
 
-public interface VersionedAggregateRepository<T extends VersionedEntity, W extends VersionedWriteRequest> {
+public interface VersionedAggregateRepository<
+    T extends VersionedEntity, W extends VersionedWriteRequest> {
 
   Optional<T> findCurrentByEntityId(DSLContext dsl, UUID entityId, UUID callerUserId);
 
-  Optional<T> findByEntityIdAt(DSLContext dsl, UUID entityId, OffsetDateTime timestamp, UUID callerUserId);
+  Optional<T> findByEntityIdAt(
+      DSLContext dsl, UUID entityId, OffsetDateTime timestamp, UUID callerUserId);
 
   List<T> findVersionsBetween(
       DSLContext dsl, UUID entityId, OffsetDateTime from, OffsetDateTime until, UUID callerUserId);

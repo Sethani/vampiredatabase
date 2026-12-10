@@ -15,14 +15,18 @@ public class IndexLanguageRepository {
     return dsl.select(INDEX_LANGUAGE.ID, INDEX_LANGUAGE.NAME)
         .from(INDEX_LANGUAGE)
         .orderBy(INDEX_LANGUAGE.ID.asc())
-        .fetch(record -> new IndexLanguage(record.get(INDEX_LANGUAGE.ID), record.get(INDEX_LANGUAGE.NAME)));
+        .fetch(
+            record ->
+                new IndexLanguage(record.get(INDEX_LANGUAGE.ID), record.get(INDEX_LANGUAGE.NAME)));
   }
 
   public Optional<IndexLanguage> findById(DSLContext dsl, String id) {
     return dsl.select(INDEX_LANGUAGE.ID, INDEX_LANGUAGE.NAME)
         .from(INDEX_LANGUAGE)
         .where(INDEX_LANGUAGE.ID.eq(id))
-        .fetchOptional(record -> new IndexLanguage(record.get(INDEX_LANGUAGE.ID), record.get(INDEX_LANGUAGE.NAME)));
+        .fetchOptional(
+            record ->
+                new IndexLanguage(record.get(INDEX_LANGUAGE.ID), record.get(INDEX_LANGUAGE.NAME)));
   }
 
   public IndexLanguage insert(DSLContext dsl, IndexLanguage language) {

@@ -16,8 +16,8 @@ import jakarta.ws.rs.core.Response;
 import java.util.Objects;
 import java.util.UUID;
 import nl.sol.vampiredatabase.api.mapper.ApiModelMapper;
-import nl.sol.vampiredatabase.api.model.AdminReorderRequest;
 import nl.sol.vampiredatabase.api.model.AdminIndexTagMultipartForm;
+import nl.sol.vampiredatabase.api.model.AdminReorderRequest;
 import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.generated.model.AdminIndexBoonRequest;
@@ -87,7 +87,10 @@ public class AdminIndexResource {
   @Tag(name = "Admin")
   public Response listInfoTypes() {
     requireAdminActor();
-    return Response.ok(indexInfoService.listAll().stream().map(apiModelMapper::toAdminIndexInfoResponse).toList())
+    return Response.ok(
+            indexInfoService.listAll().stream()
+                .map(apiModelMapper::toAdminIndexInfoResponse)
+                .toList())
         .build();
   }
 
@@ -110,7 +113,8 @@ public class AdminIndexResource {
   @Tag(name = "Admin")
   public Response getInfoType(@PathParam("id") UUID id) {
     requireAdminActor();
-    return Response.ok(apiModelMapper.toAdminIndexInfoResponse(indexInfoService.getById(id))).build();
+    return Response.ok(apiModelMapper.toAdminIndexInfoResponse(indexInfoService.getById(id)))
+        .build();
   }
 
   @PUT
@@ -180,7 +184,8 @@ public class AdminIndexResource {
   @Tag(name = "Admin")
   public Response getCategory(@PathParam("id") UUID id) {
     requireAdminActor();
-    return Response.ok(apiModelMapper.toAdminIndexCategoryResponse(indexCategoryService.getById(id)))
+    return Response.ok(
+            apiModelMapper.toAdminIndexCategoryResponse(indexCategoryService.getById(id)))
         .build();
   }
 
@@ -225,7 +230,10 @@ public class AdminIndexResource {
   @Tag(name = "Admin")
   public Response listTags() {
     requireAdminActor();
-    return Response.ok(indexTagService.listAll().stream().map(apiModelMapper::toAdminIndexTagResponse).toList())
+    return Response.ok(
+            indexTagService.listAll().stream()
+                .map(apiModelMapper::toAdminIndexTagResponse)
+                .toList())
         .build();
   }
 
@@ -236,7 +244,9 @@ public class AdminIndexResource {
   public Response createTag(AdminIndexTagRequest request) {
     requireAdminActor();
     return Response.status(Response.Status.CREATED)
-        .entity(apiModelMapper.toAdminIndexTagResponse(indexTagService.create(toIndexTagWriteRequest(request))))
+        .entity(
+            apiModelMapper.toAdminIndexTagResponse(
+                indexTagService.create(toIndexTagWriteRequest(request))))
         .build();
   }
 
@@ -248,7 +258,9 @@ public class AdminIndexResource {
   public Response createTagMultipart(AdminIndexTagMultipartForm form) {
     requireAdminActor();
     return Response.status(Response.Status.CREATED)
-        .entity(apiModelMapper.toAdminIndexTagResponse(indexTagService.create(toIndexTagWriteRequest(form))))
+        .entity(
+            apiModelMapper.toAdminIndexTagResponse(
+                indexTagService.create(toIndexTagWriteRequest(form))))
         .build();
   }
 
@@ -328,7 +340,8 @@ public class AdminIndexResource {
   @Tag(name = "Admin")
   public Response getEventTemplate(@PathParam("id") UUID id) {
     requireAdminActor();
-    return Response.ok(apiModelMapper.toAdminIndexEventResponse(indexEventService.getById(id))).build();
+    return Response.ok(apiModelMapper.toAdminIndexEventResponse(indexEventService.getById(id)))
+        .build();
   }
 
   @PUT
@@ -359,7 +372,10 @@ public class AdminIndexResource {
   @Tag(name = "Admin")
   public Response listBoonTypes() {
     requireAdminActor();
-    return Response.ok(indexBoonService.listAll().stream().map(apiModelMapper::toAdminIndexBoonResponse).toList())
+    return Response.ok(
+            indexBoonService.listAll().stream()
+                .map(apiModelMapper::toAdminIndexBoonResponse)
+                .toList())
         .build();
   }
 
@@ -382,7 +398,8 @@ public class AdminIndexResource {
   @Tag(name = "Admin")
   public Response getBoonType(@PathParam("id") UUID id) {
     requireAdminActor();
-    return Response.ok(apiModelMapper.toAdminIndexBoonResponse(indexBoonService.getById(id))).build();
+    return Response.ok(apiModelMapper.toAdminIndexBoonResponse(indexBoonService.getById(id)))
+        .build();
   }
 
   @PUT
@@ -441,7 +458,8 @@ public class AdminIndexResource {
   @Tag(name = "Admin")
   public Response getLanguage(@PathParam("languageId") String languageId) {
     requireAdminActor();
-    return Response.ok(apiModelMapper.toAdminIndexLanguageResponse(indexLanguageService.getById(languageId)))
+    return Response.ok(
+            apiModelMapper.toAdminIndexLanguageResponse(indexLanguageService.getById(languageId)))
         .build();
   }
 

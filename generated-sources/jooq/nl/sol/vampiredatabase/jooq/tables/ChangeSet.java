@@ -28,13 +28,15 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -85,7 +87,7 @@ public class ChangeSet extends TableImpl<ChangeSetRecord> {
     }
 
     private ChangeSet(Name alias, Table<ChangeSetRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -138,7 +140,7 @@ public class ChangeSet extends TableImpl<ChangeSetRecord> {
 
         @Override
         public ChangeSetPath as(Table<?> alias) {
-            return new ChangeSetPath(alias.getQualifiedName(), this);
+            return new ChangeSetPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -213,7 +215,7 @@ public class ChangeSet extends TableImpl<ChangeSetRecord> {
 
     @Override
     public ChangeSet as(Table<?> alias) {
-        return new ChangeSet(alias.getQualifiedName(), this);
+        return new ChangeSet(alias.getUnqualifiedName(), this);
     }
 
     /**
@@ -245,7 +247,7 @@ public class ChangeSet extends TableImpl<ChangeSetRecord> {
      */
     @Override
     public ChangeSet where(Condition condition) {
-        return new ChangeSet(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new ChangeSet(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -312,7 +314,7 @@ public class ChangeSet extends TableImpl<ChangeSetRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public ChangeSet whereExists(Select<?> select) {
+    public ChangeSet whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -320,7 +322,7 @@ public class ChangeSet extends TableImpl<ChangeSetRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public ChangeSet whereNotExists(Select<?> select) {
+    public ChangeSet whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

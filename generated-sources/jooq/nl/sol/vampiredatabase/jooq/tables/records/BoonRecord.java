@@ -212,6 +212,6 @@ public class BoonRecord extends UpdatableRecordImpl<BoonRecord> {
         setCurrentInd(currentInd);
         setDebtorEntityId(debtorEntityId);
         setCreditorEntityId(creditorEntityId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

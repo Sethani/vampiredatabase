@@ -76,6 +76,6 @@ public class IndexUserPermissionRecord extends UpdatableRecordImpl<IndexUserPerm
 
         setId(id);
         setName(name);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

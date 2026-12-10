@@ -36,7 +36,9 @@ class AuthResourceTest {
     dsl.deleteFrom(table(name("refresh_tokens"))).execute();
     dsl.deleteFrom(table(name("user_permission"))).execute();
     dsl.deleteFrom(table(name("users"))).execute();
-    dsl.deleteFrom(table(name("index_user_permission"))).where(field(name("name")).eq("app:read")).execute();
+    dsl.deleteFrom(table(name("index_user_permission")))
+        .where(field(name("name")).eq("app:read"))
+        .execute();
     dsl.deleteFrom(table(name("index_language"))).where(field(name("id")).eq("EN")).execute();
 
     UUID userId = UUID.randomUUID();

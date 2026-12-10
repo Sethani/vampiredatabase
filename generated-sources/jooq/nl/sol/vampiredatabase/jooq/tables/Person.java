@@ -27,13 +27,15 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -89,7 +91,7 @@ public class Person extends TableImpl<PersonRecord> {
     }
 
     private Person(Name alias, Table<PersonRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -142,7 +144,7 @@ public class Person extends TableImpl<PersonRecord> {
 
         @Override
         public PersonPath as(Table<?> alias) {
-            return new PersonPath(alias.getQualifiedName(), this);
+            return new PersonPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -191,7 +193,7 @@ public class Person extends TableImpl<PersonRecord> {
 
     @Override
     public Person as(Table<?> alias) {
-        return new Person(alias.getQualifiedName(), this);
+        return new Person(alias.getUnqualifiedName(), this);
     }
 
     /**
@@ -223,7 +225,7 @@ public class Person extends TableImpl<PersonRecord> {
      */
     @Override
     public Person where(Condition condition) {
-        return new Person(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new Person(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -290,7 +292,7 @@ public class Person extends TableImpl<PersonRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public Person whereExists(Select<?> select) {
+    public Person whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -298,7 +300,7 @@ public class Person extends TableImpl<PersonRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public Person whereNotExists(Select<?> select) {
+    public Person whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

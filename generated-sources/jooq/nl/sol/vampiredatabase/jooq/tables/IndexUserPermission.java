@@ -26,13 +26,15 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -73,7 +75,7 @@ public class IndexUserPermission extends TableImpl<IndexUserPermissionRecord> {
     }
 
     private IndexUserPermission(Name alias, Table<IndexUserPermissionRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -128,7 +130,7 @@ public class IndexUserPermission extends TableImpl<IndexUserPermissionRecord> {
 
         @Override
         public IndexUserPermissionPath as(Table<?> alias) {
-            return new IndexUserPermissionPath(alias.getQualifiedName(), this);
+            return new IndexUserPermissionPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -180,7 +182,7 @@ public class IndexUserPermission extends TableImpl<IndexUserPermissionRecord> {
 
     @Override
     public IndexUserPermission as(Table<?> alias) {
-        return new IndexUserPermission(alias.getQualifiedName(), this);
+        return new IndexUserPermission(alias.getUnqualifiedName(), this);
     }
 
     /**
@@ -212,7 +214,7 @@ public class IndexUserPermission extends TableImpl<IndexUserPermissionRecord> {
      */
     @Override
     public IndexUserPermission where(Condition condition) {
-        return new IndexUserPermission(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new IndexUserPermission(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -279,7 +281,7 @@ public class IndexUserPermission extends TableImpl<IndexUserPermissionRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public IndexUserPermission whereExists(Select<?> select) {
+    public IndexUserPermission whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -287,7 +289,7 @@ public class IndexUserPermission extends TableImpl<IndexUserPermissionRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public IndexUserPermission whereNotExists(Select<?> select) {
+    public IndexUserPermission whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

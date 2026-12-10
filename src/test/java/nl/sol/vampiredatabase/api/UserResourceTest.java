@@ -8,8 +8,8 @@ import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -52,8 +52,12 @@ class UserResourceTest {
     dsl.deleteFrom(table(name("translations_tags"))).execute();
     dsl.deleteFrom(table(name("translations_category"))).execute();
     dsl.deleteFrom(table(name("translations_info"))).execute();
-    dsl.deleteFrom(table(name("index_user_permission"))).where(field(name("name")).eq("Admin")).execute();
-    dsl.deleteFrom(table(name("index_user_permission"))).where(field(name("name")).eq("Read")).execute();
+    dsl.deleteFrom(table(name("index_user_permission")))
+        .where(field(name("name")).eq("Admin"))
+        .execute();
+    dsl.deleteFrom(table(name("index_user_permission")))
+        .where(field(name("name")).eq("Read"))
+        .execute();
     dsl.deleteFrom(table(name("index_language"))).where(field(name("id")).in("EN", "FR")).execute();
 
     insertLanguage("EN", "English");
@@ -470,11 +474,19 @@ class UserResourceTest {
             field(name("user_id")),
             field(name("token_hash")),
             field(name("expires_at")))
-        .values(refreshTokenId, doomedUserId, "hash-" + refreshTokenId, java.time.OffsetDateTime.now().plusDays(1))
+        .values(
+            refreshTokenId,
+            doomedUserId,
+            "hash-" + refreshTokenId,
+            java.time.OffsetDateTime.now().plusDays(1))
         .execute();
 
     dsl.insertInto(table(name("metadata")))
-        .columns(field(name("id")), field(name("item_type")), field(name("item_id")), field(name("created_by")))
+        .columns(
+            field(name("id")),
+            field(name("item_type")),
+            field(name("item_id")),
+            field(name("created_by")))
         .values(metadataId, "user-test", UUID.randomUUID(), doomedUserId)
         .execute();
 
@@ -488,13 +500,18 @@ class UserResourceTest {
         .then()
         .statusCode(204);
 
-    assertFalse(dsl.fetchExists(table(name("users")), field(name("id"), UUID.class).eq(doomedUserId)));
     assertFalse(
-        dsl.fetchExists(table(name("user_permission")), field(name("user_id"), UUID.class).eq(doomedUserId)));
+        dsl.fetchExists(table(name("users")), field(name("id"), UUID.class).eq(doomedUserId)));
     assertFalse(
-        dsl.fetchExists(table(name("user_data_security")), field(name("user_id"), UUID.class).eq(doomedUserId)));
+        dsl.fetchExists(
+            table(name("user_permission")), field(name("user_id"), UUID.class).eq(doomedUserId)));
     assertFalse(
-        dsl.fetchExists(table(name("refresh_tokens")), field(name("user_id"), UUID.class).eq(doomedUserId)));
+        dsl.fetchExists(
+            table(name("user_data_security")),
+            field(name("user_id"), UUID.class).eq(doomedUserId)));
+    assertFalse(
+        dsl.fetchExists(
+            table(name("refresh_tokens")), field(name("user_id"), UUID.class).eq(doomedUserId)));
     assertNull(
         dsl.select(field(name("created_by"), UUID.class))
             .from(table(name("metadata")))
@@ -540,7 +557,8 @@ class UserResourceTest {
           .values(permissionId, permissionName)
           .execute();
       dsl.insertInto(table(name("user_permission")))
-          .columns(field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
+          .columns(
+              field(name("id")), field(name("user_id")), field(name("index_user_permission_id")))
           .values(UUID.randomUUID(), userId, permissionId)
           .execute();
     }

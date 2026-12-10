@@ -1,8 +1,8 @@
 package nl.sol.vampiredatabase.person.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import java.util.ArrayList;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -11,23 +11,23 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.boon.model.Boon;
 import nl.sol.vampiredatabase.boon.repository.BoonRepository;
-import nl.sol.vampiredatabase.auth.model.AuthenticatedUser;
 import nl.sol.vampiredatabase.common.metadata.AggregateTarget;
 import nl.sol.vampiredatabase.common.metadata.ChangeSetRepository;
 import nl.sol.vampiredatabase.common.metadata.HistoryGroupContext;
 import nl.sol.vampiredatabase.common.metadata.MetadataRepository;
 import nl.sol.vampiredatabase.common.metadata.VersioningContext;
 import nl.sol.vampiredatabase.common.security.SecurityTagAccessService;
+import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantVersion;
+import nl.sol.vampiredatabase.eventparticipant.repository.EventParticipantRepository;
 import nl.sol.vampiredatabase.generated.model.InfoWriteRequest;
 import nl.sol.vampiredatabase.generated.model.PersonWriteRequest;
 import nl.sol.vampiredatabase.indexinfo.model.IndexInfo;
 import nl.sol.vampiredatabase.indexinfo.repository.IndexInfoRepository;
 import nl.sol.vampiredatabase.indextag.model.IndexTagDefinition;
 import nl.sol.vampiredatabase.indextag.repository.IndexTagRepository;
-import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantVersion;
-import nl.sol.vampiredatabase.eventparticipant.repository.EventParticipantRepository;
 import nl.sol.vampiredatabase.info.model.InfoVersion;
 import nl.sol.vampiredatabase.info.repository.InfoRepository;
 import nl.sol.vampiredatabase.person.model.PersonVersion;
@@ -88,8 +88,10 @@ public class PersonEditorService {
               normalizePerson(tx, actor, grantedTags, request);
 
           createPersonVersion(tx, actor, historyGroup, personEntityId, normalizedPerson);
-          syncInfos(tx, actor, grantedTags, historyGroup, personEntityId, List.of(), safeInfos(request));
-          syncTags(tx, actor, grantedTags, historyGroup, personEntityId, List.of(), safeTags(request));
+          syncInfos(
+              tx, actor, grantedTags, historyGroup, personEntityId, List.of(), safeInfos(request));
+          syncTags(
+              tx, actor, grantedTags, historyGroup, personEntityId, List.of(), safeTags(request));
 
           return personEntityId;
         });
@@ -184,8 +186,7 @@ public class PersonEditorService {
 
           HistoryGroupHolder historyGroup = new HistoryGroupHolder();
           for (InfoWriteRequest requestedInfo : requestedInfos) {
-            InfoVersion current =
-                currentInfosById.get(requestedInfo.getId());
+            InfoVersion current = currentInfosById.get(requestedInfo.getId());
             if (current == null) {
               throw new NoSuchElementException("Info not found");
             }
@@ -229,7 +230,8 @@ public class PersonEditorService {
           HistoryGroupHolder historyGroup = new HistoryGroupHolder();
           closePersonVersion(tx, actor, historyGroup, currentPerson);
 
-          for (InfoVersion currentInfo : infoRepository.findCurrentByPersonIdAnyAccess(tx, personEntityId)) {
+          for (InfoVersion currentInfo :
+              infoRepository.findCurrentByPersonIdAnyAccess(tx, personEntityId)) {
             deleteInfoVersion(tx, actor, historyGroup, personEntityId, currentInfo, grantedTags);
           }
 
@@ -254,7 +256,8 @@ public class PersonEditorService {
       nl.sol.vampiredatabase.person.model.PersonWriteRequest request) {
     AggregateTarget personTarget = new AggregateTarget("person", personEntityId);
     VersioningContext context =
-        changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
+        changeSetRepository.create(
+            tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
     UUID personVersionId = personRepository.insertVersion(tx, personEntityId, request);
     metadataRepository.create(tx, "person", personVersionId, context);
   }
@@ -267,7 +270,8 @@ public class PersonEditorService {
       nl.sol.vampiredatabase.person.model.PersonWriteRequest request) {
     AggregateTarget personTarget = new AggregateTarget("person", current.entityId());
     VersioningContext context =
-        changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
+        changeSetRepository.create(
+            tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
     personRepository.markNotCurrent(tx, current.id());
     metadataRepository.closeActive(tx, "person", current.id(), context);
     UUID personVersionId = personRepository.insertVersion(tx, current.entityId(), request);
@@ -281,7 +285,8 @@ public class PersonEditorService {
       PersonVersion current) {
     AggregateTarget personTarget = new AggregateTarget("person", current.entityId());
     VersioningContext context =
-        changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
+        changeSetRepository.create(
+            tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
     personRepository.markNotCurrent(tx, current.id());
     metadataRepository.closeActive(tx, "person", current.id(), context);
   }
@@ -428,8 +433,10 @@ public class PersonEditorService {
     if (requestedTag.getIndexId() == null) {
       throw new IllegalArgumentException("Tag indexId is required");
     }
-    if (requestedTag.getRelatedPersonIds() != null && !requestedTag.getRelatedPersonIds().isEmpty()) {
-      throw new IllegalArgumentException("Bulk related-person tags are not supported in the editor");
+    if (requestedTag.getRelatedPersonIds() != null
+        && !requestedTag.getRelatedPersonIds().isEmpty()) {
+      throw new IllegalArgumentException(
+          "Bulk related-person tags are not supported in the editor");
     }
 
     IndexTagDefinition indexTag =
@@ -455,7 +462,8 @@ public class PersonEditorService {
                 .findById(tx, requestedTag.getRelatedIndexTagId())
                 .orElseThrow(() -> new NoSuchElementException("Related index tag not found"));
         if (!Objects.equals(indexTag.relatedCategoryId(), relatedIndexTag.categoryId())) {
-          throw new IllegalArgumentException("Selected related tag is not in the configured category");
+          throw new IllegalArgumentException(
+              "Selected related tag is not in the configured category");
         }
         securityTagAccessService.requireAccess(
             actor, relatedIndexTag.indexDataSecurityId(), false, grantedTags);
@@ -474,7 +482,8 @@ public class PersonEditorService {
                 .findCurrentByEntityId(tx, relatedTagEntityId, actor.id())
                 .orElseThrow(() -> new NoSuchElementException("Related tag not found"));
         if (!Objects.equals(indexTag.relatedIndexTagId(), relatedTag.indexId())) {
-          throw new IllegalArgumentException("Selected related tag does not match the configured index");
+          throw new IllegalArgumentException(
+              "Selected related tag does not match the configured index");
         }
       } else if (requestedTag.getRelatedPersonId() != null) {
         UUID relatedPersonEntityId =
@@ -485,7 +494,8 @@ public class PersonEditorService {
             .orElseThrow(() -> new NoSuchElementException("Related person not found"));
         relatedTagEntityId =
             tagRepository
-                .findCurrentByPersonEntityAndIndexId(tx, relatedPersonEntityId, indexTag.relatedIndexTagId())
+                .findCurrentByPersonEntityAndIndexId(
+                    tx, relatedPersonEntityId, indexTag.relatedIndexTagId())
                 .map(TagVersion::entityId)
                 .orElseGet(
                     () ->
@@ -519,10 +529,18 @@ public class PersonEditorService {
       UUID indexDataSecurityId) {
     nl.sol.vampiredatabase.tag.model.TagWriteRequest parentRequest =
         new nl.sol.vampiredatabase.tag.model.TagWriteRequest(
-            parentIndexId, relatedPersonEntityId, null, null, null, indexDataSecurityId, false, true);
+            parentIndexId,
+            relatedPersonEntityId,
+            null,
+            null,
+            null,
+            indexDataSecurityId,
+            false,
+            true);
     AggregateTarget parentTarget = new AggregateTarget("person", relatedPersonEntityId);
     VersioningContext context =
-        changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(parentTarget), parentTarget);
+        changeSetRepository.create(
+            tx, historyGroup.ensure(tx, actor.id()), Set.of(parentTarget), parentTarget);
     UUID entityId = UUID.randomUUID();
     UUID versionId = tagRepository.insertVersion(tx, entityId, parentRequest);
     metadataRepository.create(tx, "tag", versionId, context);
@@ -537,7 +555,8 @@ public class PersonEditorService {
       nl.sol.vampiredatabase.info.model.InfoWriteRequest request) {
     AggregateTarget personTarget = new AggregateTarget("person", personEntityId);
     VersioningContext context =
-        changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
+        changeSetRepository.create(
+            tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
     UUID entityId = UUID.randomUUID();
     UUID versionId = infoRepository.insertVersion(tx, entityId, request);
     metadataRepository.create(tx, "info", versionId, context);
@@ -552,7 +571,8 @@ public class PersonEditorService {
       nl.sol.vampiredatabase.info.model.InfoWriteRequest request) {
     AggregateTarget personTarget = new AggregateTarget("person", personEntityId);
     VersioningContext context =
-        changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
+        changeSetRepository.create(
+            tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
     infoRepository.markNotCurrent(tx, current.id());
     metadataRepository.closeActive(tx, "info", current.id(), context);
     UUID versionId = infoRepository.insertVersion(tx, current.entityId(), request);
@@ -574,7 +594,8 @@ public class PersonEditorService {
         grantedTags);
     AggregateTarget personTarget = new AggregateTarget("person", personEntityId);
     VersioningContext context =
-        changeSetRepository.create(tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
+        changeSetRepository.create(
+            tx, historyGroup.ensure(tx, actor.id()), Set.of(personTarget), personTarget);
     infoRepository.markNotCurrent(tx, current.id());
     metadataRepository.closeActive(tx, "info", current.id(), context);
   }
@@ -744,12 +765,14 @@ public class PersonEditorService {
     if (current != null && current.relatedTagId() != null) {
       tagRepository
           .findRelatedPersonEntityId(tx, current.relatedTagId())
-          .ifPresent(relatedPerson -> rollbackTargets.add(new AggregateTarget("person", relatedPerson)));
+          .ifPresent(
+              relatedPerson -> rollbackTargets.add(new AggregateTarget("person", relatedPerson)));
     }
     if (request != null && request.relatedTagId() != null) {
       tagRepository
           .findRelatedPersonEntityId(tx, request.relatedTagId())
-          .ifPresent(relatedPerson -> rollbackTargets.add(new AggregateTarget("person", relatedPerson)));
+          .ifPresent(
+              relatedPerson -> rollbackTargets.add(new AggregateTarget("person", relatedPerson)));
     }
 
     return rollbackTargets;
@@ -789,7 +812,8 @@ public class PersonEditorService {
     return new ArrayList<>(request.getInfos());
   }
 
-  private List<nl.sol.vampiredatabase.generated.model.TagWriteRequest> safeTags(PersonWriteRequest request) {
+  private List<nl.sol.vampiredatabase.generated.model.TagWriteRequest> safeTags(
+      PersonWriteRequest request) {
     if (request == null || request.getTags() == null) {
       return List.of();
     }
@@ -821,7 +845,8 @@ public class PersonEditorService {
     UUID requestedSecurityId = request == null ? null : request.getIndexDataSecurityId();
     boolean privacyInd = request != null && Boolean.TRUE.equals(request.getPrivacyInd());
     requireTargetWriteAccess(actor, grantedTags, requestedSecurityId, privacyInd, "person");
-    return new nl.sol.vampiredatabase.person.model.PersonWriteRequest(requestedSecurityId, privacyInd);
+    return new nl.sol.vampiredatabase.person.model.PersonWriteRequest(
+        requestedSecurityId, privacyInd);
   }
 
   private void requireTargetWriteAccess(
@@ -830,7 +855,8 @@ public class PersonEditorService {
       UUID indexDataSecurityId,
       boolean privacyInd,
       String itemType) {
-    if (!securityTagAccessService.canAccess(actor, actor.id(), indexDataSecurityId, privacyInd, grantedTags)) {
+    if (!securityTagAccessService.canAccess(
+        actor, actor.id(), indexDataSecurityId, privacyInd, grantedTags)) {
       throw new SecurityException("User cannot write " + itemType + " with requested security");
     }
   }
@@ -841,8 +867,9 @@ public class PersonEditorService {
     }
   }
 
-  private <T extends nl.sol.vampiredatabase.common.versioning.VersionedEntity> List<T> filterAccessibleVersions(
-      AuthenticatedUser actor, Set<UUID> grantedTags, List<T> versions) {
+  private <T extends nl.sol.vampiredatabase.common.versioning.VersionedEntity>
+      List<T> filterAccessibleVersions(
+          AuthenticatedUser actor, Set<UUID> grantedTags, List<T> versions) {
     return versions.stream()
         .filter(
             version ->

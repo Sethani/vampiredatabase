@@ -26,13 +26,15 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -82,7 +84,7 @@ public class UserPersonSearchLayoutInfo extends TableImpl<UserPersonSearchLayout
     }
 
     private UserPersonSearchLayoutInfo(Name alias, Table<UserPersonSearchLayoutInfoRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -138,7 +140,7 @@ public class UserPersonSearchLayoutInfo extends TableImpl<UserPersonSearchLayout
 
         @Override
         public UserPersonSearchLayoutInfoPath as(Table<?> alias) {
-            return new UserPersonSearchLayoutInfoPath(alias.getQualifiedName(), this);
+            return new UserPersonSearchLayoutInfoPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -199,7 +201,7 @@ public class UserPersonSearchLayoutInfo extends TableImpl<UserPersonSearchLayout
 
     @Override
     public UserPersonSearchLayoutInfo as(Table<?> alias) {
-        return new UserPersonSearchLayoutInfo(alias.getQualifiedName(), this);
+        return new UserPersonSearchLayoutInfo(alias.getUnqualifiedName(), this);
     }
 
     /**
@@ -231,7 +233,7 @@ public class UserPersonSearchLayoutInfo extends TableImpl<UserPersonSearchLayout
      */
     @Override
     public UserPersonSearchLayoutInfo where(Condition condition) {
-        return new UserPersonSearchLayoutInfo(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new UserPersonSearchLayoutInfo(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -298,7 +300,7 @@ public class UserPersonSearchLayoutInfo extends TableImpl<UserPersonSearchLayout
      * Create an inline derived table from this table
      */
     @Override
-    public UserPersonSearchLayoutInfo whereExists(Select<?> select) {
+    public UserPersonSearchLayoutInfo whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -306,7 +308,7 @@ public class UserPersonSearchLayoutInfo extends TableImpl<UserPersonSearchLayout
      * Create an inline derived table from this table
      */
     @Override
-    public UserPersonSearchLayoutInfo whereNotExists(Select<?> select) {
+    public UserPersonSearchLayoutInfo whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

@@ -12,8 +12,8 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
-import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.ArrayList;
@@ -38,10 +38,10 @@ import nl.sol.vampiredatabase.person.repository.PersonRepository;
 import nl.sol.vampiredatabase.person.service.PersonSearchService;
 import nl.sol.vampiredatabase.tag.model.TagVersion;
 import nl.sol.vampiredatabase.tag.repository.TagRepository;
-import org.jooq.DSLContext;
-import org.jooq.impl.DSL;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 
 @ApplicationScoped
 @Path("/api/event")
@@ -107,7 +107,9 @@ public class EventResource {
   @Tag(name = "Event")
   public Response getEvent(@PathParam("id") UUID id) {
     try {
-      return Response.ok(enrichedEventService.getCurrent(authService.activeAuthenticatedUser(jsonWebToken), id))
+      return Response.ok(
+              enrichedEventService.getCurrent(
+                  authService.activeAuthenticatedUser(jsonWebToken), id))
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
@@ -140,7 +142,9 @@ public class EventResource {
   public Response listEventParticipants(@PathParam("id") UUID id) {
     try {
       return Response.ok(
-              enrichedEventService.getCurrent(authService.activeAuthenticatedUser(jsonWebToken), id).participants())
+              enrichedEventService
+                  .getCurrent(authService.activeAuthenticatedUser(jsonWebToken), id)
+                  .participants())
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
@@ -158,7 +162,8 @@ public class EventResource {
     try {
       var actor = authService.activeAuthenticatedUser(jsonWebToken);
       UUID eventEntityId = eventService.getById(actor, id).entityId();
-      LinkedHashMap<UUID, EventParticipantEntryWriteRequest> desiredParticipants = new LinkedHashMap<>();
+      LinkedHashMap<UUID, EventParticipantEntryWriteRequest> desiredParticipants =
+          new LinkedHashMap<>();
       for (EventParticipantEntryWriteRequest participant :
           request == null || request.participants() == null
               ? List.<EventParticipantEntryWriteRequest>of()
@@ -170,7 +175,8 @@ public class EventResource {
         desiredParticipants.put(participant.participantId(), participant);
       }
       return Response.ok(
-              replaceParticipants(actor, eventEntityId, new ArrayList<>(desiredParticipants.values())))
+              replaceParticipants(
+                  actor, eventEntityId, new ArrayList<>(desiredParticipants.values())))
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
@@ -190,7 +196,8 @@ public class EventResource {
     try {
       var actor = authService.activeAuthenticatedUser(jsonWebToken);
       UUID eventEntityId = eventService.getById(actor, id).entityId();
-      LinkedHashMap<UUID, EventParticipantEntryWriteRequest> participantRequests = new LinkedHashMap<>();
+      LinkedHashMap<UUID, EventParticipantEntryWriteRequest> participantRequests =
+          new LinkedHashMap<>();
       enrichedEventService.getCurrent(actor, eventEntityId).participants().stream()
           .forEach(
               entry ->
@@ -204,10 +211,12 @@ public class EventResource {
           .forEach(
               participantId ->
                   participantRequests.putIfAbsent(
-                      participantId, new EventParticipantEntryWriteRequest(participantId, true, null)));
+                      participantId,
+                      new EventParticipantEntryWriteRequest(participantId, true, null)));
       participantRequests.keySet().forEach(this::requireCurrentPersonExists);
       return Response.ok(
-              replaceParticipants(actor, eventEntityId, new ArrayList<>(participantRequests.values())))
+              replaceParticipants(
+                  actor, eventEntityId, new ArrayList<>(participantRequests.values())))
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
@@ -237,7 +246,10 @@ public class EventResource {
             entry ->
                 desiredParticipants.stream()
                     .noneMatch(
-                        desired -> desired.participantId().equals(entry.participant().participantEntityId())))
+                        desired ->
+                            desired
+                                .participantId()
+                                .equals(entry.participant().participantEntityId())))
         .forEach(entry -> eventParticipantService.delete(actor, entry.participant().entityId()));
 
     desiredParticipants.forEach(
@@ -283,9 +295,7 @@ public class EventResource {
                     tag.privacyInd(),
                     grantedTags))
         .filter(TagVersion::statusCurrentInd)
-        .filter(
-            tag ->
-                domainId.equals(tag.indexId()) || domainId.equals(tag.relatedIndexTagId()))
+        .filter(tag -> domainId.equals(tag.indexId()) || domainId.equals(tag.relatedIndexTagId()))
         .map(TagVersion::personId)
         .filter(java.util.Objects::nonNull)
         .forEach(participantIds::add);
@@ -321,7 +331,8 @@ public class EventResource {
             .toList();
 
     int totalElements = events.size();
-    int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / effectiveSize);
+    int totalPages =
+        totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / effectiveSize);
     int fromIndex = Math.min(effectivePage * effectiveSize, totalElements);
     int toIndex = Math.min(fromIndex + effectiveSize, totalElements);
     return new PageResult<>(
@@ -340,7 +351,9 @@ public class EventResource {
       return Response.ok(
               enrichedEventService.getCurrent(
                   authService.activeAuthenticatedUser(jsonWebToken),
-                  eventService.create(authService.activeAuthenticatedUser(jsonWebToken), request).entityId()))
+                  eventService
+                      .create(authService.activeAuthenticatedUser(jsonWebToken), request)
+                      .entityId()))
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
@@ -360,7 +373,9 @@ public class EventResource {
       return Response.ok(
               enrichedEventService.getCurrent(
                   authService.activeAuthenticatedUser(jsonWebToken),
-                  eventService.update(authService.activeAuthenticatedUser(jsonWebToken), id, request).entityId()))
+                  eventService
+                      .update(authService.activeAuthenticatedUser(jsonWebToken), id, request)
+                      .entityId()))
           .build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());

@@ -106,6 +106,6 @@ public class TranslationsCategoryRecord extends UpdatableRecordImpl<Translations
         setIndexId(indexId);
         setLanguageId(languageId);
         setInput(input);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

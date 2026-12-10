@@ -26,13 +26,15 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
+import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -82,7 +84,7 @@ public class UserPersonSearchLayoutTagCategory extends TableImpl<UserPersonSearc
     }
 
     private UserPersonSearchLayoutTagCategory(Name alias, Table<UserPersonSearchLayoutTagCategoryRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
+        super(alias, aliased == null ? new LazySchema(DSL.name("public"), DSL.comment(""), () -> Public.PUBLIC) : null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -140,7 +142,7 @@ public class UserPersonSearchLayoutTagCategory extends TableImpl<UserPersonSearc
 
         @Override
         public UserPersonSearchLayoutTagCategoryPath as(Table<?> alias) {
-            return new UserPersonSearchLayoutTagCategoryPath(alias.getQualifiedName(), this);
+            return new UserPersonSearchLayoutTagCategoryPath(alias.getUnqualifiedName(), this);
         }
     }
 
@@ -202,7 +204,7 @@ public class UserPersonSearchLayoutTagCategory extends TableImpl<UserPersonSearc
 
     @Override
     public UserPersonSearchLayoutTagCategory as(Table<?> alias) {
-        return new UserPersonSearchLayoutTagCategory(alias.getQualifiedName(), this);
+        return new UserPersonSearchLayoutTagCategory(alias.getUnqualifiedName(), this);
     }
 
     /**
@@ -234,7 +236,7 @@ public class UserPersonSearchLayoutTagCategory extends TableImpl<UserPersonSearc
      */
     @Override
     public UserPersonSearchLayoutTagCategory where(Condition condition) {
-        return new UserPersonSearchLayoutTagCategory(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new UserPersonSearchLayoutTagCategory(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -301,7 +303,7 @@ public class UserPersonSearchLayoutTagCategory extends TableImpl<UserPersonSearc
      * Create an inline derived table from this table
      */
     @Override
-    public UserPersonSearchLayoutTagCategory whereExists(Select<?> select) {
+    public UserPersonSearchLayoutTagCategory whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -309,7 +311,7 @@ public class UserPersonSearchLayoutTagCategory extends TableImpl<UserPersonSearc
      * Create an inline derived table from this table
      */
     @Override
-    public UserPersonSearchLayoutTagCategory whereNotExists(Select<?> select) {
+    public UserPersonSearchLayoutTagCategory whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

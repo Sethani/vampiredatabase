@@ -1,7 +1,7 @@
 # Standalone alternative to docker-compose.prod.yml; do not combine the two.
 services:
   web:
-    image: nginx:1.27-alpine
+    image: nginx:1.31-alpine
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
       interval: 5s
@@ -26,7 +26,7 @@ services:
         condition: service_healthy
     environment:
       DB_URL: jdbc:postgresql://db:5432/vampiredatabase
-      DB_USERNAME: vampire
+      DB_USERNAME: ${PROD_DB_USER:-vampire}
       DB_PASSWORD: ${PROD_DB_PASSWORD:?Set PROD_DB_PASSWORD to the existing database password}
       APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START: ${APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START:-false}
       APP_DIAGNOSTICS_SQL_ENABLED: ${APP_DIAGNOSTICS_SQL_ENABLED:-false}
@@ -72,7 +72,7 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: vampiredatabase
-      DB_USER: vampire
+      DB_USER: ${PROD_DB_USER:-vampire}
       PGPASSWORD: ${PROD_DB_PASSWORD:?Set PROD_DB_PASSWORD to the existing database password}
       BACKUP_DIR: /backups
       RETENTION_COUNT: ${BACKUP_RETENTION_COUNT:-2}

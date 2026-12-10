@@ -2,8 +2,8 @@ package nl.sol.vampiredatabase.api;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
@@ -26,8 +26,8 @@ import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantWriteReques
 import nl.sol.vampiredatabase.eventparticipant.service.EventParticipantService;
 import nl.sol.vampiredatabase.info.model.InfoWriteRequest;
 import nl.sol.vampiredatabase.info.service.InfoService;
-import nl.sol.vampiredatabase.person.model.PersonWriteRequest;
 import nl.sol.vampiredatabase.person.model.PersonVersion;
+import nl.sol.vampiredatabase.person.model.PersonWriteRequest;
 import nl.sol.vampiredatabase.person.service.PersonService;
 import nl.sol.vampiredatabase.tag.model.TagVersion;
 import nl.sol.vampiredatabase.tag.model.TagWriteRequest;
@@ -112,14 +112,23 @@ class PersonResourceTest {
     PersonVersion domainPerson = personService.create(actor, new PersonWriteRequest(null, false));
     PersonVersion sheriffPerson = personService.create(actor, new PersonWriteRequest(null, false));
 
-    infoService.create(actor, new InfoWriteRequest(nameInfoId, "Andreas", sheriffPerson.entityId(), null, false));
+    infoService.create(
+        actor, new InfoWriteRequest(nameInfoId, "Andreas", sheriffPerson.entityId(), null, false));
     TagVersion domainTag =
         tagService.create(
             actor,
-            new TagWriteRequest(domainIndexId, domainPerson.entityId(), null, null, null, null, false));
+            new TagWriteRequest(
+                domainIndexId, domainPerson.entityId(), null, null, null, null, false));
     tagService.create(
         actor,
-        new TagWriteRequest(sheriffIndexId, sheriffPerson.entityId(), domainTag.entityId(), null, null, null, false));
+        new TagWriteRequest(
+            sheriffIndexId,
+            sheriffPerson.entityId(),
+            domainTag.entityId(),
+            null,
+            null,
+            null,
+            false));
 
     String accessToken = loginAndGetAccessToken("person-user", "secret123");
 
@@ -177,11 +186,7 @@ class PersonResourceTest {
             }
             """
                 .formatted(
-                    firstNameInfoId,
-                    lastNameInfoId,
-                    domainIndexId,
-                    sheriffIndexId,
-                    domainIndexId))
+                    firstNameInfoId, lastNameInfoId, domainIndexId, sheriffIndexId, domainIndexId))
         .when()
         .post("/api/person")
         .then()
@@ -238,7 +243,8 @@ class PersonResourceTest {
     grantPermission(userId, "Write");
 
     AuthenticatedUser actor =
-        new AuthenticatedUser(userId, "editor", "Editor", "EN", null, "business", true, Set.of("Write"));
+        new AuthenticatedUser(
+            userId, "editor", "Editor", "EN", null, "business", true, Set.of("Write"));
 
     UUID firstNameInfoId = insertIndexInfo("First name", true, 0);
     UUID lastNameInfoId = insertIndexInfo("Last name", true, 1);
@@ -247,9 +253,13 @@ class PersonResourceTest {
 
     PersonVersion person = personService.create(actor, new PersonWriteRequest(null, false));
     var firstName =
-        infoService.create(actor, new InfoWriteRequest(firstNameInfoId, "Andreas", person.entityId(), null, false));
+        infoService.create(
+            actor,
+            new InfoWriteRequest(firstNameInfoId, "Andreas", person.entityId(), null, false));
     var lastName =
-        infoService.create(actor, new InfoWriteRequest(lastNameInfoId, "Backlund", person.entityId(), null, false));
+        infoService.create(
+            actor,
+            new InfoWriteRequest(lastNameInfoId, "Backlund", person.entityId(), null, false));
     var domainTag =
         tagService.create(
             actor,
@@ -271,7 +281,8 @@ class PersonResourceTest {
               "tags": []
             }
             """
-                .formatted(firstName.entityId(), firstNameInfoId, lastName.entityId(), lastNameInfoId))
+                .formatted(
+                    firstName.entityId(), firstNameInfoId, lastName.entityId(), lastNameInfoId))
         .when()
         .put("/api/person/{id}", person.entityId())
         .then()
@@ -311,20 +322,30 @@ class PersonResourceTest {
     UUID boonTypeId = insertIndexBoon("Major Boon", (short) 3);
 
     PersonVersion removedPerson = personService.create(actor, new PersonWriteRequest(null, false));
-    PersonVersion dependentPerson = personService.create(actor, new PersonWriteRequest(null, false));
+    PersonVersion dependentPerson =
+        personService.create(actor, new PersonWriteRequest(null, false));
 
     var firstName =
         infoService.create(
-            actor, new InfoWriteRequest(firstNameInfoId, "Andreas", removedPerson.entityId(), null, false));
+            actor,
+            new InfoWriteRequest(
+                firstNameInfoId, "Andreas", removedPerson.entityId(), null, false));
     TagVersion domainTag =
         tagService.create(
             actor,
-            new TagWriteRequest(domainIndexId, removedPerson.entityId(), null, null, null, null, false));
+            new TagWriteRequest(
+                domainIndexId, removedPerson.entityId(), null, null, null, null, false));
     TagVersion dependentTag =
         tagService.create(
             actor,
             new TagWriteRequest(
-                sheriffIndexId, dependentPerson.entityId(), domainTag.entityId(), null, null, null, false));
+                sheriffIndexId,
+                dependentPerson.entityId(),
+                domainTag.entityId(),
+                null,
+                null,
+                null,
+                false));
     var boon =
         boonService.create(
             actor,
@@ -338,7 +359,8 @@ class PersonResourceTest {
                 false));
     UUID eventDomainId = insertDomainTag();
     UUID eventEntityId =
-        eventService.create(
+        eventService
+            .create(
                 actor,
                 new EventWriteRequest(
                     "Court",
@@ -382,19 +404,27 @@ class PersonResourceTest {
     org.junit.jupiter.api.Assertions.assertFalse(
         dsl.fetchExists(
             table(name("person")),
-            field(name("entity_id")).eq(removedPerson.entityId()).and(field(name("current_ind")).eq(true))));
+            field(name("entity_id"))
+                .eq(removedPerson.entityId())
+                .and(field(name("current_ind")).eq(true))));
     org.junit.jupiter.api.Assertions.assertFalse(
         dsl.fetchExists(
             table(name("info")),
-            field(name("entity_id")).eq(firstName.entityId()).and(field(name("current_ind")).eq(true))));
+            field(name("entity_id"))
+                .eq(firstName.entityId())
+                .and(field(name("current_ind")).eq(true))));
     org.junit.jupiter.api.Assertions.assertFalse(
         dsl.fetchExists(
             table(name("tag")),
-            field(name("entity_id")).eq(domainTag.entityId()).and(field(name("current_ind")).eq(true))));
+            field(name("entity_id"))
+                .eq(domainTag.entityId())
+                .and(field(name("current_ind")).eq(true))));
     org.junit.jupiter.api.Assertions.assertFalse(
         dsl.fetchExists(
             table(name("tag")),
-            field(name("entity_id")).eq(dependentTag.entityId()).and(field(name("current_ind")).eq(true))));
+            field(name("entity_id"))
+                .eq(dependentTag.entityId())
+                .and(field(name("current_ind")).eq(true))));
     org.junit.jupiter.api.Assertions.assertFalse(
         dsl.fetchExists(
             table(name("boon")),
@@ -402,7 +432,9 @@ class PersonResourceTest {
     org.junit.jupiter.api.Assertions.assertFalse(
         dsl.fetchExists(
             table(name("event_participant")),
-            field(name("entity_id")).eq(attendance.entityId()).and(field(name("current_ind")).eq(true))));
+            field(name("entity_id"))
+                .eq(attendance.entityId())
+                .and(field(name("current_ind")).eq(true))));
   }
 
   @Test
@@ -475,7 +507,12 @@ class PersonResourceTest {
               ]
             }
             """
-                .formatted(keeperSecurityId, firstNameInfoId, keeperSecurityId, domainIndexId, keeperSecurityId))
+                .formatted(
+                    keeperSecurityId,
+                    firstNameInfoId,
+                    keeperSecurityId,
+                    domainIndexId,
+                    keeperSecurityId))
         .when()
         .post("/api/person")
         .then()
@@ -497,13 +534,7 @@ class PersonResourceTest {
             field(name("password_hash")),
             field(name("language_id")),
             field(name("active")))
-        .values(
-            userId,
-            username,
-            username,
-            passwordService.hash(password),
-            "EN",
-            true)
+        .values(userId, username, username, passwordService.hash(password), "EN", true)
         .execute();
   }
 

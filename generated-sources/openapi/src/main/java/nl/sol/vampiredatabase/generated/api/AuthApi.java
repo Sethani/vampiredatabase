@@ -9,7 +9,6 @@ import jakarta.ws.rs.core.Response;
 
 
 
-
 import java.io.InputStream;
 import java.util.Map;
 import java.util.List;
@@ -32,7 +31,7 @@ import jakarta.validation.Valid;
     )
 })
 @Path("/api/auth")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public interface AuthApi {
 
     @POST
@@ -50,7 +49,9 @@ public interface AuthApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response login(@Valid @NotNull LoginRequest loginRequest);
+    Response login(@Valid @NotNull LoginRequest loginRequest
+);
+
 
     @POST
     @Path("/logout")
@@ -63,6 +64,7 @@ public interface AuthApi {
         })
     })
     Response logout();
+
 
     @POST
     @Path("/refresh")
@@ -79,4 +81,5 @@ public interface AuthApi {
         })
     })
     Response refresh();
+
 }

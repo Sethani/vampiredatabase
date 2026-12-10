@@ -13,7 +13,6 @@ import jakarta.ws.rs.core.Response;
 
 
 
-
 import java.io.InputStream;
 import java.util.Map;
 import java.util.List;
@@ -35,12 +34,12 @@ import jakarta.validation.Valid;
         scheme = "bearer", bearerFormat = "JWT"
     )
 })
-@Path("/api")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.14.0")
+@Path("")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public interface ReferencesApi {
 
     @GET
-    @Path("/references/categories")
+    @Path("/api/references/categories")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -57,8 +56,9 @@ public interface ReferencesApi {
     })
     Response getCategories();
 
+
     @GET
-    @Path("/references/categories/{id}/tags")
+    @Path("/api/references/categories/{id}/tags")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -76,10 +76,12 @@ public interface ReferencesApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response getCategoryTags(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response getCategoryTags(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 
     @GET
-    @Path("/references/info-types")
+    @Path("/api/references/info-types")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -96,8 +98,9 @@ public interface ReferencesApi {
     })
     Response getInfoTypes();
 
+
     @GET
-    @Path("/references/languages")
+    @Path("/api/references/languages")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -114,8 +117,9 @@ public interface ReferencesApi {
     })
     Response getLanguages();
 
+
     @GET
-    @Path("/site-elements/translations/{page}")
+    @Path("/api/site-elements/translations/{page}")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -127,10 +131,13 @@ public interface ReferencesApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = SiteElementTranslationResponse.class, type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.ARRAY ))
         })
     })
-    Response getPageTranslations(@PathParam("page") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Page to get translation tokens for") String page,@QueryParam("language")  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Optional language override")  String language);
+    Response getPageTranslations(@PathParam("page") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Page to get translation tokens for") String page
+,@QueryParam("language")  @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Optional language override")  String language
+);
+
 
     @GET
-    @Path("/site-elements/translation")
+    @Path("/api/site-elements/translation")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -142,10 +149,14 @@ public interface ReferencesApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = SiteElementTranslationResponse.class))
         })
     })
-    Response getSiteElementTranslation(@QueryParam("page") @NotNull   String page,@QueryParam("translationKey") @NotNull   String translationKey,@QueryParam("language")   String language);
+    Response getSiteElementTranslation(@QueryParam("page") @NotNull   String page
+,@QueryParam("translationKey") @NotNull   String translationKey
+,@QueryParam("language")   String language
+);
+
 
     @GET
-    @Path("/references/tags/{id}")
+    @Path("/api/references/tags/{id}")
     @Produces({ "application/json" })
     @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements(value = {
              @org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement(name = "bearerAuth")
@@ -163,5 +174,7 @@ public interface ReferencesApi {
                @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType = "application/json", schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(implementation = ErrorResponse.class))
         })
     })
-    Response getTagReferenceById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id);
+    Response getTagReferenceById(@PathParam("id") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="Object identifier") UUID id
+);
+
 }

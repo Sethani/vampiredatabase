@@ -1,5 +1,7 @@
 # Staged runner and Cloudflare migration
 
+> Historical migration/rollback documentation. For the current Debian VPS procedure and merged-PR/manual deployment triggers, use [vps-migration.md](vps-migration.md). Runtime selectors, Tailscale/Portainer access and backup settings require operator confirmation.
+
 Updated 2026-12-02. Development checkout: `C:\code\vampiredatabase` (`dev-ben`). Production checkout: `C:\Users\Laptop\OneDrive\code\vampiredatabase` (`production`).
 
 Production is live at **https://tantalum.sethani.nl**, using either the Windows connector (`tunnel`, HTTP 127.0.0.1:8090) or the [dedicated container connector](containerized-cloudflare.md) (`tunnel-container`, private HTTP web:80 with no published origin port). Check the Actions PROD_WEB_MODE variable for the active connector mode. Both owner-approved stages passed: [runner with Certbot](https://github.com/Sethani/vampiredatabase/actions/runs/46877529676), then [Cloudflare cutover](https://github.com/Sethani/vampiredatabase/actions/runs/46878277828). [PR #17](https://github.com/Sethani/vampiredatabase/pull/17) is merged. The owner confirmed normal login, existing data and badges. Actions use `PROD_DEPLOY_TRANSPORT=runner` and `PROD_WEB_MODE=tunnel` or `tunnel-container`; normal pushes to production deploy automatically. This documentation/test-tools commit deliberately exercises that normal push trigger; inspect its associated [Actions run](https://github.com/Sethani/vampiredatabase/actions/workflows/deploy-production.yml).

@@ -9,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 /**
  * Gets or Sets SortDirection
  */
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0")
 public enum SortDirection {
   
   ASC("asc"),

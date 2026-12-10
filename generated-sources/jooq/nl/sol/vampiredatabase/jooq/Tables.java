@@ -8,7 +8,6 @@ import nl.sol.vampiredatabase.jooq.tables.Boon;
 import nl.sol.vampiredatabase.jooq.tables.ChangeSet;
 import nl.sol.vampiredatabase.jooq.tables.Event;
 import nl.sol.vampiredatabase.jooq.tables.EventParticipant;
-import nl.sol.vampiredatabase.jooq.tables.FlywayDevSeedHistory;
 import nl.sol.vampiredatabase.jooq.tables.HistoryGroup;
 import nl.sol.vampiredatabase.jooq.tables.IndexBoon;
 import nl.sol.vampiredatabase.jooq.tables.IndexCategory;
@@ -66,11 +65,6 @@ public class Tables {
      * The table <code>public.event_participant</code>.
      */
     public static final EventParticipant EVENT_PARTICIPANT = EventParticipant.EVENT_PARTICIPANT;
-
-    /**
-     * The table <code>public.flyway_dev_seed_history</code>.
-     */
-    public static final FlywayDevSeedHistory FLYWAY_DEV_SEED_HISTORY = FlywayDevSeedHistory.FLYWAY_DEV_SEED_HISTORY;
 
     /**
      * The table <code>public.history_group</code>.

@@ -102,7 +102,8 @@ public class TagRepository
         Boolean.TRUE.equals(record.get(TAG.CURRENT_IND)));
   }
 
-  public List<TagVersion> findCurrentByPersonId(org.jooq.DSLContext dsl, UUID personId, UUID callerUserId) {
+  public List<TagVersion> findCurrentByPersonId(
+      org.jooq.DSLContext dsl, UUID personId, UUID callerUserId) {
     return dsl.select(selectFields())
         .from(TAG)
         .join(METADATA)
@@ -139,7 +140,8 @@ public class TagRepository
         .fetch(this::mapRecord);
   }
 
-  public List<TagVersion> findAllByPersonId(org.jooq.DSLContext dsl, UUID personId, UUID callerUserId) {
+  public List<TagVersion> findAllByPersonId(
+      org.jooq.DSLContext dsl, UUID personId, UUID callerUserId) {
     return dsl.select(selectFields())
         .from(TAG)
         .join(METADATA)
@@ -177,7 +179,8 @@ public class TagRepository
     return findCurrentByRelation(dsl, RELATED_TAG_ENTITY_ID_FIELD, relatedTagId, callerUserId);
   }
 
-  public List<TagVersion> findCurrentByRelatedTagIdAnyAccess(org.jooq.DSLContext dsl, UUID relatedTagId) {
+  public List<TagVersion> findCurrentByRelatedTagIdAnyAccess(
+      org.jooq.DSLContext dsl, UUID relatedTagId) {
     return dsl.select(selectFields())
         .from(TAG)
         .join(METADATA)
@@ -196,7 +199,8 @@ public class TagRepository
 
   public List<TagVersion> findByRelatedTagIdAt(
       org.jooq.DSLContext dsl, UUID relatedTagId, OffsetDateTime timestamp, UUID callerUserId) {
-    return findByRelationAt(dsl, RELATED_TAG_ENTITY_ID_FIELD, relatedTagId, timestamp, callerUserId);
+    return findByRelationAt(
+        dsl, RELATED_TAG_ENTITY_ID_FIELD, relatedTagId, timestamp, callerUserId);
   }
 
   public Optional<TagVersion> findCurrentByPersonEntityAndIndexId(
@@ -257,14 +261,18 @@ public class TagRepository
 
   public Optional<UUID> findEntityIdByVersionId(org.jooq.DSLContext dsl, UUID versionId) {
     return Optional.ofNullable(
-        dsl.select(ENTITY_ID_FIELD).from(TAG).where(TAG.ID.eq(versionId)).fetchOne(ENTITY_ID_FIELD));
+        dsl.select(ENTITY_ID_FIELD)
+            .from(TAG)
+            .where(TAG.ID.eq(versionId))
+            .fetchOne(ENTITY_ID_FIELD));
   }
 
   public boolean existsCurrentByEntityId(org.jooq.DSLContext dsl, UUID entityId) {
     return dsl.fetchExists(TAG, ENTITY_ID_FIELD.eq(entityId).and(TAG.CURRENT_IND.eq(true)));
   }
 
-  public Optional<UUID> findRelatedPersonEntityId(org.jooq.DSLContext dsl, UUID relatedTagVersionId) {
+  public Optional<UUID> findRelatedPersonEntityId(
+      org.jooq.DSLContext dsl, UUID relatedTagVersionId) {
     var relatedTag = TAG.as("related_tag");
     return Optional.ofNullable(
         dsl.select(relatedTag.PERSON_ENTITY_ID)
@@ -289,6 +297,4 @@ public class TagRepository
             .orderBy(METADATA.SEEN_FROM.desc())
             .fetchOne(relatedTag.PERSON_ENTITY_ID));
   }
-
-
 }

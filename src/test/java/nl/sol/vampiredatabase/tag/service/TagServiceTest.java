@@ -117,7 +117,8 @@ class TagServiceTest {
     tagService.delete(actor, created.entityId());
 
     assertEquals(0, countActiveMetadata(updated.id()));
-    assertThrows(NoSuchElementException.class, () -> tagService.getCurrent(actor, created.entityId()));
+    assertThrows(
+        NoSuchElementException.class, () -> tagService.getCurrent(actor, created.entityId()));
   }
 
   @Test
@@ -158,10 +159,12 @@ class TagServiceTest {
 
     tagService.create(
         actor,
-        new TagWriteRequest(camarillaIndexId, subjectPersonId, null, null, null, securityTagId, false));
+        new TagWriteRequest(
+            camarillaIndexId, subjectPersonId, null, null, null, securityTagId, false));
     tagService.create(
         actor,
-        new TagWriteRequest(camarillaIndexId, elderPersonId, null, null, null, securityTagId, false));
+        new TagWriteRequest(
+            camarillaIndexId, elderPersonId, null, null, null, securityTagId, false));
 
     TagVersion created =
         tagService.create(
@@ -169,8 +172,7 @@ class TagServiceTest {
             new TagWriteRequest(
                 ancillaIndexId, subjectPersonId, null, null, elderPersonId, securityTagId, false));
 
-    TagVersion relatedParent =
-        tagService.getCurrent(actor, created.relatedTagId());
+    TagVersion relatedParent = tagService.getCurrent(actor, created.relatedTagId());
 
     assertEquals(elderIndexId, relatedParent.indexId());
     assertEquals(elderPersonId, relatedParent.personId());
@@ -179,7 +181,13 @@ class TagServiceTest {
         tagService.create(
             actor,
             new TagWriteRequest(
-                ancillaIndexId, insertPersonWithCamarilla(actor, securityTagId, camarillaIndexId), null, null, elderPersonId, securityTagId, false));
+                ancillaIndexId,
+                insertPersonWithCamarilla(actor, securityTagId, camarillaIndexId),
+                null,
+                null,
+                elderPersonId,
+                securityTagId,
+                false));
 
     assertEquals(created.relatedTagId(), secondChild.relatedTagId());
   }
@@ -234,9 +242,11 @@ class TagServiceTest {
                 java.util.List.of(firstChildId, secondChildId)));
 
     TagVersion firstChildTag =
-        tagService.getCurrent(actor, findCurrentTagEntityIdByPersonAndIndex(firstChildId, childeIndexId));
+        tagService.getCurrent(
+            actor, findCurrentTagEntityIdByPersonAndIndex(firstChildId, childeIndexId));
     TagVersion secondChildTag =
-        tagService.getCurrent(actor, findCurrentTagEntityIdByPersonAndIndex(secondChildId, childeIndexId));
+        tagService.getCurrent(
+            actor, findCurrentTagEntityIdByPersonAndIndex(secondChildId, childeIndexId));
 
     assertEquals(sireIndexId, sire.indexId());
     assertEquals(null, sire.relatedTagId());
@@ -248,7 +258,8 @@ class TagServiceTest {
     assertEquals(sire.lastEdit().historyGroupId(), secondChildTag.lastEdit().historyGroupId());
     assertNotEquals(sire.lastEdit().rollbackGroupId(), firstChildTag.lastEdit().rollbackGroupId());
     assertNotEquals(sire.lastEdit().rollbackGroupId(), secondChildTag.lastEdit().rollbackGroupId());
-    assertNotEquals(firstChildTag.lastEdit().rollbackGroupId(), secondChildTag.lastEdit().rollbackGroupId());
+    assertNotEquals(
+        firstChildTag.lastEdit().rollbackGroupId(), secondChildTag.lastEdit().rollbackGroupId());
     assertEquals(
         1,
         dsl.selectCount()
@@ -307,7 +318,8 @@ class TagServiceTest {
     return personId;
   }
 
-  private AuthenticatedUser insertUser(String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
+  private AuthenticatedUser insertUser(
+      String username, Set<UUID> grantedSecurityTags, Set<String> roles) {
     UUID userId = UUID.randomUUID();
 
     dsl.insertInto(table(name("users")))
