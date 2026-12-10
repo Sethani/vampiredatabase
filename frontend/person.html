@@ -76,9 +76,35 @@
             <div class="search-results-head">
                 <div>
                     <h2 data-translation-key="events">Events</h2>
-                    <p class="hint" data-translation-key="events-hosted-by-person">Visible events hosted by this person.</p>
+                    <p class="hint" data-translation-key="events-for-person">Visible events hosted or attended by this person.</p>
                 </div>
             </div>
+            <form id="person-attendance-form" class="stack hidden">
+                <fieldset id="person-attendance-fields" class="editor-form-grid">
+                    <legend data-translation-key="edit-attendance">Edit attendance</legend>
+                    <label class="editor-form-wide">
+                        <span data-translation-key="attendance-event">Event</span>
+                        <select id="person-attendance-event" required></select>
+                    </label>
+                    <label class="editor-checkbox">
+                        <input id="person-attendance-registered" type="checkbox">
+                        <span data-translation-key="attendance-registered">Registered as guest</span>
+                    </label>
+                    <label class="editor-checkbox">
+                        <input id="person-attendance-hospitality" type="checkbox">
+                        <span data-translation-key="hospitality-granted">Hospitality granted</span>
+                    </label>
+                    <label class="editor-form-wide">
+                        <span data-translation-key="hospitality-comment">Hospitality comment</span>
+                        <textarea id="person-attendance-comment" rows="2"></textarea>
+                    </label>
+                    <div class="editor-form-wide">
+                        <button id="person-attendance-save" type="submit" data-translation-key="save-attendance">Save attendance</button>
+                    </div>
+                </fieldset>
+                <p class="hint" data-translation-key="attendance-host-unchanged">Attendance changes do not change the event's host.</p>
+            </form>
+            <p id="person-attendance-status" role="status" aria-live="polite"></p>
             <div id="person-event-list" class="stack"></div>
         </section>
     </section>
