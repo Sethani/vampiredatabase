@@ -31,7 +31,7 @@ Preflight checks the source major, volume and host binding, inventories every no
 
 Cutover holds the deployment lock and prebuilds the version-matched backup image before downtime. It stops only web/API/backup, closes non-superuser database connections and terminates existing client sessions, then makes final snapshots and restores every non-template database into the new volume in a no-network staging container. It repeats data/access/audit comparisons before switching the database container to that validated volume. Existing roles and SCRAM verifiers are restored privately, preserving passwords. Application and backup are checked privately while web and direct developer access remain closed, then traffic is reopened and a non-secret completion receipt is written.
 
-The only bootstrap superuser must be `vampire`. During maintenance, do not connect with that legacy shared superuser or override the temporary read-only setting. It remains available for operator dump/recovery connections. Personal developer connections are refused during the brief outage. No production connector is created for the staging database.
+The historical 17-to-18 operator requires `vampire` as its only bootstrap superuser. After [runtime hardening](database-hardening.md), that assumption no longer holds: `vampire` is NOLOGIN and emergency administration uses `vd_emergency_admin`. Do not rerun this historical operator unchanged after hardening. Future major upgrades need a separately reviewed rehearsal/operator update. During maintenance, never override the temporary read-only setting. Personal developer connections are refused during the brief outage. No production connector is created for the staging database.
 
 ## Recovery boundary
 

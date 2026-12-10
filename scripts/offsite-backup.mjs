@@ -4,6 +4,8 @@ import { spawn, execFileSync } from 'node:child_process';
 import { pipeline } from 'node:stream/promises';
 import { createWriteStream } from 'node:fs';
 import { syncLatest, writeJson } from './offsite-backup-lib.mjs';
+import { backupNotice, noticeDelivered } from './backup-notifications.mjs';
+import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 if (args.length !== 2 || args[0] !== '--config') throw new Error('Usage: node offsite-backup.mjs --config <local-config.json>');
@@ -19,7 +21,11 @@ if (!/^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}$/.test(config.t
 if (path.resolve(config.destination) === path.resolve(config.stateDirectory)) throw new Error('Keep transfer staging outside the OneDrive destination');
 const sshOptions = ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=15',
   '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=2', '-o', `HostName=${config.tailscaleAddress}`,
-  '-o', `HostKeyAlias=${config.hostKeyAlias}`, config.sshAlias];
+  '-o', `HostKeyAlias=${config.hostKeyAlias}`,
+  ...(config.sshUser ? ['-l', config.sshUser] : []),
+  ...(config.identityFile ? ['-i', config.identityFile, '-o', 'IdentitiesOnly=yes'] : []), config.sshAlias];
+if (config.identityFile && !path.isAbsolute(config.identityFile)) throw new Error('Backup identity must be an absolute path');
+if (config.sshUser && !/^[a-z][a-z0-9-]*$/.test(config.sshUser)) throw new Error('Invalid backup SSH user');
 // Executed in memory through stdin. No scripts, credentials or settings are written on the VPS.
 const manifestScript = `import pathlib, re, hashlib, json, datetime, os
 root = pathlib.Path('/opt/backups/vampire-database')
@@ -59,11 +65,28 @@ const statusFile = path.join(config.stateDirectory, 'status.json');
 await fs.mkdir(config.stateDirectory, { recursive: true, mode: 0o700 });
 let previous = {};
 try { previous = JSON.parse(await fs.readFile(statusFile, 'utf8')); } catch { /* First run. */ }
+async function notify(status) {
+  if (!config.notifications || process.platform !== 'win32') return;
+  const file = path.join(config.stateDirectory, 'notifications.json');
+  let prior = {};
+  try { prior = JSON.parse(await fs.readFile(file, 'utf8')); } catch { /* First run. */ }
+  const decision = backupNotice(prior, status);
+  let state = decision.state;
+  if (decision.notice) {
+    try {
+      execFileSync(path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe'),
+        ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', fileURLToPath(new URL('./backup-notify.ps1', import.meta.url))],
+        { windowsHide: true, input: JSON.stringify({ kind: decision.notice, statusFile }), stdio: ['pipe', 'ignore', 'ignore'], timeout: 15000 });
+      state = noticeDelivered(state, decision.notice);
+    } catch { state.deliveryFailed = true; /* Transfers and retry exit codes remain authoritative. */ }
+  }
+  await writeJson(file, state);
+}
 try {
   const result = await syncLatest({
     destination: config.destination, stateDirectory: config.stateDirectory,
-    getManifest: async () => JSON.parse(await ssh('python3 -', manifestScript)),
-    download: async (manifest, output) => ssh(`cat -- '/opt/backups/vampire-database/${manifest.name}'`, undefined, output)
+    getManifest: async () => JSON.parse(await ssh(config.restrictedIdentity ? 'manifest' : 'python3 -', config.restrictedIdentity ? undefined : manifestScript)),
+    download: async (manifest, output) => ssh(config.restrictedIdentity ? `download ${manifest.name}` : `cat -- '/opt/backups/vampire-database/${manifest.name}'`, undefined, output)
   });
   if (process.platform === 'win32') {
     // Keep this offsite copy on the laptop, even with OneDrive Files On-Demand.
@@ -74,12 +97,15 @@ try {
   const ageHours = (Date.now() - Date.parse(result.createdAt)) / 3600000;
   const status = { lastAttempt: new Date().toISOString(), lastSuccess: new Date().toISOString(),
     source: result.name, sha256: result.sha256, sourceCreatedAt: result.createdAt,
-    changed: result.changed, stale: ageHours > 24, destination: path.join(config.destination, 'latest.dump') };
+    changed: result.changed, stale: ageHours > 36, destination: path.join(config.destination, 'latest.dump') };
   await writeJson(statusFile, status);
   console.log(`${result.changed ? 'Updated' : 'Already current'}: latest.dump; SHA-256 ${result.sha256}; source age ${ageHours.toFixed(1)} hours.`);
-  if (status.stale) { console.error('Latest available VPS dump is older than 24 hours; check the production backup schedule.'); process.exitCode = 2; }
+  await notify(status).catch(() => {});
+  if (status.stale) { console.error('Latest available VPS dump is older than 36 hours; check the production backup schedule.'); process.exitCode = 2; }
 } catch (error) {
-  await writeJson(statusFile, { ...previous, lastAttempt: new Date().toISOString(), error: error.message });
+  const status = { ...previous, lastAttempt: new Date().toISOString(), error: error.message };
+  await writeJson(statusFile, status);
+  await notify(status).catch(() => {});
   console.error(error.message);
   process.exitCode = 1;
 }

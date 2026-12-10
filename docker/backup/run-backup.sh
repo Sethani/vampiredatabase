@@ -43,6 +43,9 @@ pg_dump \
 if [ -n "${BACKUP_UID:-}" ]; then
   chown "$BACKUP_UID:${BACKUP_GID:-$BACKUP_UID}" "$TEMP_FILE"
 fi
+# Enable inherited read-only backup ACLs only after pg_dump has completed.
+# In-progress archives remain 0600 and are never served by the reader.
+chmod g+r "$TEMP_FILE"
 mv "$TEMP_FILE" "$FINAL_FILE"
 trap - EXIT INT TERM
 
