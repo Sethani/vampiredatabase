@@ -49,7 +49,7 @@ Put browser regressions in `browser/issue-<number>.spec.js`, importing `test`, `
 
 ## Fresh Codex session workflow
 
-1. Read AGENTS.md and this guide. Read the issue and comments through GitHub; do not ask reporters for details already present.
+1. Read AGENTS.md and this guide. Read the issue and comments through GitHub; do not ask reporters for details already present. Identify the application username reported in the form, separately from the GitHub author. For a profile-specific reproduction, use that preserved user's profile in the private snapshot workflow; do not substitute a broader administrator account.
 2. Inspect branch, clean/dirty state and relevant code. Work through dev-ben; preserve existing edits and Jen's work.
 3. Determine affected permission/data-security combinations and build a minimal synthetic example. Clarify only material ambiguities that evidence cannot resolve.
 4. Choose the lowest adequate test layer. Run relevant baseline tests. For UI behavior use the isolated environment and record revision, role, steps and diagnostics.
