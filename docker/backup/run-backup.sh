@@ -2,6 +2,13 @@
 
 set -eu
 
+scheduled=false
+case "$#:${1:-}" in
+  0:) ;;
+  1:--scheduled) scheduled=true ;;
+  *) echo 'Usage: run-backup.sh [--scheduled]' >&2; exit 64 ;;
+esac
+
 DB_HOST=${DB_HOST:-db}
 DB_PORT=${DB_PORT:-5432}
 DB_NAME=${DB_NAME:-vampiredatabase}
@@ -61,3 +68,9 @@ if [ "$excess_backups" -gt 0 ]; then
 fi
 
 echo "Created backup: $FINAL_FILE"
+if [ "$scheduled" = true ]; then
+  script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+  if ! "$script_dir/send-heartbeat.sh"; then
+    echo 'Backup completed; monitoring heartbeat was not delivered.' >&2
+  fi
+fi

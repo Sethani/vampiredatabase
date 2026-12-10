@@ -11,6 +11,7 @@ scripts/browser-inspect.mjs
 scripts/test-browser-output.mjs
 scripts/offsite-backup*.mjs
 scripts/test-offsite-backup.mjs
+scripts/test-offsite-heartbeat-cli.mjs
 scripts/install-offsite-backup-task.ps1
 scripts/run-offsite-backup.ps1
 scripts/backup-*
@@ -38,3 +39,4 @@ secrets
 .deploy.lock
 .vps-migration-active
 .vps-active
+.backup-monitoring-active

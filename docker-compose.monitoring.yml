@@ -1,0 +1,10 @@
+# Opt-in only through scripts/compose-vps.sh and the private activation marker.
+services:
+  backup:
+    environment:
+      BACKUP_HEARTBEAT_URL_FILE: /run/secrets/vps-backup-heartbeat
+    secrets:
+      - vps-backup-heartbeat
+secrets:
+  vps-backup-heartbeat:
+    file: ./secrets/monitoring/vps.url

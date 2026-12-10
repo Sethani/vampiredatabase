@@ -45,6 +45,8 @@
 
 ## Offsite backups (#41)
 
+- Independent heartbeat monitoring (#61): read [docs/backup-monitoring.md](docs/backup-monitoring.md). Only successful scheduled VPS backups may ping the daily check; manual/deployment runs must not. Laptop success requires a verified archive with source age at most 36 hours, while its external absence alert is seven days. Never print ping URLs or add provider management keys to runtime/CI. Monitoring failure must preserve backup success, retention and current security. Use only a separate temporary check for synthetic live email tests; keep #61 open until real scheduled delivery and both-recipient failure/recovery email acceptance.
+
 - Read [docs/offsite-backup.md](docs/offsite-backup.md). The installed laptop task maintains one newest verified database dump in OneDrive; it does not change VPS retention or historical migration archives.
 - Run `node --test scripts/test-offsite-backup.mjs` for synthetic regression checks. CI must never run the live puller or task installer.
 - Production-derived dumps are private recovery data, separate from the synthetic #45 workflow. Restore verification uses an isolated no-network PostgreSQL container, then removes only that verifier.
