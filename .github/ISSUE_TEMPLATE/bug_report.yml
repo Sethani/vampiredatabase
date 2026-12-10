@@ -5,6 +5,14 @@ body:
   - type: markdown
     attributes:
       value: "Please leave out passwords, private contact details and other sensitive information. Hide these in screenshots too."
+  - type: input
+    id: reporter-account
+    attributes:
+      label: Which application username were you signed in as?
+      description: Use your Vampire Database username, which may differ from your GitHub name. This helps us replay the problem with the same profile and permissions in an isolated test copy. Do not include passwords, tokens or email addresses. If unsure, write "Not sure".
+      placeholder: Your application username, or "Not sure"
+    validations:
+      required: true
   - type: textarea
     id: goal
     attributes:
