@@ -21,6 +21,8 @@ class ScheduledTest(unittest.TestCase):
             target=self.root/name;target.write_bytes((ROOT/'docker/backup'/name).read_bytes());target.chmod(0o700)
         (self.bin/'pg_dump').write_text('#!/bin/sh\nwhile [ "$1" != "-f" ]; do shift; done\nshift\nprintf PGDMP-synthetic > "$1"\nexit "${DUMP_EXIT:-0}"\n')
         (self.bin/'curl').write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$CAPTURE_ARGS"\ncat > "$CAPTURE_INPUT"\n[ -f "$BACKUP_DIR"/*.dump ] || exit 99\nprintf "%s" "${HTTP_STATUS:-200}"\nexit "${CURL_EXIT:-0}"\n')
+        (self.bin/'date').write_text('#!/bin/sh\nprintf 20261210-031500\n')
+        (self.bin/'mktemp').write_text('#!/bin/sh\nif [ -n "${SYNTHETIC_SUFFIX:-}" ]; then\n file="${1%XXXXXX}$SYNTHETIC_SUFFIX"\n (umask 077; set -C; : > "$file") || exit 1\n printf "%s\\n" "$file"\nelse\n exec '+shutil.which('mktemp')+' "$@"\nfi\n')
         for file in self.bin.iterdir(): file.chmod(0o700)
         self.env=dict(os.environ,PATH=str(self.bin)+':'+os.environ['PATH'],BACKUP_DIR=str(self.dump),RETENTION_COUNT='1',BACKUP_HEARTBEAT_URL_FILE=str(self.secret),CAPTURE_ARGS=str(self.args),CAPTURE_INPUT=str(self.capture))
         for key in ['BACKUP_UID','BACKUP_GID']: self.env.pop(key,None)
@@ -61,6 +63,13 @@ class ScheduledTest(unittest.TestCase):
         for key,value in [('--max-time','10'),('--connect-timeout','3'),('--retry','0'),('--proto','=https'),('--request','POST')]:
             self.assertEqual(args[args.index(key)+1],value)
         self.assertNotIn('-L',args);self.assertNotIn('--location',args);self.assertNotIn('--insecure',args)
+
+    def test_same_second_retention_keeps_new_archive_even_when_its_suffix_sorts_first(self):
+        self.assertEqual(self.run_backup(SYNTHETIC_SUFFIX='zzzzzz').returncode,0)
+        self.assertEqual(self.run_backup(SYNTHETIC_SUFFIX='AAAAAA').returncode,0)
+        files=list(self.dump.glob('*.dump'))
+        self.assertEqual(len(files),1)
+        self.assertTrue(files[0].name.endswith('-AAAAAA.dump'))
 
 
 if __name__=='__main__': unittest.main()
