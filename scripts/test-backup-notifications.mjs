@@ -26,3 +26,10 @@ test('a failed attempt never sends recovery based on a previous healthy status',
   const state=noticeDelivered({},'failure',1000);
   assert.equal(backupNotice(state,{error:'offline',stale:false},2000).notice,undefined);
 });
+test('alternating failure and stale conditions retain per-condition deduplication',()=>{
+  let state=noticeDelivered({},'failure',1000);
+  state=noticeDelivered(state,'stale',2000);
+  state.consecutiveFailures=2;
+  assert.equal(backupNotice(state,{error:'offline'},3000).notice,undefined);
+  assert.equal(backupNotice(state,{stale:true},3000).notice,undefined);
+});

@@ -5,7 +5,8 @@ export function backupNotice(previous, status, now = Date.now()) {
   const state = { ...previous, consecutiveFailures: failures };
   const kind = failed && failures >= 3 ? 'failure' : !failed && status.stale ? 'stale' : null;
   if (kind) {
-    if (previous.lastKind === kind && now - (previous.lastNoticeAt ?? 0) < 86400000) return { state };
+    const last = previous.lastNotices?.[kind] ?? (previous.lastKind === kind ? previous.lastNoticeAt : undefined);
+    if (last !== undefined && now - last < 86400000) return { state };
     return { state, notice: kind };
   }
   if (!failed && !status.stale && previous.incidentNotified) return { state, notice: 'recovery' };
@@ -13,5 +14,5 @@ export function backupNotice(previous, status, now = Date.now()) {
 }
 export function noticeDelivered(state, kind, now = Date.now()) {
   const { deliveryFailed, ...rest } = state;
-  return { ...rest, lastKind: kind, lastNoticeAt: now, incidentNotified: kind !== 'recovery' };
+  return { ...rest, lastKind: kind, lastNoticeAt: now, lastNotices: { ...rest.lastNotices, [kind]: now }, incidentNotified: kind !== 'recovery' };
 }
