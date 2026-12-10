@@ -27,16 +27,19 @@ import nl.sol.vampiredatabase.auth.service.AuthService;
 import nl.sol.vampiredatabase.common.model.PageResult;
 import nl.sol.vampiredatabase.common.security.SecurityTagAccessService;
 import nl.sol.vampiredatabase.event.model.EnrichedEventParticipant;
+import nl.sol.vampiredatabase.event.model.EventAttendanceWriteRequest;
 import nl.sol.vampiredatabase.event.model.EventParticipantEntryWriteRequest;
 import nl.sol.vampiredatabase.event.model.EventParticipantsWriteRequest;
 import nl.sol.vampiredatabase.event.model.EventWriteRequest;
 import nl.sol.vampiredatabase.event.service.EnrichedEventService;
 import nl.sol.vampiredatabase.event.service.EventService;
 import nl.sol.vampiredatabase.eventparticipant.model.EventParticipantWriteRequest;
+import nl.sol.vampiredatabase.eventparticipant.repository.EventParticipantRepository;
 import nl.sol.vampiredatabase.eventparticipant.service.EventParticipantService;
 import nl.sol.vampiredatabase.indextag.repository.IndexTagRepository;
 import nl.sol.vampiredatabase.person.repository.PersonRepository;
 import nl.sol.vampiredatabase.person.service.PersonSearchService;
+import nl.sol.vampiredatabase.person.service.PersonService;
 import nl.sol.vampiredatabase.tag.model.TagVersion;
 import nl.sol.vampiredatabase.tag.repository.TagRepository;
 import org.eclipse.microprofile.jwt.JsonWebToken;
@@ -49,6 +52,8 @@ import org.jooq.impl.DSL;
 @Produces(MediaType.APPLICATION_JSON)
 public class EventResource {
 
+  private final PersonService personService;
+  private final EventParticipantRepository eventParticipantRepository;
   private final AuthService authService;
   private final EventService eventService;
   private final EnrichedEventService enrichedEventService;
@@ -63,6 +68,8 @@ public class EventResource {
 
   public EventResource(
       AuthService authService,
+      PersonService personService,
+      EventParticipantRepository eventParticipantRepository,
       EventService eventService,
       EnrichedEventService enrichedEventService,
       EventParticipantService eventParticipantService,
@@ -74,6 +81,8 @@ public class EventResource {
       DSLContext dsl,
       JsonWebToken jsonWebToken) {
     this.authService = authService;
+    this.personService = personService;
+    this.eventParticipantRepository = eventParticipantRepository;
     this.eventService = eventService;
     this.enrichedEventService = enrichedEventService;
     this.eventParticipantService = eventParticipantService;
@@ -115,6 +124,54 @@ public class EventResource {
               enrichedEventService.getCurrent(
                   authService.activeAuthenticatedUser(jsonWebToken), id))
           .build();
+    } catch (NoSuchElementException exception) {
+      throw new NotFoundException(exception.getMessage());
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+
+  @GET
+  @Path("/person/{personId}")
+  @Authenticated
+  @Tag(name = "Event")
+  public Response listEventsForPerson(@PathParam("personId") UUID personId) {
+    try {
+      var actor = authService.activeAuthenticatedUser(jsonWebToken);
+      personService.getCurrent(actor, personId);
+      Set<UUID> attendedEvents =
+          eventParticipantRepository.findCurrentByParticipantId(dsl, personId, actor.id()).stream()
+              .map(row -> row.eventEntityId())
+              .collect(java.util.stream.Collectors.toSet());
+      return Response.ok(
+              eventService.listVisible(actor).stream()
+                  .filter(
+                      event ->
+                          personId.equals(event.hostId())
+                              || attendedEvents.contains(event.entityId()))
+                  .map(event -> enrichedEventService.getCurrent(actor, event.entityId()))
+                  .toList())
+          .build();
+    } catch (NoSuchElementException exception) {
+      throw new NotFoundException(exception.getMessage());
+    } catch (SecurityException exception) {
+      throw new ForbiddenException(exception.getMessage());
+    }
+  }
+
+  @PUT
+  @Path("/{id}/attendance/{personId}")
+  @Authenticated
+  @Tag(name = "Event")
+  public Response saveAttendance(
+      @PathParam("id") UUID id,
+      @PathParam("personId") UUID personId,
+      @Valid EventAttendanceWriteRequest request) {
+    if (request == null) throw new BadRequestException("Attendance is required");
+    try {
+      var actor = authService.activeAuthenticatedUser(jsonWebToken);
+      UUID eventId = eventParticipantService.saveAttendance(actor, id, personId, request);
+      return Response.ok(enrichedEventService.getCurrent(actor, eventId)).build();
     } catch (NoSuchElementException exception) {
       throw new NotFoundException(exception.getMessage());
     } catch (SecurityException exception) {
