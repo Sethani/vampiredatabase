@@ -85,6 +85,12 @@ export const eventApi = {
     list(options = {}) {
         return apiGet("/api/event", options);
     },
+    listByPerson(personId, options = {}) {
+        return apiGet(`/api/event/person/${encodeURIComponent(personId)}`, options);
+    },
+    saveAttendance(id, personId, payload, options = {}) {
+        return apiPut(`/api/event/${encodeURIComponent(id)}/attendance/${encodeURIComponent(personId)}`, payload, options);
+    },
     listByHost(personId, options = {}) {
         return apiGet(`/api/event/host/${encodeURIComponent(personId)}`, options);
     },
