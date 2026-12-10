@@ -547,6 +547,139 @@ class EventResourceTest {
         .body("person.displayName", containsInAnyOrder("Citizen Name", "Prince Name"));
   }
 
+  @Test
+  void domainInclusionUsesCurrentLifecycleStateAndPreservesManualAttendance() {
+    UUID domainCategory = insertIndexCategory("domain");
+    UUID domain = insertIndexTag("utrecht", domainCategory, null);
+    UUID citizen = insertIndexTag("citizen", insertIndexCategory("citizen_status"), domainCategory);
+    UUID lifecycle = insertIndexCategory("Active");
+    UUID died = insertIndexTag("died", lifecycle, null);
+    UUID left = insertIndexTag("left", lifecycle, null);
+    UUID inert = insertIndexTag("inert", lifecycle, null);
+    UUID unrelatedDied = insertIndexTag("died", insertIndexCategory("unrelated"), null);
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "lifecycle-keeper", "secret123", null, Set.of("Keeper"), Set.of());
+    AuthenticatedUser actor =
+        new AuthenticatedUser(
+            userId, "lifecycle-keeper", "Keeper", "EN", null, "business", true, Set.of("Keeper"));
+    UUID eligible = createDomainPerson(actor, domain, true);
+    // Duplicate direct/related memberships must yield only one new attendance row.
+    tagService.create(
+        actor, new TagWriteRequest(citizen, eligible, null, domain, null, null, false));
+    createDomainPerson(actor, domain, false);
+    UUID manual = createDomainPerson(actor, domain, true);
+    tagService.create(actor, new TagWriteRequest(died, manual, null, null, null, null, false));
+    for (UUID status : new UUID[] {died, left, inert}) {
+      UUID excluded = createDomainPerson(actor, domain, true);
+      tagService.create(
+          actor, new TagWriteRequest(status, excluded, null, null, null, null, false));
+    }
+    UUID former = createDomainPerson(actor, domain, true);
+    var oldStatus =
+        tagService.create(actor, new TagWriteRequest(died, former, null, null, null, null, false));
+    tagService.update(
+        actor,
+        oldStatus.entityId(),
+        new TagWriteRequest(died, former, null, null, null, null, false, false));
+    UUID inactive = createDomainPerson(actor, domain, true);
+    tagService.create(
+        actor, new TagWriteRequest(inert, inactive, null, null, null, null, false, false));
+    UUID unrelated = createDomainPerson(actor, domain, true);
+    tagService.create(
+        actor, new TagWriteRequest(unrelatedDied, unrelated, null, null, null, null, false));
+    UUID ownerId = UUID.randomUUID();
+    insertUser(ownerId, "lifecycle-owner", "secret123", null, Set.of("Owner"), Set.of());
+    AuthenticatedUser owner =
+        new AuthenticatedUser(
+            ownerId, "lifecycle-owner", "Owner", "EN", null, "business", true, Set.of("Owner"));
+    UUID hiddenPrivateStatus = createDomainPerson(actor, domain, true);
+    tagService.create(
+        owner, new TagWriteRequest(died, hiddenPrivateStatus, null, null, null, null, true));
+    UUID hiddenSecuredStatus = createDomainPerson(actor, domain, true);
+    UUID security = insertSecurityTag("Secret lifecycle");
+    tagService.create(
+        owner, new TagWriteRequest(left, hiddenSecuredStatus, null, null, null, security, false));
+    UUID hiddenDomain = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    tagService.create(
+        owner, new TagWriteRequest(domain, hiddenDomain, null, null, null, null, true));
+    UUID host = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    UUID event =
+        eventService
+            .create(
+                actor,
+                new EventWriteRequest(
+                    "Lifecycle regression",
+                    null,
+                    LocalDate.of(2026, 12, 10),
+                    null,
+                    null,
+                    insertDomainTag(),
+                    host,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false))
+            .entityId();
+    String token = loginAndGetAccessToken("lifecycle-keeper", "secret123");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            new nl.sol.vampiredatabase.event.model.EventParticipantsWriteRequest(
+                java.util.List.of(
+                    new nl.sol.vampiredatabase.event.model.EventParticipantEntryWriteRequest(
+                        manual, false, "Manually invited"))))
+        .put("/api/event/{id}/participants", event)
+        .then()
+        .statusCode(200);
+    for (int attempt = 0; attempt < 2; attempt++) {
+      given()
+          .auth()
+          .oauth2(token)
+          .post("/api/event/{id}/participants/domain/{domainId}", event, domain)
+          .then()
+          .statusCode(200)
+          .body("$", hasSize(7))
+          .body(
+              "participant.participantEntityId",
+              containsInAnyOrder(
+                  eligible.toString(),
+                  former.toString(),
+                  inactive.toString(),
+                  unrelated.toString(),
+                  manual.toString(),
+                  hiddenPrivateStatus.toString(),
+                  hiddenSecuredStatus.toString()))
+          .body(
+              "find { it.participant.participantEntityId == '"
+                  + manual
+                  + "' }.participant.hospitalityGranted",
+              equalTo(false))
+          .body(
+              "find { it.participant.participantEntityId == '"
+                  + manual
+                  + "' }.participant.hospitalityComment",
+              equalTo("Manually invited"));
+    }
+    given()
+        .auth()
+        .oauth2(token)
+        .get("/api/event/{id}", event)
+        .then()
+        .statusCode(200)
+        .body("event.hostId", equalTo(host.toString()));
+  }
+
+  private UUID createDomainPerson(AuthenticatedUser actor, UUID domain, boolean current) {
+    UUID person = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    tagService.create(
+        actor, new TagWriteRequest(domain, person, null, null, null, null, false, current));
+    return person;
+  }
+
   private void insertUser(
       UUID userId,
       String username,
