@@ -52,6 +52,8 @@
 
 ## Individual database administration (#42)
 
+- Runtime hardening: read [docs/database-hardening.md](docs/database-hardening.md). Never retire bootstrap login until the owner confirms emergency-password storage and login. PostgreSQL's original bootstrap role must remain a superuser internally; application access moves to `vd_runtime`, then bootstrap login is disabled. Run only the explicit reviewed operator, never a deployment/Flyway action. Existing bootstrap-dependent recovery operators require adaptation after this cutover.
+
 - Read [docs/database-access.md](docs/database-access.md). `sethani` and `veerybird` use personal PostgreSQL logins through the existing tunnel; `session_user` is the audit identity even when `current_user` is the shared non-login database owner.
 - Tests: `node scripts/test-database-access.mjs` and `python scripts/test-database-rotation.py`; these use synthetic isolated resources, never production.
 - The guarded `database-access.mjs` operator workflow changes live database roles/auditing and rotates the application secret. It requires explicit owner authorization, is never run by CI/deployment, and must not overwrite previously issued personal credentials.

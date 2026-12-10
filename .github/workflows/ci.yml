@@ -46,6 +46,8 @@ jobs:
       - run: npm ci
       - run: node scripts/test-database-access.mjs
       - run: python3 scripts/test-database-rotation.py
+      - run: python3 scripts/test-database-hardening.py
+      - run: python3 scripts/test-backup-reader.py
       - run: python3 scripts/test-postgres-upgrade.py --docker
 
   browser:
@@ -63,6 +65,7 @@ jobs:
       - run: npm ci
       - run: node --test scripts/test-browser-output.mjs
       - run: node --test scripts/test-offsite-backup.mjs
+      - run: node --test scripts/test-backup-notifications.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run browser:test
       - name: Clean up only the browser project

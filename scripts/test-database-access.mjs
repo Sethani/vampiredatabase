@@ -118,6 +118,27 @@ try {
     assert.equal(sql('veerybird','SELECT 1;',{password:credentials.veerybird.password}),'1');
     assert.equal(sql('vampire','SELECT 1;',{password:credentials.vampire.password}),'1');
   });
+  check('fresh runtime has application access without bootstrap catalog ownership',()=>{
+    const admin=newCredential('vd_emergency_admin');
+    sql('vampire',`SET ROLE NONE; CREATE ROLE vd_emergency_admin LOGIN SUPERUSER PASSWORD '${admin.verifier}';`);
+    const runtimeSql=fs.readFileSync(path.join(root,'scripts/database-runtime.sql'),'utf8');
+    sql('vd_emergency_admin',runtimeSql);sql('vd_emergency_admin',runtimeSql);
+    assert.equal(sql('vd_runtime','SELECT session_user || \'/\' || current_user;',{password:credentials.vampire.password}),'vd_runtime/vd_app_admin');
+    sql('vd_runtime','CREATE TABLE public.runtime_probe(id integer); INSERT INTO public.runtime_probe VALUES(1); ALTER TABLE public.runtime_probe ADD COLUMN value text; DROP TABLE public.runtime_probe;',{password:credentials.vampire.password});
+    for(const query of ['SET ROLE vampire;','SELECT rolpassword FROM pg_authid;','CREATE DATABASE unwanted;','CREATE ROLE unwanted;']) {
+      sql('vd_runtime',query,{password:credentials.vampire.password,denied:true});
+    }
+    const dump=command(['exec','-e','PGPASSWORD',container,'pg_dump','-h','127.0.0.1','-U','vd_runtime','-d','vampiredatabase','-Fc','-f','/tmp/runtime.dump'],undefined,{PGPASSWORD:credentials.vampire.password});
+    assert.equal(dump.status,0,clean(dump.stderr));
+    sql('vd_emergency_admin','SET ROLE NONE; CREATE DATABASE runtime_restored;');
+    const restored=command(['exec',container,'pg_restore','--exit-on-error','--no-owner','--no-acl','-U','vd_emergency_admin','-d','runtime_restored','/tmp/runtime.dump']);
+    assert.equal(restored.status,0,clean(restored.stderr));
+    sql('vd_emergency_admin','ALTER ROLE vampire NOLOGIN;');
+    sql('vampire','SELECT 1;',{password:credentials.vampire.password,denied:true});
+    assert.equal(sql('vd_runtime','SELECT count(*)>=0 FROM public.users;',{password:credentials.vampire.password}),'t');
+    assert.equal(sql('vd_emergency_admin','SELECT rolsuper FROM pg_roles WHERE rolname=session_user;',{password:admin.password}),'t');
+    sql('vd_emergency_admin','SELECT 1;',{password:'deliberately-wrong',denied:true});
+  });
   console.log(`${checks} database access/audit checks passed against PostgreSQL 18 and the full schema.`);
 } finally {
   assert(/^vampire-access-test-[a-f0-9]{12}$/.test(container));
