@@ -8,7 +8,15 @@
     "browser:down": "node scripts/browser-env.mjs down",
     "browser:status": "node scripts/browser-env.mjs status",
     "browser:logs": "node scripts/browser-env.mjs logs",
-    "browser:inspect": "node scripts/browser-inspect.mjs"
+    "browser:inspect": "node scripts/browser-inspect.mjs",
+    "snapshot:assets": "node scripts/snapshot-env.mjs capture-assets",
+    "snapshot:up": "node scripts/snapshot-env.mjs up",
+    "snapshot:refresh": "node scripts/snapshot-env.mjs refresh",
+    "snapshot:status": "node scripts/snapshot-env.mjs status",
+    "snapshot:test": "node scripts/snapshot-env.mjs test",
+    "snapshot:inspect": "node scripts/snapshot-env.mjs inspect",
+    "snapshot:logs": "node scripts/snapshot-env.mjs logs",
+    "snapshot:down": "node scripts/snapshot-env.mjs down"
   },
   "engines": {
     "node": ">=24"

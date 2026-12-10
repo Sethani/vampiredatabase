@@ -1,0 +1,54 @@
+# Standalone private snapshot project. Only scripts/snapshot-env.mjs supplies selectors.
+services:
+  db:
+    image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+    environment:
+      POSTGRES_USER: snapshot
+      POSTGRES_DB: vampiredatabase
+      POSTGRES_PASSWORD: ${SNAPSHOT_DB_PASSWORD:?Private snapshot credential required}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    command: [postgres, -c, log_statement=none, -c, log_min_error_statement=panic, -c, log_parameter_max_length=0, -c, log_parameter_max_length_on_error=0]
+    volumes:
+      - snapshot-db:/var/lib/postgresql
+    networks: [isolated]
+  api:
+    image: ${SNAPSHOT_PROJECT:?Private snapshot project required}-api
+    build:
+      context: ${SNAPSHOT_SOURCE:?Private code copy required}
+      dockerfile: docker/api/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/vampiredatabase
+      DB_USERNAME: snapshot
+      DB_PASSWORD: ${SNAPSHOT_DB_PASSWORD:?Private snapshot credential required}
+      QUARKUS_FLYWAY_MIGRATE_AT_START: "false"
+      APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START: "false"
+      APP_FLYWAY_DEV_SEED_MIGRATE_AT_START: "false"
+      APP_SAMPLE_USERS_ENABLED: "false"
+      APP_DIAGNOSTICS_SQL_ENABLED: "false"
+      JWT_ISSUER: ${SNAPSHOT_PROJECT:?Private snapshot project required}
+      JWT_PUBLIC_KEY_LOCATION: file:/run/snapshot-keys/publicKey.pem
+      JWT_PRIVATE_KEY_LOCATION: file:/run/snapshot-keys/privateKey.pem
+      REFRESH_COOKIE_SECURE: "false"
+      CORS_ENABLED: "false"
+      BADGE_STORAGE_DIRECTORY: frontend/badges
+      HTTP_PORT: "8080"
+    volumes:
+      - ${SNAPSHOT_DIRECTORY:?Private runtime required}/keys:/run/snapshot-keys:ro
+      - ${SNAPSHOT_DIRECTORY:?Private runtime required}/seed-badges:/snapshot-seed-badges:ro
+      - snapshot-badges:/app/frontend/badges
+    networks: [isolated]
+  web:
+    image: nginx:1.31-alpine
+    ports: ["127.0.0.1::80"]
+    volumes:
+      - ${SNAPSHOT_SOURCE:?Private code copy required}/frontend:/usr/share/nginx/html:ro
+      - ./docker/nginx/snapshot.conf:/etc/nginx/conf.d/default.conf:ro
+      - snapshot-badges:/usr/share/nginx/html/badges:ro
+    networks: [isolated, ingress]
+networks:
+  isolated:
+    internal: true
+  ingress:
+volumes:
+  snapshot-db:
+  snapshot-badges:

@@ -1,6 +1,6 @@
 # Investigating bugs (#45)
 
-Start with the GitHub issue, comments, current branch/SHA and reproduction steps. Prefer backend/service or PostgreSQL integration tests when they reproduce the defect adequately. Browser tests complement those layers for login, navigation, rendering and interactions. Production is never a reproduction target.
+Start with the GitHub issue, comments, current branch/SHA and reproduction steps. Prefer backend/service or PostgreSQL integration tests when they reproduce the defect adequately. Browser tests complement those layers for login, navigation, rendering and interactions. Production is never a reproduction target. For a bug requiring existing production data or a particular real user's grants, use the separate [private snapshot workflow](snapshot-testing.md); keep production-derived data out of this synthetic suite and CI.
 
 ## Prerequisites and permissions
 
@@ -63,4 +63,4 @@ Local daemon access does not establish access from cloud tasks. Qualify Java 25,
 
 ## Remaining roadmap
 
-Next: #41, independent daily offsite copies and a restore drill (at most 24 hours data loss; recovery within one working day). Destination, custody, actual VPS retention and SSH/Tailscale access need maintainer confirmation. #42 adds individually revocable production DB accounts; #44 adds a separately sanitized snapshot-based Test workflow. Neither blocks synthetic bug fixing. Defer #43 replication until recovery needs justify it. Dependabot #28 and #32 remain separate generator-upgrade work. Maintainers must confirm production/Portainer state and GitHub release enforcement before operational changes.
+The offsite backup/restore workflow (#41), personal database accounts/auditing (#42), synthetic browser workflow (#45), PostgreSQL 18 and generator upgrades (#28/#32) are implemented. The private snapshot workflow (#44) adds production-data/user-specific reproduction without connecting the test app to production. Defer #43 replication until recovery needs justify its operational complexity. Retiring the retained PostgreSQL 17 recovery volume and demoting the legacy application bootstrap login remain separate owner-reviewed operations.
