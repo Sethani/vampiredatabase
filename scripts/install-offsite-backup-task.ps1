@@ -73,14 +73,11 @@ New-Item -Path $appId -Force | Out-Null
 New-ItemProperty -Path $appId -Name DisplayName -Value 'Vampire Database backup' -PropertyType String -Force | Out-Null
 # UTF-8 without BOM works with Node JSON.parse on both Windows PowerShell and pwsh.
 [IO.File]::WriteAllText($configPath, ($configuration | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
-function Quote-Literal([string]$value) { "'" + $value.Replace("'", "''") + "'" }
-$entry = Join-Path $runtime 'offsite-backup.mjs'
 $log = Join-Path $runtime 'last-run.log'
-$text = "`$ErrorActionPreference = 'Stop'`r`n& $(Quote-Literal $node) $(Quote-Literal $entry) --config $(Quote-Literal $configPath) *> $(Quote-Literal $log)`r`nexit `$LASTEXITCODE`r`n"
-[IO.File]::WriteAllText($launcher, $text, (New-Object Text.UTF8Encoding($false)))
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'run-offsite-backup.ps1') -Destination $launcher -Force
 # A GUI-subsystem host creates PowerShell hidden from the outset; launching
 # powershell.exe directly can flash a console before -WindowStyle takes effect.
-$command = "`"$powershell`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launcher`""
+$command = "`"$powershell`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launcher`" -NodeExecutable `"$node`" -ConfigPath `"$configPath`" -LogPath `"$log`""
 $vbs = @'
 Option Explicit
 Dim shell, result

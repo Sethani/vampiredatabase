@@ -18,15 +18,16 @@ ADMIN = 'vd_emergency_admin'
 
 def main(payload):
     signal.signal(signal.SIGHUP,signal.SIG_IGN)
+    operator_user=ADMIN
     def run(args,input=None,env=None):
         r=subprocess.run(args,input=input,text=True,capture_output=True,timeout=180,cwd=ROOT,env=env)
         if r.returncode:
             raise RuntimeError('Database hardening command failed')
         return r.stdout.strip()
 
-    def sql(statement, user='vampire'):
+    def sql(statement, user=None):
         prefix = "SET ROLE NONE; SET log_statement='none'; SET log_min_error_statement='panic'; SET log_parameter_max_length=0; SET log_parameter_max_length_on_error=0; "
-        r = subprocess.run(['docker','exec','-i',DB,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U',user,'-d','vampiredatabase'],input=prefix+statement,text=True,capture_output=True,timeout=60)
+        r = subprocess.run(['docker','exec','-i',DB,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U',user or operator_user,'-d','vampiredatabase'],input=prefix+statement,text=True,capture_output=True,timeout=60)
         if r.returncode:
             raise RuntimeError('Database hardening SQL failed')
         return r.stdout.strip()
@@ -38,6 +39,9 @@ def main(payload):
         binding=subprocess.check_output(['docker','inspect',DB,'--format','{{json .HostConfig.PortBindings}}'],text=True)
         if json.loads(binding) != {'5432/tcp':[{'HostIp':'127.0.0.1','HostPort':'15432'}]}:
             raise RuntimeError('Unexpected database binding')
+        probe=subprocess.run(['docker','exec',DB,'psql','-X','-qAt','-U',ADMIN,'-d','vampiredatabase','-c','SELECT 1;'],capture_output=True,timeout=15)
+        if probe.returncode:
+            operator_user='vampire'
         action=payload['action']
         if action=='inventory':
             result=json.loads(sql("SELECT json_build_object('catalogOwner',pg_get_userbyid((SELECT relowner FROM pg_class WHERE oid='pg_authid'::regclass)), 'loginRoles',(SELECT json_agg(json_build_object('name',rolname,'superuser',rolsuper)) FROM pg_roles WHERE rolcanlogin),'databases',(SELECT json_agg(json_build_object('name',datname,'owner',pg_get_userbyid(datdba))) FROM pg_database WHERE NOT datistemplate));"))
