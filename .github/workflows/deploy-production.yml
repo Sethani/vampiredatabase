@@ -27,9 +27,57 @@ env:
   PROD_DEPLOY_MODE: ${{ secrets.PROD_DEPLOY_MODE != '' && secrets.PROD_DEPLOY_MODE || 'powershell' }}
 
 jobs:
+  release-policy:
+    name: Verify release route and deployed application delta
+    if: github.ref == 'refs/heads/production' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    outputs:
+      runtime_required: ${{ steps.decision.outputs.runtime_required }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --disable-pip-version-check PyYAML==6.0.4
+      - name: Read attested runtime revision through existing check operation
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'testing' && vars.PROD_DEPLOY_TRANSPORT == 'vps'
+        env:
+          VPS_SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+          VPS_SSH_USER: ${{ secrets.VPS_SSH_USER }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$VPS_SSH_HOST" || -z "$VPS_SSH_USER" || -z "$VPS_SSH_PRIVATE_KEY" || -z "$VPS_SSH_KNOWN_HOSTS" ]]; then
+            echo 'Runtime evidence unavailable; retain full deployment route'
+            exit 0
+          fi
+          umask 077
+          runtime_key_dir=$(mktemp -d)
+          trap 'rm -rf -- "$runtime_key_dir"' EXIT
+          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$runtime_key_dir/key"
+          printf '%s\n' "$VPS_SSH_KNOWN_HOSTS" > "$runtime_key_dir/known_hosts"
+          runtime_report=$(ssh -T -i "$runtime_key_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$runtime_key_dir/known_hosts" -o ConnectTimeout=20 -p "${VPS_SSH_PORT:-22}" "$VPS_SSH_USER@$VPS_SSH_HOST" check 2>/dev/null) || runtime_report=''
+          deployed=$(printf '%s\n' "$runtime_report" | sed -nE 's/^DEPLOYED_APPLICATION_SHA=([0-9a-f]{40})$/\1/p')
+          if [[ "$deployed" =~ ^[0-9a-f]{40}$ ]]; then
+            printf 'DEPLOYED_APPLICATION_SHA=%s\n' "$deployed" >> "$GITHUB_ENV"
+          else
+            echo 'No verified runtime marker; retain full deployment route'
+          fi
+      - name: Decide metadata-only skip versus normal runtime operation
+        id: decision
+        run: python scripts/release_policy.py
+
   validate-config:
+    needs: release-policy
     # Only the approved integration route or an explicit manual operation may deploy.
-    if: github.ref == 'refs/heads/production' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'testing' && github.event.pull_request.head.repo.full_name == github.repository))
+    if: needs.release-policy.outputs.runtime_required == 'true' && github.ref == 'refs/heads/production' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'testing' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     env:
       DEPLOY_TRANSPORT: ${{ vars.PROD_DEPLOY_TRANSPORT }}
