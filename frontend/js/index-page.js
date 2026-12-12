@@ -127,10 +127,7 @@ const tagNameById = new Map(
     [...categoryTagsById.values()].flat().map((tag) => [tag.id, formatDisplayLabel(tag.displayName)])
 );
 const tagDefinitionById = buildTagDefinitionMap(tagDefinitions);
-const filterCategories = categories.filter((category) => {
-    const visibleTags = categoryTagsById.get(category.id) || [];
-    return visibleTags.length > 0 || category.id === effectiveLockedCategoryId;
-});
+const filterCategories = categories;
 let layouts = [];
 let defaultLayout = null;
 let layoutById = new Map();
@@ -264,7 +261,7 @@ filterInfoSelect.addEventListener("change", () => {
 addTagFilterButton.addEventListener("click", async () => {
     const categoryId = filterCategorySelect.value;
     const tagIndexId = filterTagSelect.value;
-    if (!categoryId || !tagIndexId) {
+    if (!categoryId) {
         return;
     }
 
@@ -272,7 +269,7 @@ addTagFilterButton.addEventListener("click", async () => {
     currentState.filters.tags = currentState.filters.tags.filter((item) => item.categoryId !== categoryId);
     currentState.filters.tags.push({
         categoryId,
-        indexId: tagIndexId,
+        indexId: tagIndexId || null,
         negated: Boolean(filterTagNegated?.checked)
     });
     if (filterTagNegated) {
@@ -493,10 +490,9 @@ function sanitizeFilters(filters) {
                 .filter((item) => !item.indexId || visibleTagIdsByCategory.get(item.categoryId)?.has(item.indexId))
                 .map((item) => ({
                     categoryId: item.categoryId,
-                    indexId: item.indexId || "",
+                    indexId: item.indexId || null,
                     negated: Boolean(item.negated)
-                }))
-                .filter((item) => item.indexId),
+                })),
             (item) => `${item.categoryId}:${item.indexId}:${item.negated}`
         )
     };
@@ -824,7 +820,7 @@ function editableFilterChips() {
     currentState.filters.tags.forEach((filter) => {
         chips.push(
             createFilterChip(
-                `${formatNegatedLabel(filter.negated)}${categoryNameById.get(filter.categoryId) || "Category"}: ${tagNameById.get(filter.indexId) || ""}`,
+                `${formatNegatedLabel(filter.negated)}${categoryNameById.get(filter.categoryId) || "Category"}: ${tagNameById.get(filter.indexId) || translateLabel(t, "any-tag-in-category", "Any tag in this category")}`,
                 async () => {
                     currentState.filters.tags = currentState.filters.tags.filter(
                         (item) => !(
@@ -884,7 +880,7 @@ function renderTagFilterOptions() {
         value: tag.id,
         label: formatDisplayLabel(tag.displayName)
     }));
-    populateSelect(filterTagSelect, options, translateLabel(t, "choose-tag", "Choose a tag"));
+    populateSelect(filterTagSelect, options, translateLabel(t, "any-tag-in-category", "Any tag in this category"));
 }
 
 function renderSortingPanel() {

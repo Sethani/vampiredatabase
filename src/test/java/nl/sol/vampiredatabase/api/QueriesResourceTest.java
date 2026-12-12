@@ -373,6 +373,55 @@ class QueriesResourceTest {
   }
 
   @Test
+  void categoryAbsenceCombinesWithDomainFilterWithoutRevealingHiddenTags() {
+    insertLanguage("EN", "English");
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "absence-search", "secret123");
+    var actor = new AuthenticatedUser(userId, "absence-search", "Search", "EN", Set.of());
+    UUID domainCategory = insertCategory("domain");
+    UUID domain = insertIndexTag("utrecht", domainCategory);
+    UUID activeCategory = insertCategory("Active");
+    UUID died = insertIndexTag("died", activeCategory);
+    UUID missing = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    UUID assigned = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    UUID hidden = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    personService.create(actor, new PersonWriteRequest(null, false)); // Outside the domain.
+    for (UUID person : new UUID[] {missing, assigned, hidden}) {
+      tagService.create(actor, new TagWriteRequest(domain, person, null, null, null, null, false));
+    }
+    tagService.create(actor, new TagWriteRequest(died, assigned, null, null, null, null, false));
+    UUID security = insertSecurityTag("Hidden lifecycle");
+    grantSecurityTag(userId, security);
+    tagService.create(actor, new TagWriteRequest(died, hidden, null, null, null, security, false));
+    dsl.deleteFrom(table(name("user_data_security")))
+        .where(field(name("user_id"), UUID.class).eq(userId))
+        .execute();
+    String token = loginAndGetAccessToken("absence-search", "secret123");
+    for (boolean negated : new boolean[] {true, false}) {
+      given()
+          .auth()
+          .oauth2(token)
+          .contentType(ContentType.JSON)
+          .body(
+              """
+              {"filters":{"tags":[
+                {"categoryId":"%s","indexId":"%s"},
+                {"categoryId":"%s","indexId":null,"negated":%s}
+              ]}}
+              """
+                  .formatted(domainCategory, domain, activeCategory, negated))
+          .post("/api/queries/person/search")
+          .then()
+          .statusCode(200)
+          .body(
+              "content.id",
+              negated
+                  ? org.hamcrest.Matchers.containsInAnyOrder(missing.toString(), hidden.toString())
+                  : org.hamcrest.Matchers.containsInAnyOrder(assigned.toString()));
+    }
+  }
+
+  @Test
   void negatedTagFilterExcludesMatchingPeople() {
     insertLanguage("EN", "English");
     UUID userId = UUID.randomUUID();
