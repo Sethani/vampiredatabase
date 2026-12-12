@@ -5,7 +5,8 @@
 - Ben's development and ordinary automated maintenance (including Dependabot version updates): dev-ben.
 - Jen's development: dev-jen. Preserve Jen's independent work; do not merge it elsewhere until explicitly approved.
 - Integrate approved development changes via pull requests into testing, then run CI and acceptance tests.
-- Release only by an explicitly owner-approved pull request from testing into production. Never push directly to production or testing, never merge a development or Dependabot branch directly into production, and never auto-merge a release without approval.
+- Application, CI, dependency and infrastructure releases require an explicitly owner-approved pull request from testing into production. Never push directly to production or testing, never merge a development or Dependabot branch containing application work directly into production, and never auto-merge without approval.
+- Metadata-only exception (#80), once activated through its approved full release: a dedicated branch based on production may target production directly only when the complete diff is positively classified metadata-only, lightweight validation passes and the owner approves the merge. It must not deploy the application. Follow [docs/ci-tiers.md](docs/ci-tiers.md); unknown/mixed changes and changes to this file use full CI. Frontend-only changes still use full CI and the ordinary release route until #81/#82 are separately implemented and approved.
 - Sync shared fixes from production/testing back into the development branches using ordinary merges, preserving unique work. Do not force-push, reset shared history, or delete permanent branches.
 
 ## Validation

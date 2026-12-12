@@ -40,3 +40,5 @@ secrets
 .vps-migration-active
 .vps-active
 .backup-monitoring-active
+/.deployed-application.json
+/.deployment-*
