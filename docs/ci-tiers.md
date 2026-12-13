@@ -6,7 +6,7 @@ Activate this workflow only through the normal owner-approved dev-ben → testin
 
 | Classification | Checks | Release route |
 | --- | --- | --- |
-| Verified metadata | Classification plus policy/issue-form validation; five heavy jobs skipped | Owner-reviewed production-based metadata PR; no runtime deployment |
+| Verified metadata | Classification plus policy/issue-form validation; five heavy jobs skipped | Verified production-based metadata PR (standing owner authorization); no runtime deployment |
 | Frontend | Recognized by the classifier, but still full CI | Testing → production |
 | Full/unknown/mixed | Existing five heavy jobs plus policy validation | Testing → production |
 
@@ -31,9 +31,9 @@ After #80 is activated:
 1. Fetch origin and create a dedicated branch from origin/production, for example docs/improve-help.
 2. Edit only allowlisted metadata; inspect the entire diff, including renames and modes.
 3. Push that branch and open a PR targeting production. Do not mix pending dev/testing application work into it.
-4. Review the classification and validation results. Only verified metadata should skip heavy jobs. Obtain owner approval before merging.
+4. Review the classification and validation results. Only verified metadata should skip heavy jobs. Under the standing authorization in AGENTS.md, no additional owner confirmation is needed for verified metadata-only PRs. Recheck the complete diff, current target, successful checks and no-deploy eligibility before merging. Stop and request approval if any of these are uncertain.
 5. The Production workflow validates the metadata route, then skips runtime jobs. It performs no VPS deployment, backup, image build or service recreation for a direct metadata merge.
-6. Propagate shared changes through separate reviewed synchronization PRs into testing, dev-ben and dev-jen. Use ordinary merges preserving branch history and Jennifer's unique work. Inspect each actual synchronization diff: metadata-only diffs may use lightweight CI; application/mixed diffs require full CI. Do not force-push/reset or release unrelated pending work.
+6. Propagate shared changes through separate verified synchronization PRs into testing, dev-ben and dev-jen. Use ordinary merges preserving branch history and Jennifer's unique work. Inspect each actual synchronization diff: metadata-only diffs may use lightweight CI; application/mixed diffs require full CI. Do not force-push/reset or release unrelated pending work.
 
 Metadata merges update the GitHub production branch, not necessarily the VPS checkout. Use current GitHub documentation when the live checkout intentionally remains at the last application release.
 
