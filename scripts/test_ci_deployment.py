@@ -77,7 +77,8 @@ class WorkflowContractTest(unittest.TestCase):
         text = (ROOT / ".github/workflows/ci.yml").read_text()
         workflow = yaml.load(text, Loader=yaml.BaseLoader)
         for job in ("java", "docker", "browser", "snapshot", "database-access"):
-            self.assertEqual("classification", workflow["jobs"][job]["needs"])
+            self.assertEqual(["classification", "frontend"], workflow["jobs"][job]["needs"])
+            self.assertIn("needs.frontend.outputs.complete != 'true'", workflow["jobs"][job]["if"])
             self.assertIn("!cancelled()", workflow["jobs"][job]["if"])
             self.assertIn("!= 'metadata'", workflow["jobs"][job]["if"])
         self.assertIn("base + ':scripts/ci_policy.py'", text)
