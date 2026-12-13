@@ -111,8 +111,13 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                   output.write('reuse=false\n')
               print('No trusted evidence policy; execute fresh')
-              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'snapshot'], check=False, env=dict(os.environ, GITHUB_OUTPUT=os.devnull))
           PY
+      - name: Prepare execution inputs
+        continue-on-error: true
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_evidence.py prepare --suite snapshot
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
@@ -174,8 +179,13 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                   output.write('reuse=false\n')
               print('No trusted evidence policy; execute fresh')
-              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'database-access'], check=False, env=dict(os.environ, GITHUB_OUTPUT=os.devnull))
           PY
+      - name: Prepare execution inputs
+        continue-on-error: true
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_evidence.py prepare --suite database-access
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
@@ -244,8 +254,13 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                   output.write('reuse=false\n')
               print('No trusted evidence policy; execute fresh')
-              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'browser'], check=False, env=dict(os.environ, GITHUB_OUTPUT=os.devnull))
           PY
+      - name: Prepare execution inputs
+        continue-on-error: true
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_evidence.py prepare --suite browser
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
@@ -315,8 +330,13 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                   output.write('reuse=false\n')
               print('No trusted evidence policy; execute fresh')
-              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'java'], check=False, env=dict(os.environ, GITHUB_OUTPUT=os.devnull))
           PY
+      - name: Prepare execution inputs
+        continue-on-error: true
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_evidence.py prepare --suite java
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
@@ -379,8 +399,13 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                   output.write('reuse=false\n')
               print('No trusted evidence policy; execute fresh')
-              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'docker'], check=False, env=dict(os.environ, GITHUB_OUTPUT=os.devnull))
           PY
+      - name: Prepare execution inputs
+        continue-on-error: true
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_evidence.py prepare --suite docker
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |

@@ -8,7 +8,7 @@ The identity is the complete checked-out Git tree, including the prospective mer
 
 Evidence sources must be completed successful CI push runs from this repository's dev-ben, dev-jen or testing branch. Forks, arbitrary branches, PR runs, manual runs, rerun attempts, failed/cancelled/in-progress runs and other workflows cannot supply evidence. The immutable artifact must belong to that run, match its API-provided SHA-256 archive digest and contain exactly one bounded JSON record. Its commit must resolve through GitHub to the candidate tree. The API job and steps must independently prove that this specific suite executed, recorded and published successfully. A reused/skipped suite cannot publish evidence, so reuse cannot renew its lifetime or create evidence chains. A metadata or other lighter result cannot supply missing full-suite coverage.
 
-Only six hours from the source run's creation are allowed (not artifact download time). Artifacts are retained one day; expiry never extends evidence freshness. Lookup examines at most 20 successful push runs and 100 jobs/artifacts per run. Missed evidence runs fresh. Concurrent runs never wait for each other and cannot borrow unfinished results.
+Only six hours from the source run's creation are allowed (not artifact download time). Artifacts are retained one day; expiry never extends evidence freshness. Verification has a two-minute operation budget and examines at most 20 successful push runs and 100 jobs/artifacts per run. Missed evidence runs fresh. Concurrent runs never wait for each other and cannot borrow unfinished results.
 
 ## Execution inputs
 

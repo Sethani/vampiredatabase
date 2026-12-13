@@ -29,7 +29,7 @@ class EvidenceTest(unittest.TestCase):
                         created_at="2026-12-12T23:00:00Z", head_sha="c" * 40, html_url="https://example.invalid/run/100")
         self.artifact = dict(name="ci-evidence-java-1", expired=False, workflow_run=dict(id=100), id=50)
         self.jobs = [dict(name=evidence.SUITES["java"], conclusion="success", steps=[
-            dict(name=n, conclusion="success") for n in ("Execute suite", "Record executed evidence", "Publish executed evidence")])]
+            dict(name=n, conclusion="success") for n in ("Prepare execution inputs", "Execute suite", "Record executed evidence", "Publish executed evidence")])]
 
     def valid(self):
         return evidence.verified(self.record, self.run, self.artifact, self.jobs, self.expected, self.now)
@@ -103,6 +103,13 @@ class EvidenceTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             evidence.SafeRedirect().redirect_request(request, None, 302, "Found", {}, "http://storage.example.invalid/archive")
 
+    def test_expired_lookup_budget_does_not_start_more_requests(self):
+        with patch("ci_evidence.DEADLINE", 1), patch("ci_evidence.time.monotonic", return_value=2), \
+             patch("ci_evidence.subprocess.check_output") as request:
+            with self.assertRaises(TimeoutError):
+                evidence.command("gh", "api", "synthetic")
+            request.assert_not_called()
+
     def test_lookup_compares_candidate_tree_not_commit_sha_and_ignores_concurrent_run(self):
         def api(path):
             if path.startswith("actions/workflows"):
@@ -131,7 +138,7 @@ class EvidenceTest(unittest.TestCase):
             job = workflow["jobs"][suite]
             self.assertEqual(name, job["name"])
             steps = {s.get("name"): s for s in job["steps"]}
-            for step in ("Execute suite", "Record executed evidence", "Publish executed evidence"):
+            for step in ("Prepare execution inputs", "Execute suite", "Record executed evidence", "Publish executed evidence"):
                 self.assertIn("steps.evidence.outputs.reuse != 'true'", steps[step]["if"])
             self.assertIn("git', 'show', base", steps["Verify reusable suite evidence"]["run"])
 

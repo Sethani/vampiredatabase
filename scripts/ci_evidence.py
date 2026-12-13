@@ -9,12 +9,14 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 import urllib.request
 import urllib.parse
 import zipfile
 
 VERSION = 1
 MAX_AGE = dt.timedelta(hours=6)
+DEADLINE = float("inf")
 BRANCHES = {"dev-ben", "dev-jen", "testing"}
 SUITES = {
     "snapshot": "Snapshot browser reproduction (synthetic only)",
@@ -36,8 +38,15 @@ PINNED = [
 ]
 
 
+def remaining():
+    seconds = min(120, DEADLINE - time.monotonic())
+    if seconds <= 0:
+        raise TimeoutError("evidence verification budget exhausted")
+    return seconds
+
+
 def command(*args):
-    return subprocess.check_output(args, stderr=subprocess.STDOUT, timeout=120).decode("utf-8").strip()
+    return subprocess.check_output(args, stderr=subprocess.STDOUT, timeout=remaining()).decode("utf-8").strip()
 
 
 def api(path):
@@ -70,7 +79,7 @@ def resolve_image(image):
     if not re.fullmatch("sha256:[0-9a-f]{64}", resolved):
         raise ValueError("unresolved image")
     local = subprocess.run(["docker", "image", "inspect", image, "--format", "{{json .RepoDigests}}"],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, text=True, timeout=min(30, remaining()))
     if local.returncode == 0 and not any(d.endswith("@" + resolved) for d in json.loads(local.stdout) or []):
         raise ValueError("local tag differs from registry resolution")
     return image, resolved
@@ -129,7 +138,7 @@ def verified(record, run, artifact, jobs, expected, now):
     if len(matching) != 1 or matching[0].get("conclusion") != "success":
         return False
     steps = {s["name"]: s.get("conclusion") for s in matching[0]["steps"]}
-    return all(steps.get(n) == "success" for n in ("Execute suite", "Record executed evidence", "Publish executed evidence"))
+    return all(steps.get(n) == "success" for n in ("Prepare execution inputs", "Execute suite", "Record executed evidence", "Publish executed evidence"))
 
 
 def read_record(artifact):
@@ -158,7 +167,7 @@ def download(artifact_id):
     url = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{int(artifact_id)}/zip"
     request = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
                                                  "User-Agent": "vampiredatabase-ci-evidence"})
-    with urllib.request.build_opener(SafeRedirect()).open(request, timeout=60) as response:
+    with urllib.request.build_opener(SafeRedirect()).open(request, timeout=min(60, remaining())) as response:
         raw = response.read(1_000_001)
     if len(raw) > 1_000_000:
         raise ValueError("oversized archive response")
@@ -192,6 +201,8 @@ def lookup(expected):
 
 
 def main():
+    global DEADLINE
+    DEADLINE = time.monotonic() + 120
     parser = argparse.ArgumentParser()
     parser.add_argument("operation", choices=("lookup", "prepare", "record"))
     parser.add_argument("--suite", required=True, choices=SUITES)
@@ -201,6 +212,7 @@ def main():
     pending = folder / "pending.json"
     evidence = folder / "evidence.json"
     reuse = None
+    state = {}
     reason = "no equivalent successful execution"
     try:
         if args.operation == "record":
@@ -212,25 +224,29 @@ def main():
             state.update(executed=True)
             evidence.write_text(json.dumps(state), encoding="utf-8")
             return
+        pending.unlink(missing_ok=True)
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
         name = os.environ["GITHUB_EVENT_NAME"]
         base = event.get("pull_request", {}).get("base", {}).get("sha") if name == "pull_request" else event.get("before")
         sha = command("git", "rev-parse", "HEAD")
+        state["tree"] = command("git", "rev-parse", "HEAD^{tree}")
+        if args.operation == "lookup" and not eligible(name, event, base, sha):
+            reason = "manual, external, unavailable base or CI-policy change: execute fresh"
+            raise ValueError("fresh execution required")
         state = {"version": VERSION, "suite": args.suite, "tree": command("git", "rev-parse", "HEAD^{tree}"),
                  "sha": sha, "run_id": int(os.environ["GITHUB_RUN_ID"]), "fingerprint": fingerprint(args.suite)}
         pending.write_text(json.dumps(state), encoding="utf-8")
         if args.operation == "prepare":
             return
-        if not eligible(name, event, base, sha):
-            raise ValueError("manual, external, unavailable base or CI-policy change: fresh execution")
         reuse = lookup(state)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile):
         # Never publish partial evidence or turn a lookup failure into a skip.
         if args.operation == "record":
             print("Evidence unavailable; suite result is retained, no reusable evidence published")
             return
-        reason = "unavailable or unverified inputs/evidence; execute fresh"
-    tree = command("git", "rev-parse", "HEAD^{tree}")
+        if reason == "no equivalent successful execution":
+            reason = "unavailable or unverified inputs/evidence; execute fresh"
+    tree = state.get("tree", "unavailable")
     message = f"{args.suite}, tested tree `{tree}`: " + (f"reused executed suite from {reuse}" if reuse else reason)
     print(message)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
