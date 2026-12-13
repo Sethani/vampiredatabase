@@ -20,7 +20,7 @@
 ## Production safety
 
 - Production is hosted on the Debian VPS; see docs/vps-migration.md for the current runbook (older Windows instructions are rollback/legacy).
-- Deployment runs after a merged same-repository testing-to-production PR or an explicit manual workflow operation; a direct production push is not a deployment trigger. Do not change production refs, Actions deployment settings, secrets, or live services without explicit owner approval, except for production ref changes through the verified metadata-only pull request exception above.
+- Automatic deployment evaluates a production-branch push only after provider metadata verifies its exact commit is a merged same-repository Production PR; direct pushes without that release association are refused before credential access. Application releases still require testing-to-production; verified metadata PRs skip deployment. Explicit owner manual operations remain available. Do not change production refs, Actions deployment settings, secrets, or live services without explicit owner approval, except for production ref changes through the verified metadata-only pull request exception above.
 - Never run down -v, volume pruning, destructive database commands or legacy import against production. Preserve database volumes, badges, backups, JWT keys and tunnel identity.
 - Never start a second connector for an independent production database. Never commit or print real .env values, credentials or private keys.
 - Use project-scoped Compose commands; do not disturb other VPS projects.

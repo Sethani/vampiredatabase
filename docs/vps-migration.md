@@ -41,7 +41,7 @@ VPS-toegang gebruikt een aparte Actions-sleutel met `restrict,command=.../secret
 
 `sh scripts/deploy-vps.sh check` controleert Docker, Compose, de checkout en het bestaande databasevolume zonder deployment. `deploy <sha>` vereist `.vps-active`, vergrendelt deployment met flock, weigert gewijzigde broncode en verouderde revisies, maakt een backup, bouwt API/backup, wacht op healthchecks en herlaadt Nginx. Dit voorkomt een verouderd API-IP in Nginx.
 
-Deployment volgt uitsluitend op een gemergede PR van testing naar production uit hetzelfde repository, of een expliciete handmatige workflowactie op production. Rechtstreekse production-pushes starten deze workflow niet. Een release vereist vooraf eigenaarstoestemming en geslaagde CI/acceptatie. Handmatige controle: Actions > Deploy production > production > check-vps. Handmatige deployment: operation deploy. Alle Docker-opdrachten gebruiken dezelfde projectnaam; gebruik nooit down -v of volume-pruning als migratiestap.
+Deployment volgt uitsluitend op een gemergede PR van testing naar production uit hetzelfde repository, of een expliciete handmatige workflowactie op production. De automatische workflow draait op een production-branch-push en verifieert via GitHub dat exact die commit bij een gemergede Production-PR hoort. Directe pushes zonder die koppeling worden voor credentialgebruik geweigerd; metadata behoudt de gevalideerde no-deploy-route. Een release vereist vooraf eigenaarstoestemming en geslaagde CI/acceptatie. Handmatige controle: Actions > Deploy production > production > check-vps. Handmatige deployment: operation deploy. Alle Docker-opdrachten gebruiken dezelfde projectnaam; gebruik nooit down -v of volume-pruning als migratiestap.
 
 ## Gecontroleerde migratie
 
