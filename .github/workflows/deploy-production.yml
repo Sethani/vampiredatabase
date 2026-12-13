@@ -1,260 +1,99 @@
 name: Deploy production
 
 on:
-  pull_request:
-    branches:
-      - production
-    types: [closed]
+  push:
+    branches: [production]
   workflow_dispatch:
     inputs:
       operation:
-        description: Check runner access without deploying, or deploy production
+        description: Owner-authorized read-only VPS check or deployment
         type: choice
-        options:
-          - check-runner
-          - check-vps
-          - deploy
-        default: check-runner
+        options: [check-vps, deploy]
+        default: check-vps
 
 permissions:
   contents: read
+  actions: read
+  checks: read
+  pull-requests: read
 
 concurrency:
   group: production-deployment
   cancel-in-progress: false
 
-env:
-  PROD_DEPLOY_MODE: ${{ secrets.PROD_DEPLOY_MODE != '' && secrets.PROD_DEPLOY_MODE || 'powershell' }}
-
 jobs:
   release-policy:
-    name: Verify release route and deployed application delta
-    if: github.ref == 'refs/heads/production' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository))
+    name: Verify release authorization and route
+    if: github.ref == 'refs/heads/production' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-latest
     outputs:
       runtime_required: ${{ steps.decision.outputs.runtime_required }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
       - run: python -m pip install --disable-pip-version-check PyYAML==6.0.4
-      - name: Read attested runtime revision through existing check operation
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'testing' && vars.PROD_DEPLOY_TRANSPORT == 'vps'
+      - name: Verify exact owner-authorized release before any production credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_GATE_ENABLED: ${{ vars.CI_GATE_ENABLED }}
+          CI_GATE_APP_ID: ${{ vars.CI_GATE_APP_ID }}
+        run: python scripts/security_operator.py verify-release
+      - name: Decide metadata-only skip versus normal runtime operation
+        id: decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/release_policy.py
+      - name: Require completed protected environment staging
+        if: steps.decision.outputs.runtime_required == 'true'
+        env:
+          PROD_ENVIRONMENT_READY: ${{ vars.PROD_ENVIRONMENT_READY }}
+        run: test "$PROD_ENVIRONMENT_READY" = true
+
+  deploy-vps:
+    name: Deploy through protected VPS environment
+    needs: release-policy
+    if: needs.release-policy.result == 'success' && needs.release-policy.outputs.runtime_required == 'true' && github.ref == 'refs/heads/production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --disable-pip-version-check PyYAML==6.0.4
+      - name: Reverify current release before accessing environment secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_GATE_ENABLED: ${{ vars.CI_GATE_ENABLED }}
+          CI_GATE_APP_ID: ${{ vars.CI_GATE_APP_ID }}
+        run: python scripts/security_operator.py verify-release
+      - name: Validate existing deployment selectors
+        env:
+          DEPLOY_TRANSPORT: ${{ vars.PROD_DEPLOY_TRANSPORT }}
+          WEB_MODE: ${{ vars.PROD_WEB_MODE }}
+        run: |
+          test "$DEPLOY_TRANSPORT" = vps
+          test "$WEB_MODE" = tunnel-container
+      - name: Read runtime evidence and deploy only the approved application delta
         env:
           VPS_SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
+          GH_TOKEN: ${{ github.token }}
           VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
           VPS_SSH_USER: ${{ secrets.VPS_SSH_USER }}
           VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           VPS_SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ -z "$VPS_SSH_HOST" || -z "$VPS_SSH_USER" || -z "$VPS_SSH_PRIVATE_KEY" || -z "$VPS_SSH_KNOWN_HOSTS" ]]; then
-            echo 'Runtime evidence unavailable; retain full deployment route'
-            exit 0
-          fi
-          umask 077
-          runtime_key_dir=$(mktemp -d)
-          trap 'rm -rf -- "$runtime_key_dir"' EXIT
-          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$runtime_key_dir/key"
-          printf '%s\n' "$VPS_SSH_KNOWN_HOSTS" > "$runtime_key_dir/known_hosts"
-          runtime_report=$(ssh -T -i "$runtime_key_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$runtime_key_dir/known_hosts" -o ConnectTimeout=20 -p "${VPS_SSH_PORT:-22}" "$VPS_SSH_USER@$VPS_SSH_HOST" check 2>/dev/null) || runtime_report=''
-          deployed=$(printf '%s\n' "$runtime_report" | sed -nE 's/^DEPLOYED_APPLICATION_SHA=([0-9a-f]{40})$/\1/p')
-          if [[ "$deployed" =~ ^[0-9a-f]{40}$ ]]; then
-            printf 'DEPLOYED_APPLICATION_SHA=%s\n' "$deployed" >> "$GITHUB_ENV"
-          else
-            echo 'No verified runtime marker; retain full deployment route'
-          fi
-      - name: Decide metadata-only skip versus normal runtime operation
-        id: decision
-        run: python scripts/release_policy.py
-
-  validate-config:
-    needs: release-policy
-    # Only the approved integration route or an explicit manual operation may deploy.
-    if: needs.release-policy.outputs.runtime_required == 'true' && github.ref == 'refs/heads/production' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'testing' && github.event.pull_request.head.repo.full_name == github.repository))
-    runs-on: ubuntu-latest
-    env:
-      DEPLOY_TRANSPORT: ${{ vars.PROD_DEPLOY_TRANSPORT }}
-      WEB_MODE: ${{ vars.PROD_WEB_MODE }}
-    steps:
-      - name: Validate deployment selectors
-        shell: bash
-        run: |
-          case "$DEPLOY_TRANSPORT" in ''|ssh|runner|vps) ;; *) echo 'Invalid PROD_DEPLOY_TRANSPORT'; exit 1 ;; esac
-          case "$WEB_MODE" in ''|certbot|tunnel|tunnel-container) ;; *) echo 'Invalid PROD_WEB_MODE'; exit 1 ;; esac
-          case "$PROD_DEPLOY_MODE" in powershell|sh) ;; *) echo 'Invalid PROD_DEPLOY_MODE'; exit 1 ;; esac
-          if { [ "$WEB_MODE" = tunnel ] || [ "$WEB_MODE" = tunnel-container ]; } && [ "$DEPLOY_TRANSPORT" != runner ] && [ "$DEPLOY_TRANSPORT" != vps ]; then
-            echo 'Tunnel deployment requires runner or vps transport; restore certbot mode for SSH rollback'
-            exit 1
-          fi
-
-  deploy:
-    needs: validate-config
-    if: github.ref == 'refs/heads/production' && (github.event_name == 'pull_request' || inputs.operation == 'deploy') && (vars.PROD_DEPLOY_TRANSPORT == '' || vars.PROD_DEPLOY_TRANSPORT == 'ssh')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy over SSH (PowerShell)
-        if: env.PROD_DEPLOY_MODE == 'powershell'
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ secrets.PROD_SSH_HOST }}
-          fingerprint: ${{ secrets.PROD_SSH_HOST_FINGERPRINT }}
-          command_timeout: 45m
-          username: ${{ secrets.PROD_SSH_USER }}
-          key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
-          port: ${{ secrets.PROD_SSH_PORT || 22 }}
-          script: |
-            powershell -NoProfile -ExecutionPolicy Bypass -File "${{ secrets.PROD_REPO_PATH }}\scripts\deploy-prod.ps1" -Branch production
-      - name: Deploy over SSH (sh)
-        if: env.PROD_DEPLOY_MODE == 'sh'
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ secrets.PROD_SSH_HOST }}
-          fingerprint: ${{ secrets.PROD_SSH_HOST_FINGERPRINT }}
-          command_timeout: 45m
-          username: ${{ secrets.PROD_SSH_USER }}
-          key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
-          port: ${{ secrets.PROD_SSH_PORT || '22' }}
-          script: |
-            set -eu
-            cd "${{ secrets.PROD_REPO_PATH }}"
-            BRANCH=production USE_NOLEGACY_OVERRIDE=false sh scripts/deploy-prod.sh
-
-  deploy-runner:
-    needs: validate-config
-    if: github.ref == 'refs/heads/production' && ((inputs.operation == 'check-runner' && vars.PROD_DEPLOY_TRANSPORT != 'vps') || (vars.PROD_DEPLOY_TRANSPORT == 'runner' && (github.event_name == 'pull_request' || inputs.operation == 'deploy')))
-    runs-on: [self-hosted, Windows, vampire-prod]
-    timeout-minutes: 45
-    env:
-      PROD_REPO_PATH: ${{ secrets.PROD_REPO_PATH }}
-      PROD_WEB_MODE: ${{ vars.PROD_WEB_MODE }}
-      GIT_TERMINAL_PROMPT: '0'
-      GITHUB_TOKEN: ${{ github.token }}
-      DEPLOY_TRANSPORT: ${{ vars.PROD_DEPLOY_TRANSPORT }}
-      DEPLOY_SHA: ${{ github.sha }}
-    steps:
-      - name: Check production checkout, Git and Docker access
-        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if ($env:DEPLOY_TRANSPORT -and $env:DEPLOY_TRANSPORT -notin @('runner','ssh')) { throw 'Invalid PROD_DEPLOY_TRANSPORT' }
-          if ([string]::IsNullOrWhiteSpace($env:PROD_REPO_PATH)) { throw 'PROD_REPO_PATH is missing' }
-          Set-Location -LiteralPath $env:PROD_REPO_PATH
-          # Scope Git trust and authentication to this process and this exact checkout.
-          $env:GIT_CONFIG_COUNT = '1'
-          $env:GIT_CONFIG_KEY_0 = 'safe.directory'
-          $checkoutTarget = (Get-Item -LiteralPath $env:PROD_REPO_PATH).Target
-          $trustedCheckout = if ($checkoutTarget) { @($checkoutTarget)[0] } else { (Get-Location).Path }
-          $env:GIT_CONFIG_VALUE_0 = $trustedCheckout.Replace('\', '/')
-          $origin = git remote get-url origin
-          if ($LASTEXITCODE -ne 0 -or $origin -notin @("https://github.com/$env:GITHUB_REPOSITORY", "https://github.com/$env:GITHUB_REPOSITORY.git", "git@github.com:$env:GITHUB_REPOSITORY.git")) { throw 'Unexpected production Git origin' }
-          if (-not $env:GITHUB_TOKEN) { throw 'Workflow GitHub token missing' }
-          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
-          Write-Output "::add-mask::$auth"
-          $env:GIT_CONFIG_COUNT = '3'
-          $env:GIT_CONFIG_KEY_1 = 'http.https://github.com/.extraheader'
-          $env:GIT_CONFIG_VALUE_1 = "AUTHORIZATION: basic $auth"
-          # Keep the existing SSH origin for rollback; use HTTPS only in this process.
-          $env:GIT_CONFIG_KEY_2 = "url.https://github.com/$env:GITHUB_REPOSITORY.git.insteadOf"
-          $env:GIT_CONFIG_VALUE_2 = "git@github.com:$env:GITHUB_REPOSITORY.git"
-          git rev-parse --is-inside-work-tree
-          if ($LASTEXITCODE -ne 0) { throw 'Production Git checkout is inaccessible' }
-          $branch = git branch --show-current
-          if ($LASTEXITCODE -ne 0 -or $branch -ne 'production') { throw 'PROD_REPO_PATH must be the production checkout' }
-          if ($env:PROD_WEB_MODE -and $env:PROD_WEB_MODE -notin @('certbot', 'tunnel', 'tunnel-container')) { throw 'Invalid PROD_WEB_MODE' }
-          git ls-remote --exit-code origin refs/heads/production
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot authenticate to or read production repository' }
-          docker version --format '{{.Server.Version}}'
-          if ($LASTEXITCODE -ne 0) { throw 'Docker daemon inaccessible to runner account' }
-          docker compose version
-          if ($LASTEXITCODE -ne 0) { throw 'Docker Compose unavailable' }
-          docker compose -p vampiredatabase-prod -f docker-compose.prod.yml config --quiet
-          if ($LASTEXITCODE -ne 0) { throw 'Existing production Compose configuration is invalid or inaccessible' }
-      - name: Deploy production from existing checkout
-        if: github.event_name == 'pull_request' || inputs.operation == 'deploy'
-        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Set-Location -LiteralPath $env:PROD_REPO_PATH
-          # Scope Git trust and authentication to this process and this exact checkout.
-          $env:GIT_CONFIG_COUNT = '1'
-          $env:GIT_CONFIG_KEY_0 = 'safe.directory'
-          $checkoutTarget = (Get-Item -LiteralPath $env:PROD_REPO_PATH).Target
-          $trustedCheckout = if ($checkoutTarget) { @($checkoutTarget)[0] } else { (Get-Location).Path }
-          $env:GIT_CONFIG_VALUE_0 = $trustedCheckout.Replace('\', '/')
-          $origin = git remote get-url origin
-          if ($LASTEXITCODE -ne 0 -or $origin -notin @("https://github.com/$env:GITHUB_REPOSITORY", "https://github.com/$env:GITHUB_REPOSITORY.git", "git@github.com:$env:GITHUB_REPOSITORY.git")) { throw 'Unexpected production Git origin' }
-          if (-not $env:GITHUB_TOKEN) { throw 'Workflow GitHub token missing' }
-          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
-          Write-Output "::add-mask::$auth"
-          $env:GIT_CONFIG_COUNT = '3'
-          $env:GIT_CONFIG_KEY_1 = 'http.https://github.com/.extraheader'
-          $env:GIT_CONFIG_VALUE_1 = "AUTHORIZATION: basic $auth"
-          # Keep the existing SSH origin for rollback; use HTTPS only in this process.
-          $env:GIT_CONFIG_KEY_2 = "url.https://github.com/$env:GITHUB_REPOSITORY.git.insteadOf"
-          $env:GIT_CONFIG_VALUE_2 = "git@github.com:$env:GITHUB_REPOSITORY.git"
-          git fetch origin production
-          if ($LASTEXITCODE -ne 0) { throw 'Git fetch failed' }
-          $dirty = git status --porcelain --untracked-files=no
-          if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Tracked production changes must be reviewed before deployment' }
-          $tip = git rev-parse origin/production
-          if ($LASTEXITCODE -ne 0 -or $tip -ne $env:DEPLOY_SHA) { throw 'Superseded deployment: run the latest production revision' }
-          docker volume inspect vampiredatabase-prod_postgres-data --format '{{.Name}}'
-          if ($LASTEXITCODE -ne 0) { throw 'Existing production database volume missing; refusing to create an empty production database' }
-          docker compose -p vampiredatabase-prod -f docker-compose.prod.yml exec -T backup /opt/vampiredatabase/backup/run-backup.sh
-          if ($LASTEXITCODE -ne 0) { throw 'Pre-deployment database backup failed' }
-          git checkout production
-          if ($LASTEXITCODE -ne 0) { throw 'Git checkout failed' }
-          git reset --hard $env:DEPLOY_SHA
-          if ($LASTEXITCODE -ne 0) { throw 'Git reset failed' }
-          $composeFile = 'docker-compose.prod.yml'
-          if ($env:PROD_WEB_MODE -in @('tunnel', 'tunnel-container')) {
-            $composeFile = 'docker-compose.tunnel.yml'
-          } elseif ($env:PROD_WEB_MODE -and $env:PROD_WEB_MODE -ne 'certbot') {
-            throw 'Unknown PROD_WEB_MODE; expected certbot, tunnel or tunnel-container'
-          }
-          $composeArgs = @('-p', 'vampiredatabase-prod', '-f', $composeFile)
-          if ($env:PROD_WEB_MODE -eq 'tunnel-container') {
-            $composeArgs += @('-f', 'docker-compose.tunnel-container.yml')
-          }
-          docker compose @composeArgs config --quiet
-          if ($LASTEXITCODE -ne 0) { throw 'Compose configuration validation failed' }
-          docker compose @composeArgs up -d --build --remove-orphans --wait --wait-timeout 180
-          if ($LASTEXITCODE -ne 0) { throw 'Production Docker deployment failed' }
-          # Refresh the API address cached by Nginx when only the API was recreated.
-          docker compose @composeArgs exec -T web nginx -t
-          if ($LASTEXITCODE -ne 0) { throw 'Deployed Nginx configuration is invalid' }
-          docker compose @composeArgs exec -T web nginx -s reload
-          if ($LASTEXITCODE -ne 0) { throw 'Deployed Nginx reload failed' }
-          $healthUrl = if ($env:PROD_WEB_MODE -in @('tunnel', 'tunnel-container')) { 'http://127.0.0.1/api/health' } else { 'http://api:8080/api/health' }
-          $ready = $false
-          for ($attempt = 0; $attempt -lt 30; $attempt++) {
-            docker compose @composeArgs exec -T web wget -q -O /dev/null $healthUrl
-            if ($LASTEXITCODE -eq 0) { $ready = $true; break }
-            Start-Sleep -Seconds 2
-          }
-          if (-not $ready) { throw 'Deployed API did not become ready; inspect logs and use documented rollback' }
-
-  deploy-vps:
-    needs: validate-config
-    if: github.ref == 'refs/heads/production' && vars.PROD_DEPLOY_TRANSPORT == 'vps' && (github.event_name == 'pull_request' || inputs.operation == 'deploy' || inputs.operation == 'check-vps' || inputs.operation == 'check-runner')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      VPS_SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
-      VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
-      VPS_SSH_USER: ${{ secrets.VPS_SSH_USER }}
-      VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
-      VPS_SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
-      REQUESTED_OPERATION: ${{ inputs.operation }}
-    steps:
-      - name: Deploy or check the VPS through its project-restricted SSH key
+          REQUESTED_OPERATION: ${{ inputs.operation }}
         shell: bash
         run: |
           set -euo pipefail
@@ -264,6 +103,16 @@ jobs:
           trap 'rm -rf -- "$key_dir"' EXIT
           printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$key_dir/key"
           printf '%s\n' "$VPS_SSH_KNOWN_HOSTS" > "$key_dir/known_hosts"
-          operation="deploy $GITHUB_SHA"
-          if [[ "$REQUESTED_OPERATION" == check-vps || "$REQUESTED_OPERATION" == check-runner ]]; then operation=check; fi
-          ssh -T -i "$key_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$key_dir/known_hosts" -o ConnectTimeout=20 -p "${VPS_SSH_PORT:-22}" "$VPS_SSH_USER@$VPS_SSH_HOST" "$operation"
+          remote() {
+            ssh -T -i "$key_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$key_dir/known_hosts" -o ConnectTimeout=20 -p "${VPS_SSH_PORT:-22}" "$VPS_SSH_USER@$VPS_SSH_HOST" "$1"
+          }
+          if [[ "$REQUESTED_OPERATION" == check-vps ]]; then remote check; exit 0; fi
+          runtime_report=$(remote check)
+          deployed=$(printf '%s\n' "$runtime_report" | sed -nE 's/^DEPLOYED_APPLICATION_SHA=([0-9a-f]{40})$/\1/p')
+          if [[ "$deployed" =~ ^[0-9a-f]{40}$ ]]; then export DEPLOYED_APPLICATION_SHA="$deployed"; fi
+          python scripts/release_policy.py
+          if grep -qx 'runtime_required=false' "$GITHUB_OUTPUT"; then
+            echo 'Verified runtime already includes all application changes; deployment skipped'
+            exit 0
+          fi
+          remote "deploy $GITHUB_SHA"
