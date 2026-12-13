@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -22,11 +23,11 @@ jobs:
       tier: ${{ steps.policy.outputs.tier }}
       effective_tier: ${{ steps.policy.outputs.effective_tier }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
       - name: Run policy from trusted base, not proposed code
@@ -59,11 +60,11 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
       - run: python -m pip install --disable-pip-version-check PyYAML==6.0.4
@@ -77,16 +78,59 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: node scripts/test-snapshot-env.mjs
+      - name: Verify reusable suite evidence
+        id: evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          base = event.get('pull_request', {}).get('base', {}).get('sha') if os.environ['GITHUB_EVENT_NAME'] == 'pull_request' else event.get('before')
+          trusted = Path(os.environ['RUNNER_TEMP']) / 'trusted-ci-evidence.py'
+          if isinstance(base, str) and re.fullmatch('[0-9a-f]{40}', base):
+              result = subprocess.run(['git', 'show', base + ':scripts/ci_evidence.py'], capture_output=True)
+              if result.returncode == 0:
+                  trusted.write_bytes(result.stdout)
+          if trusted.exists():
+              subprocess.run(['python3', str(trusted), 'lookup', '--suite', 'snapshot'], check=True)
+          else:
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  output.write('reuse=false\n')
+              print('No trusted evidence policy; execute fresh')
+              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'snapshot'], check=True)
+          PY
+      - name: Execute suite
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        run: |
+          set -eu
+          node scripts/test-snapshot-env.mjs
+      - name: Record executed evidence
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/ci_evidence.py record --suite snapshot
+      - name: Publish executed evidence
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-evidence-snapshot-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-snapshot/evidence.json
+          if-no-files-found: ignore
+          retention-days: 1
 
   database-access:
     needs: classification
@@ -95,21 +139,64 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: node scripts/test-database-access.mjs
-      - run: python3 scripts/test-database-rotation.py
-      - run: python3 scripts/test-database-hardening.py
-      - run: python3 scripts/test-backup-reader.py
-      - run: python3 scripts/test-backup-scheduled.py
-      - run: python3 scripts/test-backup-monitoring.py
-      - run: python3 scripts/test-postgres-upgrade.py --docker
+      - name: Verify reusable suite evidence
+        id: evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          base = event.get('pull_request', {}).get('base', {}).get('sha') if os.environ['GITHUB_EVENT_NAME'] == 'pull_request' else event.get('before')
+          trusted = Path(os.environ['RUNNER_TEMP']) / 'trusted-ci-evidence.py'
+          if isinstance(base, str) and re.fullmatch('[0-9a-f]{40}', base):
+              result = subprocess.run(['git', 'show', base + ':scripts/ci_evidence.py'], capture_output=True)
+              if result.returncode == 0:
+                  trusted.write_bytes(result.stdout)
+          if trusted.exists():
+              subprocess.run(['python3', str(trusted), 'lookup', '--suite', 'database-access'], check=True)
+          else:
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  output.write('reuse=false\n')
+              print('No trusted evidence policy; execute fresh')
+              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'database-access'], check=True)
+          PY
+      - name: Execute suite
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        run: |
+          set -eu
+          node scripts/test-database-access.mjs
+          python3 scripts/test-database-rotation.py
+          python3 scripts/test-database-hardening.py
+          python3 scripts/test-backup-reader.py
+          python3 scripts/test-backup-scheduled.py
+          python3 scripts/test-backup-monitoring.py
+          python3 scripts/test-postgres-upgrade.py --docker
+      - name: Record executed evidence
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/ci_evidence.py record --suite database-access
+      - name: Publish executed evidence
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-evidence-database-access-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-database-access/evidence.json
+          if-no-files-found: ignore
+          retention-days: 1
 
   browser:
     needs: classification
@@ -118,23 +205,66 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: node --test scripts/test-browser-output.mjs
-      - run: node --test scripts/test-offsite-backup.mjs
-      - run: node --test scripts/test-backup-notifications.mjs
-      - run: node --test scripts/test-backup-heartbeat.mjs
-      - run: node --test scripts/test-offsite-heartbeat-cli.mjs
       - run: npx playwright install --with-deps chromium
-      - run: npm run browser:test
+      - name: Verify reusable suite evidence
+        id: evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          base = event.get('pull_request', {}).get('base', {}).get('sha') if os.environ['GITHUB_EVENT_NAME'] == 'pull_request' else event.get('before')
+          trusted = Path(os.environ['RUNNER_TEMP']) / 'trusted-ci-evidence.py'
+          if isinstance(base, str) and re.fullmatch('[0-9a-f]{40}', base):
+              result = subprocess.run(['git', 'show', base + ':scripts/ci_evidence.py'], capture_output=True)
+              if result.returncode == 0:
+                  trusted.write_bytes(result.stdout)
+          if trusted.exists():
+              subprocess.run(['python3', str(trusted), 'lookup', '--suite', 'browser'], check=True)
+          else:
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  output.write('reuse=false\n')
+              print('No trusted evidence policy; execute fresh')
+              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'browser'], check=True)
+          PY
+      - name: Execute suite
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        run: |
+          set -eu
+          node --test scripts/test-browser-output.mjs
+          node --test scripts/test-offsite-backup.mjs
+          node --test scripts/test-backup-notifications.mjs
+          node --test scripts/test-backup-heartbeat.mjs
+          node --test scripts/test-offsite-heartbeat-cli.mjs
+          npm run browser:test
+      - name: Record executed evidence
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/ci_evidence.py record --suite browser
+      - name: Publish executed evidence
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-evidence-browser-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-browser/evidence.json
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Clean up only the browser project
-        if: ${{ !cancelled() }}
+        if: ${{ always() && steps.evidence.outputs.reuse != 'true' }}
         run: npm run browser:down
 
   java:
@@ -144,16 +274,58 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: Run existing unit and PostgreSQL integration tests
-        run: mvn -B -ntp -DskipITs=false verify
+      - name: Verify reusable suite evidence
+        id: evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          base = event.get('pull_request', {}).get('base', {}).get('sha') if os.environ['GITHUB_EVENT_NAME'] == 'pull_request' else event.get('before')
+          trusted = Path(os.environ['RUNNER_TEMP']) / 'trusted-ci-evidence.py'
+          if isinstance(base, str) and re.fullmatch('[0-9a-f]{40}', base):
+              result = subprocess.run(['git', 'show', base + ':scripts/ci_evidence.py'], capture_output=True)
+              if result.returncode == 0:
+                  trusted.write_bytes(result.stdout)
+          if trusted.exists():
+              subprocess.run(['python3', str(trusted), 'lookup', '--suite', 'java'], check=True)
+          else:
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  output.write('reuse=false\n')
+              print('No trusted evidence policy; execute fresh')
+              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'java'], check=True)
+          PY
+      - name: Execute suite
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        run: |
+          set -eu
+          mvn -B -ntp -DskipITs=false verify
+      - name: Record executed evidence
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/ci_evidence.py record --suite java
+      - name: Publish executed evidence
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-evidence-java-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-java/evidence.json
+          if-no-files-found: ignore
+          retention-days: 1
 
   docker:
     needs: classification
@@ -168,11 +340,38 @@ jobs:
       JWT_KEY_DIRECTORY: ./ci-placeholder-keys
       TUNNEL_TOKEN: synthetic-ci-only
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Validate Compose configurations
+      - name: Verify reusable suite evidence
+        id: evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
+          python - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          base = event.get('pull_request', {}).get('base', {}).get('sha') if os.environ['GITHUB_EVENT_NAME'] == 'pull_request' else event.get('before')
+          trusted = Path(os.environ['RUNNER_TEMP']) / 'trusted-ci-evidence.py'
+          if isinstance(base, str) and re.fullmatch('[0-9a-f]{40}', base):
+              result = subprocess.run(['git', 'show', base + ':scripts/ci_evidence.py'], capture_output=True)
+              if result.returncode == 0:
+                  trusted.write_bytes(result.stdout)
+          if trusted.exists():
+              subprocess.run(['python3', str(trusted), 'lookup', '--suite', 'docker'], check=True)
+          else:
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  output.write('reuse=false\n')
+              print('No trusted evidence policy; execute fresh')
+              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'docker'], check=True)
+          PY
+      - name: Execute suite
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        run: |
+          set -eu
           set -eu
           docker compose -p ci-dev -f docker-compose.dev.yml config --quiet
           docker compose -p ci-test -f docker-compose.test.yml config --quiet
@@ -180,11 +379,21 @@ jobs:
           docker compose -p ci-tunnel -f docker-compose.tunnel.yml config --quiet
           docker compose -p ci-tunnel-test -f docker-compose.tunnel.yml -f docker-compose.tunnel-test.yml config --quiet
           docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml config --quiet
-      - name: Check VPS loopback binding and isolation
-        run: python3 scripts/test-vps-compose.py
-      - name: Build VPS application and backup images (never deploy)
-        run: docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml build api backup
-      - name: Validate pinned runtime image availability
-        run: docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml pull web db cloudflared
-      - name: Build PostgreSQL 18 backup image (never migrate)
-        run: docker build --build-arg POSTGRES_IMAGE=postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411 -f docker/backup/Dockerfile -t ci-vampire-backup-pg18 .
+          python3 scripts/test-vps-compose.py
+          docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml build api backup
+          docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml pull web db cloudflared
+          docker build --build-arg POSTGRES_IMAGE=postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411 -f docker/backup/Dockerfile -t ci-vampire-backup-pg18 .
+      - name: Record executed evidence
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/ci_evidence.py record --suite docker
+      - name: Publish executed evidence
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-evidence-docker-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-docker/evidence.json
+          if-no-files-found: ignore
+          retention-days: 1
