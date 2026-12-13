@@ -60,3 +60,5 @@ python scripts/test-vps-compose.py
 Tests create synthetic Git repositories and runtime evidence only. They cover complete multi-commit ranges, metadata/frontend/mixed paths, renames/deletions/modes, invalid YAML, trusted-base execution, unavailable diffs, manual full CI, divergent synchronization, pending application changes, runtime marker/image/checkout validation and release routing. They never connect to the VPS or use production data.
 
 Release review should confirm the first full deployment records a valid marker, then verify an eligible metadata PR receives lightweight CI and its approved merge skips runtime jobs. Keep #80 in review until its acceptance evidence is complete. #81/#82 remain queued.
+
+CI evidence reuse (#84) is documented separately in [ci-evidence.md](ci-evidence.md); its implementation requires its own approved full rollout.
