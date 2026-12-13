@@ -17,7 +17,8 @@ test('backend build is removed and exact local identities are required', () => {
   const model = { services: { api: { image }, web: { image: frontendImage }, db: { image: postgresImage } } };
   validatePrebuilt(model, image);
   for (const change of [m => m.services.api.build = { context: '.' }, m => m.services.api.image = 'app:latest',
-    m => m.services.web.image = 'nginx:latest', m => m.services.db.image = 'postgres:latest']) {
+    m => m.services.web.image = 'nginx:latest', m => m.services.web.volumes = [{type: 'bind', source: './frontend'}],
+    m => m.services.db.image = 'postgres:latest']) {
     const changed = structuredClone(model);
     change(changed);
     assert.throws(() => validatePrebuilt(changed, image));

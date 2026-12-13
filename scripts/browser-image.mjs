@@ -17,6 +17,8 @@ export function prebuiltCompose(image) {
     build: !reset null
   web:
     image: ${frontendImage}
+    volumes: !override
+      - browser-badges:/usr/share/nginx/html/badges:ro
   db:
     image: ${postgresImage}
 `;
@@ -26,5 +28,6 @@ export function validatePrebuilt(model, image) {
   assert.equal(model.services.api.image, image);
   assert(!model.services.api.build, 'Prebuilt frontend tests must never build the backend');
   assert.equal(model.services.web.image, frontendImage);
+  assert(!(model.services.web.volumes ?? []).some(mount => mount.type === 'bind'), 'Frontend image must serve its built assets');
   assert.equal(model.services.db.image, postgresImage);
 }
