@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.request
@@ -131,6 +132,8 @@ def load_archive(repo, artifact, run, candidate, directory):
             expanded += len(chunk)
             if expanded > MAX_EXPANDED:
                 raise ValueError("expanded image exceeds limit")
+    # Inspect all saved layers, not just the merged runtime filesystem.
+    subprocess.run([sys.executable, str(Path(__file__).with_name("check-distribution.py")), str(image)], check=True)
     evidence.command("docker", "load", "--input", str(image))
     actual = evidence.command("docker", "image", "inspect", manifest["image"], "--format", "{{.Id}}")
     if actual != manifest["image"]:
@@ -186,6 +189,7 @@ def export(repo, target):
     packed = target / "backend.tar.gz"
     with open(raw, "rb") as src, gzip.GzipFile(filename=str(packed), mode="wb", compresslevel=6, mtime=0) as dest:
         shutil.copyfileobj(src, dest, length=1024 * 1024)
+    subprocess.run([sys.executable, str(Path(__file__).with_name("check-distribution.py")), str(packed)], check=True)
     raw.unlink()
     manifest = {"version": 1, "source": sha, "tree": git(repo, "rev-parse", "HEAD^{tree}").decode().strip(),
                 "run_id": int(os.environ["GITHUB_RUN_ID"]), "backend_key": backend_key(repo, sha),

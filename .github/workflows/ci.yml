@@ -69,6 +69,7 @@ jobs:
           python-version: '3.13'
       - run: python -m pip install --disable-pip-version-check PyYAML==6.0.4
       - run: python -m unittest discover -s scripts -p 'test_ci_*.py' -v
+      - run: python -m unittest discover -s scripts -p 'test_distribution.py' -v
       - run: python scripts/validate_metadata.py
 
   frontend:
@@ -99,7 +100,7 @@ jobs:
           folder = Path(os.environ['RUNNER_TEMP']) / 'trusted-frontend-policy'
           folder.mkdir()
           valid = isinstance(base, str) and re.fullmatch('[0-9a-f]{40}', base)
-          for name in ('ci_frontend.py', 'ci_policy.py', 'ci_evidence.py'):
+          for name in ('ci_frontend.py', 'ci_policy.py', 'ci_evidence.py', 'check-distribution.py'):
               if not valid:
                   break
               result = subprocess.run(['git', 'show', base + ':scripts/' + name], capture_output=True)
@@ -337,6 +338,7 @@ jobs:
           set -eu
           node --test scripts/test-browser-image.mjs
           node --test scripts/test-browser-output.mjs
+          node --test scripts/test-legacy-converter.mjs
           node --test scripts/test-offsite-backup.mjs
           node --test scripts/test-backup-notifications.mjs
           node --test scripts/test-backup-heartbeat.mjs
@@ -362,12 +364,13 @@ jobs:
         if: ${{ always() && steps.evidence.outputs.reuse != 'true' }}
         run: npm run browser:down
       - name: Export backend image
+        id: backend_export
         continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' && github.event_name == 'push' && contains(fromJSON('["dev-ben","dev-jen","testing"]'), github.ref_name) && github.run_attempt == 1 }}
         run: python3 scripts/ci_frontend.py export
       - name: Publish backend image
         continue-on-error: true
-        if: ${{ success() && steps.evidence.outputs.reuse != 'true' && github.event_name == 'push' && contains(fromJSON('["dev-ben","dev-jen","testing"]'), github.ref_name) && github.run_attempt == 1 }}
+        if: ${{ success() && steps.backend_export.outcome == 'success' && steps.evidence.outputs.reuse != 'true' && github.event_name == 'push' && contains(fromJSON('["dev-ben","dev-jen","testing"]'), github.ref_name) && github.run_attempt == 1 }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ci-backend-1
@@ -429,6 +432,7 @@ jobs:
         run: |
           set -eu
           mvn -B -ntp -DskipITs=false verify
+          python scripts/check-distribution.py target/quarkus-app
       - name: Record executed evidence
         continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}

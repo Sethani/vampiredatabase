@@ -36,6 +36,9 @@ temp
 
 data
 secrets
+private-import
+src/main/resources/keys
+src/main/resources/db/migration/seed
 .deploy.lock
 .vps-migration-active
 .vps-active
