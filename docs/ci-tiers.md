@@ -62,3 +62,5 @@ Tests create synthetic Git repositories and runtime evidence only. They cover co
 Release review should confirm the first full deployment records a valid marker, then verify an eligible metadata PR receives lightweight CI and its approved merge skips runtime jobs. Keep #80 in review until its acceptance evidence is complete. #81/#82 remain queued.
 
 CI evidence reuse (#84) is documented separately in [ci-evidence.md](ci-evidence.md); its implementation requires its own approved full rollout.
+
+The verified frontend CI tier (#81), once separately released, is described in [frontend-ci.md](frontend-ci.md). It retains full fallback and the ordinary release/deployment route; #82 is separate.
