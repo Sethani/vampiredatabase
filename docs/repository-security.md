@@ -122,6 +122,20 @@ read-only snapshots of existing settings for recovery. Never replace unrelated r
 
 ## Staged rollout and separate approvals
 
+Automatic deployment uses `push` on the `production` branch, not the closed-PR event.
+GitHub evaluates a closed-PR deployment as `refs/pull/N/merge`, which the production-only
+environment correctly rejects. The branch-context workflow checks out the exact triggered SHA
+and resolves its release PR through GitHub metadata: one merged internal Production PR, exact
+merge SHA and both merge parents, and the still-current Production ref. Missing, ambiguous,
+external, forced or superseded releases fail closed before credential access. Direct pushes
+without that association do not authorize deployment. Bootstrap additionally requires the owner
+actor and owner merger; after activation the existing exact-candidate App checks remain mandatory.
+Only verified metadata may take the no-deploy route outside Testing. The protected job repeats
+authorization before its credential-bearing step; runtime-delta routing and post-health attestation
+are unchanged. Keep the environment's sole `production` branch policy, with no PR-ref or tag exception.
+A successful manual deployment does not satisfy automatic-route acceptance: verify an approved
+automatic release through the protected environment before retiring legacy credentials or the runner.
+
 1. **Source review and Testing.** Run local policy/adversarial tests and workflow lint. Merge the
    approved implementation through normal Testing review/CI. Do not select the real legacy runner
    for any negative test. All current test/preview and production data remain untouched.
