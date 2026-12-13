@@ -53,7 +53,7 @@ JWT_KEY_DIRECTORY=C:/protected/vampire-jwt
 TUNNEL_WEB_PORT=8090
 APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START=false
 # Only override these if they point to the existing persistent locations:
-# BADGE_DATA_PATH=./frontend/badges
+# BADGE_DATA_PATH=./data/badges
 # BACKUP_DATA_PATH=./backups
 ```
 

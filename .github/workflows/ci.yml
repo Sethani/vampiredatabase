@@ -135,8 +135,12 @@ jobs:
           set -eu
           npm ci
           node --test scripts/test-browser-image.mjs
+          node --test scripts/test-snapshot-assets.mjs
           find frontend -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | while IFS= read -r -d '' file; do node --check "$file"; done
           docker build -f docker/frontend/Dockerfile -t ci-vampire-frontend .
+          docker save ci-vampire-frontend -o "$RUNNER_TEMP/frontend-distribution.tar"
+          python3 scripts/check-distribution.py "$RUNNER_TEMP/frontend-distribution.tar"
+          rm "$RUNNER_TEMP/frontend-distribution.tar"
           docker pull postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
           npx playwright install --with-deps chromium
       - name: Run complete functional Chromium suite against selected backend
@@ -413,6 +417,7 @@ jobs:
         run: |
           set -eu
           node --test scripts/test-browser-image.mjs
+          node --test scripts/test-snapshot-assets.mjs
           node --test scripts/test-browser-output.mjs
           node --test scripts/test-legacy-converter.mjs
           node --test scripts/test-offsite-backup.mjs
@@ -635,6 +640,10 @@ jobs:
           docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml build api backup
           docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml pull web db cloudflared
           docker build --build-arg POSTGRES_IMAGE=postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411 -f docker/backup/Dockerfile -t ci-vampire-backup-pg18 .
+          docker build -f docker/frontend/Dockerfile -t ci-vampire-frontend .
+          docker save ci-vampire-frontend -o "$RUNNER_TEMP/frontend-distribution.tar"
+          python3 scripts/check-distribution.py "$RUNNER_TEMP/frontend-distribution.tar"
+          rm "$RUNNER_TEMP/frontend-distribution.tar"
       - name: Record executed evidence
         continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}

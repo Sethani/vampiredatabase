@@ -1,0 +1,18 @@
+Vampire Database
+Copyright 2026 Ben Colijn and contributors.
+Licensor: Ben Colijn
+
+Original project contributions are distributed under Apache License 2.0 with
+the Commons Clause License Condition v1.0. Contributors retain their respective
+copyrights; the licensor designation does not imply copyright assignment.
+
+Maven Wrapper scripts (mvnw and mvnw.cmd) retain their Apache Software
+Foundation attribution and unmodified Apache License 2.0 notices. The project's
+Commons Clause condition does not apply to these separately licensed scripts.
+Dependencies retain their own licenses and notices, including notices supplied
+inside distributed artifacts and images.
+
+The application favicon is original artwork by Ben Colijn. City badges and
+other operational uploaded images are private external assets, not supplied
+or licensed as part of this source distribution. No trademark rights or rights
+to third-party material are granted by this notice.
