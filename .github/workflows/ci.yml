@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [dev-ben, dev-jen, testing]
+    # Development is validated on its PR; avoid duplicate push + PR matrices.
+    branches: [testing]
   pull_request:
     branches: [dev-ben, dev-jen, testing, production]
   workflow_dispatch:
@@ -10,6 +11,10 @@ on:
 permissions:
   contents: read
   actions: read
+  checks: read
+
+env:
+  CI_GATE_APP_ID: ${{ vars.CI_GATE_APP_ID }}
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -71,6 +76,13 @@ jobs:
       - run: python -m unittest discover -s scripts -p 'test_ci_*.py' -v
       - run: python -m unittest discover -s scripts -p 'test_distribution.py' -v
       - run: python scripts/validate_metadata.py
+      - run: python scripts/ci_light_identity.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-evidence-metadata-1
+          path: ${{ runner.temp }}/ci-light/evidence.json
+          if-no-files-found: error
+          retention-days: 1
 
   frontend:
     name: Frontend checks with verified backend
@@ -100,7 +112,7 @@ jobs:
           folder = Path(os.environ['RUNNER_TEMP']) / 'trusted-frontend-policy'
           folder.mkdir()
           valid = isinstance(base, str) and re.fullmatch('[0-9a-f]{40}', base)
-          for name in ('ci_frontend.py', 'ci_policy.py', 'ci_evidence.py', 'check-distribution.py'):
+          for name in ('ci_frontend.py', 'ci_policy.py', 'ci_evidence.py', 'ci_proof.py', 'check-distribution.py'):
               if not valid:
                   break
               result = subprocess.run(['git', 'show', base + ':scripts/' + name], capture_output=True)
@@ -176,6 +188,11 @@ jobs:
               result = subprocess.run(['git', 'show', base + ':scripts/ci_evidence.py'], capture_output=True)
               if result.returncode == 0:
                   trusted.write_bytes(result.stdout)
+                  proof = subprocess.run(['git', 'show', base + ':scripts/ci_proof.py'], capture_output=True)
+                  if proof.returncode == 0:
+                      trusted.with_name('ci_proof.py').write_bytes(proof.stdout)
+                  else:
+                      trusted.unlink()
           if trusted.exists():
               subprocess.run(['python3', str(trusted), 'lookup', '--suite', 'snapshot'], check=True)
           else:
@@ -189,6 +206,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci_evidence.py prepare --suite snapshot
+      - name: Publish inputs before executing candidate tests
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-prepared-snapshot-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-snapshot/pending.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Separate immutable input publication from candidate execution
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        run: sleep 2
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
@@ -209,6 +237,14 @@ jobs:
           name: ci-evidence-snapshot-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-snapshot/evidence.json
           if-no-files-found: ignore
+          retention-days: 1
+      - name: Publish original execution reuse receipt
+        if: ${{ success() && steps.evidence.outputs.reuse == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-reuse-snapshot-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-snapshot/reuse.json
+          if-no-files-found: error
           retention-days: 1
 
   database-access:
@@ -244,6 +280,11 @@ jobs:
               result = subprocess.run(['git', 'show', base + ':scripts/ci_evidence.py'], capture_output=True)
               if result.returncode == 0:
                   trusted.write_bytes(result.stdout)
+                  proof = subprocess.run(['git', 'show', base + ':scripts/ci_proof.py'], capture_output=True)
+                  if proof.returncode == 0:
+                      trusted.with_name('ci_proof.py').write_bytes(proof.stdout)
+                  else:
+                      trusted.unlink()
           if trusted.exists():
               subprocess.run(['python3', str(trusted), 'lookup', '--suite', 'database-access'], check=True)
           else:
@@ -257,6 +298,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci_evidence.py prepare --suite database-access
+      - name: Publish inputs before executing candidate tests
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-prepared-database-access-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-database-access/pending.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Separate immutable input publication from candidate execution
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        run: sleep 2
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
@@ -283,6 +335,14 @@ jobs:
           name: ci-evidence-database-access-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-database-access/evidence.json
           if-no-files-found: ignore
+          retention-days: 1
+      - name: Publish original execution reuse receipt
+        if: ${{ success() && steps.evidence.outputs.reuse == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-reuse-database-access-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-database-access/reuse.json
+          if-no-files-found: error
           retention-days: 1
 
   browser:
@@ -319,6 +379,11 @@ jobs:
               result = subprocess.run(['git', 'show', base + ':scripts/ci_evidence.py'], capture_output=True)
               if result.returncode == 0:
                   trusted.write_bytes(result.stdout)
+                  proof = subprocess.run(['git', 'show', base + ':scripts/ci_proof.py'], capture_output=True)
+                  if proof.returncode == 0:
+                      trusted.with_name('ci_proof.py').write_bytes(proof.stdout)
+                  else:
+                      trusted.unlink()
           if trusted.exists():
               subprocess.run(['python3', str(trusted), 'lookup', '--suite', 'browser'], check=True)
           else:
@@ -332,6 +397,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci_evidence.py prepare --suite browser
+      - name: Publish inputs before executing candidate tests
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-prepared-browser-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-browser/pending.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Separate immutable input publication from candidate execution
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        run: sleep 2
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
@@ -360,20 +436,28 @@ jobs:
           path: ${{ runner.temp }}/ci-evidence-browser/evidence.json
           if-no-files-found: ignore
           retention-days: 1
+      - name: Publish original execution reuse receipt
+        if: ${{ success() && steps.evidence.outputs.reuse == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-reuse-browser-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-browser/reuse.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Clean up only the browser project
         if: ${{ always() && steps.evidence.outputs.reuse != 'true' }}
         run: npm run browser:down
       - name: Export backend image
         id: backend_export
         continue-on-error: true
-        if: ${{ success() && steps.evidence.outputs.reuse != 'true' && github.event_name == 'push' && contains(fromJSON('["dev-ben","dev-jen","testing"]'), github.ref_name) && github.run_attempt == 1 }}
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' && contains(fromJSON('["push","pull_request","workflow_dispatch"]'), github.event_name) && github.run_attempt == 1 }}
         run: python3 scripts/ci_frontend.py export
       - name: Publish backend image
         continue-on-error: true
-        if: ${{ success() && steps.backend_export.outcome == 'success' && steps.evidence.outputs.reuse != 'true' && github.event_name == 'push' && contains(fromJSON('["dev-ben","dev-jen","testing"]'), github.ref_name) && github.run_attempt == 1 }}
+        if: ${{ success() && steps.backend_export.outcome == 'success' && steps.evidence.outputs.reuse != 'true' && contains(fromJSON('["push","pull_request","workflow_dispatch"]'), github.event_name) && github.run_attempt == 1 }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ci-backend-1
+          name: ci-backend-2
           path: |
             ${{ runner.temp }}/ci-backend/backend.tar.gz
             ${{ runner.temp }}/ci-backend/manifest.json
@@ -414,6 +498,11 @@ jobs:
               result = subprocess.run(['git', 'show', base + ':scripts/ci_evidence.py'], capture_output=True)
               if result.returncode == 0:
                   trusted.write_bytes(result.stdout)
+                  proof = subprocess.run(['git', 'show', base + ':scripts/ci_proof.py'], capture_output=True)
+                  if proof.returncode == 0:
+                      trusted.with_name('ci_proof.py').write_bytes(proof.stdout)
+                  else:
+                      trusted.unlink()
           if trusted.exists():
               subprocess.run(['python3', str(trusted), 'lookup', '--suite', 'java'], check=True)
           else:
@@ -427,6 +516,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci_evidence.py prepare --suite java
+      - name: Publish inputs before executing candidate tests
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-prepared-java-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-java/pending.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Separate immutable input publication from candidate execution
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        run: sleep 2
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
@@ -448,6 +548,14 @@ jobs:
           name: ci-evidence-java-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-java/evidence.json
           if-no-files-found: ignore
+          retention-days: 1
+      - name: Publish original execution reuse receipt
+        if: ${{ success() && steps.evidence.outputs.reuse == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-reuse-java-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-java/reuse.json
+          if-no-files-found: error
           retention-days: 1
 
   docker:
@@ -484,6 +592,11 @@ jobs:
               result = subprocess.run(['git', 'show', base + ':scripts/ci_evidence.py'], capture_output=True)
               if result.returncode == 0:
                   trusted.write_bytes(result.stdout)
+                  proof = subprocess.run(['git', 'show', base + ':scripts/ci_proof.py'], capture_output=True)
+                  if proof.returncode == 0:
+                      trusted.with_name('ci_proof.py').write_bytes(proof.stdout)
+                  else:
+                      trusted.unlink()
           if trusted.exists():
               subprocess.run(['python3', str(trusted), 'lookup', '--suite', 'docker'], check=True)
           else:
@@ -497,6 +610,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci_evidence.py prepare --suite docker
+      - name: Publish inputs before executing candidate tests
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-prepared-docker-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-docker/pending.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Separate immutable input publication from candidate execution
+        if: ${{ steps.evidence.outputs.reuse != 'true' }}
+        run: sleep 2
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
@@ -526,4 +650,12 @@ jobs:
           name: ci-evidence-docker-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-docker/evidence.json
           if-no-files-found: ignore
+          retention-days: 1
+      - name: Publish original execution reuse receipt
+        if: ${{ success() && steps.evidence.outputs.reuse == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-reuse-docker-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence-docker/reuse.json
+          if-no-files-found: error
           retention-days: 1

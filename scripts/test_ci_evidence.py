@@ -13,6 +13,7 @@ import urllib.request
 
 import yaml
 import ci_evidence as evidence
+from ci_test_fixtures import EPOCH, install
 from test_ci_policy import Repository
 
 
@@ -22,7 +23,7 @@ class EvidenceTest(unittest.TestCase):
         self.environment.start()
         self.addCleanup(self.environment.stop)
         self.now = dt.datetime(2026, 12, 13, tzinfo=dt.timezone.utc)
-        self.expected = dict(version=1, suite="java", tree="a" * 40, fingerprint="b" * 64)
+        self.expected = dict(version=2, epoch=EPOCH, suite="java", tree="a" * 40, fingerprint="b" * 64)
         self.record = dict(self.expected, run_id=100, sha="c" * 40, executed=True)
         self.run = dict(id=100, status="completed", conclusion="success", event="push", head_branch="dev-ben",
                         head_repository=dict(full_name="test/repo"), path=".github/workflows/ci.yml", run_attempt=1,
@@ -30,13 +31,14 @@ class EvidenceTest(unittest.TestCase):
         self.artifact = dict(name="ci-evidence-java-1", expired=False, workflow_run=dict(id=100), id=50)
         self.jobs = [dict(name=evidence.SUITES["java"], conclusion="success", steps=[
             dict(name=n, conclusion="success") for n in ("Prepare execution inputs", "Execute suite", "Record executed evidence", "Publish executed evidence")])]
+        self.check = install(self, self.run, self.expected["tree"], self.record["sha"])
 
     def valid(self):
         return evidence.verified(self.record, self.run, self.artifact, self.jobs, self.expected, self.now)
 
     def test_exact_inputs_and_fresh_executed_suite(self):
         self.assertTrue(self.valid())
-        for field in ("version", "suite", "tree", "fingerprint"):
+        for field in ("version", "epoch", "suite", "tree", "fingerprint"):
             with self.subTest(field=field):
                 original = self.record[field]
                 self.record[field] = "different"
@@ -112,6 +114,8 @@ class EvidenceTest(unittest.TestCase):
 
     def test_lookup_compares_candidate_tree_not_commit_sha_and_ignores_concurrent_run(self):
         def api(path):
+            if "check-runs?" in path:
+                return {"total_count": 1, "check_runs": [self.check]}
             if path.startswith("actions/workflows"):
                 return {"workflow_runs": [dict(self.run, id=200), self.run]}
             if path.startswith("git/commits"):
@@ -156,7 +160,7 @@ class CandidateTest(Repository):
         self.git("merge", "--no-edit", head)
         self.assertNotEqual(tree, self.git("rev-parse", "HEAD^{tree}"))
 
-    def test_policy_changes_manual_missing_base_and_forks_force_execution(self):
+    def test_policy_changes_may_lookup_certification_but_manual_missing_base_and_forks_execute(self):
         with patch.dict(os.environ, GITHUB_REPOSITORY="test/repo"):
             head = self.change("frontend/app.js", "frontend")
             self.assertTrue(evidence.eligible("push", {}, self.base, head, self.root))
@@ -165,7 +169,8 @@ class CandidateTest(Repository):
             pr = {"pull_request": {"head": {"repo": {"full_name": "other/repo"}}}}
             self.assertFalse(evidence.eligible("pull_request", pr, self.base, head, self.root))
             changed = self.change(".github/workflows/ci.yml", "new policy")
-            self.assertFalse(evidence.eligible("push", {}, head, changed, self.root))
+            self.assertTrue(evidence.eligible("push", {}, head, changed, self.root))
+            # Eligibility is not a skip: independent App certification is mandatory in lookup().
 
 
 if __name__ == "__main__":

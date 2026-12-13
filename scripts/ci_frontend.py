@@ -1,5 +1,6 @@
 """Frontend CI image supply and trusted-source compatibility verification (#81)."""
 import argparse
+import base64
 import datetime as dt
 import gzip
 import hashlib
@@ -16,13 +17,14 @@ import urllib.request
 import zipfile
 
 import ci_evidence as evidence
+import ci_proof
 from ci_policy import git, commit, event_result, path_tier
 
 IMAGE = re.compile(r"sha256:[0-9a-f]{64}")
 MAX_ARCHIVE = 600_000_000
 MAX_AGE = dt.timedelta(hours=24)
 MAX_EXPANDED = 2_000_000_000
-ARTIFACT = "ci-backend-1"
+ARTIFACT = "ci-backend-2"
 
 
 def sha256(path):
@@ -31,6 +33,24 @@ def sha256(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             result.update(chunk)
     return result.hexdigest()
+
+
+def ensure_commit(repo, sha):
+    if not ci_proof.SHA.fullmatch(sha or ""):
+        raise ValueError("Invalid backend source commit")
+    existing = subprocess.run(["git", "-C", str(repo), "cat-file", "-e", sha + "^{commit}"], capture_output=True)
+    if existing.returncode == 0:
+        return
+    origin = git(repo, "remote", "get-url", "origin").decode().strip().removesuffix(".git")
+    if origin != "https://github.com/" + os.environ["GITHUB_REPOSITORY"]:
+        raise ValueError("Unexpected source repository")
+    header = "AUTHORIZATION: basic " + base64.b64encode(("x-access-token:" + os.environ["GH_TOKEN"]).encode()).decode()
+    result = subprocess.run(["git", "-C", str(repo), "fetch", "--no-tags", "--no-recurse-submodules", "origin", sha],
+                            capture_output=True, timeout=60, env=dict(os.environ, GIT_CONFIG_COUNT="2",
+                            GIT_CONFIG_KEY_0="http.https://github.com/.extraheader", GIT_CONFIG_VALUE_0=header,
+                            GIT_CONFIG_KEY_1="core.hooksPath", GIT_CONFIG_VALUE_1="/dev/null", GIT_TERMINAL_PROMPT="0"))
+    if result.returncode:
+        raise ValueError("App-certified source object unavailable")
 
 
 def backend_key(repo, sha):
@@ -55,10 +75,14 @@ def backend_key(repo, sha):
 
 
 def trusted_full_run(run, jobs, now):
-    if any(run.get(k) != v for k, v in {"event": "push", "status": "completed", "conclusion": "success",
+    if any(run.get(k) != v for k, v in {"status": "completed", "conclusion": "success",
                                        "path": ".github/workflows/ci.yml", "run_attempt": 1}.items()):
         return False
-    if run.get("head_branch") not in evidence.BRANCHES or run.get("head_repository", {}).get("full_name") != os.environ["GITHUB_REPOSITORY"]:
+    try:
+        proof = ci_proof.certified(evidence.api, run, ci_proof.config()["evidence_epoch"], now, MAX_AGE)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        return False
+    if not all(ci_proof.executed(proof, suite) for suite in evidence.SUITES):
         return False
     if not dt.timedelta(0) <= now - evidence.stamp(run["created_at"]) <= MAX_AGE:
         return False
@@ -79,8 +103,12 @@ def trusted_full_run(run, jobs, now):
 def validate_manifest(repo, manifest, run, artifact, candidate):
     if artifact.get("name") != ARTIFACT or artifact.get("expired") or artifact.get("workflow_run", {}).get("id") != run["id"]:
         raise ValueError("untrusted artifact identity")
-    source = run["head_sha"]
-    if manifest.get("version") != 1 or manifest.get("source") != source or manifest.get("run_id") != run["id"]:
+    proof = ci_proof.certified(evidence.api, run, ci_proof.config()["evidence_epoch"], dt.datetime.now(dt.timezone.utc), MAX_AGE)
+    source = proof["checkout_sha"]
+    ensure_commit(repo, source)
+    if manifest.get("epoch") != ci_proof.config()["evidence_epoch"]:
+        raise ValueError("Backend image belongs to another evidence epoch")
+    if manifest.get("version") != 2 or manifest.get("source") != source or manifest.get("run_id") != run["id"]:
         raise ValueError("source identity mismatch")
     if manifest.get("tree") != git(repo, "rev-parse", source + "^{tree}").decode().strip():
         raise ValueError("source tree mismatch")
@@ -152,13 +180,16 @@ def select(repo, event_name, event):
     candidate = git(repo, "rev-parse", "HEAD").decode().strip()
     key = backend_key(repo, candidate)
     now = dt.datetime.now(dt.timezone.utc)
-    runs = evidence.api("actions/workflows/ci.yml/runs?event=push&status=success&per_page=20")["workflow_runs"]
+    runs = evidence.api("actions/workflows/ci.yml/runs?status=success&per_page=20")["workflow_runs"]
     for run in runs:
         if run["id"] == int(os.environ["GITHUB_RUN_ID"]):
             continue
-        if run.get("head_branch") not in evidence.BRANCHES or now - evidence.stamp(run["created_at"]) > MAX_AGE:
+        try:
+            proof = ci_proof.certified(evidence.api, run, ci_proof.config()["evidence_epoch"], now, MAX_AGE)
+            ensure_commit(repo, proof["checkout_sha"])
+        except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
             continue
-        if backend_key(repo, run["head_sha"]) != key:
+        if backend_key(repo, proof["checkout_sha"]) != key:
             continue
         jobs = evidence.api(f"actions/runs/{run['id']}/attempts/1/jobs?per_page=100")["jobs"]
         if not trusted_full_run(run, jobs, now):
@@ -191,7 +222,7 @@ def export(repo, target):
         shutil.copyfileobj(src, dest, length=1024 * 1024)
     subprocess.run([sys.executable, str(Path(__file__).with_name("check-distribution.py")), str(packed)], check=True)
     raw.unlink()
-    manifest = {"version": 1, "source": sha, "tree": git(repo, "rev-parse", "HEAD^{tree}").decode().strip(),
+    manifest = {"version": 2, "epoch": ci_proof.config()["evidence_epoch"], "source": sha, "tree": git(repo, "rev-parse", "HEAD^{tree}").decode().strip(),
                 "run_id": int(os.environ["GITHUB_RUN_ID"]), "backend_key": backend_key(repo, sha),
                 "image": image, "archive_sha256": sha256(packed)}
     (target / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
