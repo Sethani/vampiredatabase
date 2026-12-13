@@ -69,3 +69,7 @@ __pycache__/
 /.backup-monitoring-active
 /.deployed-application.json
 /.deployment-*
+
+# Private operational badge assets
+/frontend/badges/*
+!/frontend/badges/.gitkeep

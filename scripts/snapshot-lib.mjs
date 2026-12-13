@@ -7,7 +7,7 @@ import { checksum, validateManifest, withLock } from './offsite-backup-lib.mjs';
 
 export const postgres = 'postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411';
 const projectPattern = /^vampire-snapshot-[a-f0-9]{12}$/;
-const buildPaths = ['.mvn','mvnw','mvnw.cmd','pom.xml','.dockerignore','generated-sources','openapi','src/main','frontend','docker/api','scripts/GenerateDevJwtKeys.java','scripts/check-distribution.py'];
+const buildPaths = ['.mvn','mvnw','mvnw.cmd','pom.xml','LICENSE','NOTICE','licenses','.dockerignore','generated-sources','openapi','src/main','frontend','docker/api','scripts/GenerateDevJwtKeys.java','scripts/check-distribution.py'];
 const posix = value => value.replaceAll('\\','/');
 const same = (left,right) => JSON.stringify(left) === JSON.stringify(right);
 const requireThat = (condition,message) => { if (!condition) throw new Error(message); };
@@ -146,8 +146,7 @@ export class SnapshotRunner {
     const target=path.join(state.directory,'code'); fs.mkdirSync(target);
     if(revision==='working-tree') {
       const files=this.run('git',['ls-files','--cached','--others','--exclude-standard','-z']).split('\0').filter(Boolean);
-      const tracked=new Set(this.run('git',['ls-files','-z']).split('\0'));
-      const selected=files.filter(name=>buildPaths.some(prefix=>name===prefix||name.startsWith(prefix+'/'))&&!name.startsWith('src/main/resources/keys/')&&!name.startsWith('src/main/resources/db/migration/seed/')&&(!name.startsWith('frontend/badges/')||tracked.has(name)));
+      const selected=files.filter(name=>buildPaths.some(prefix=>name===prefix||name.startsWith(prefix+'/'))&&!name.startsWith('src/main/resources/keys/')&&!name.startsWith('src/main/resources/db/migration/seed/')&&!name.startsWith('frontend/badges/'));
       for(const name of selected) {
         const source=path.join(this.root,name); if(!fs.existsSync(source))continue;
         requireThat(fs.lstatSync(source).isFile(),'Only regular working-tree code files are allowed');
@@ -166,11 +165,13 @@ export class SnapshotRunner {
       const resources=listed(['src/main/resources/']).filter(name=>!['src/main/resources/keys','src/main/resources/db'].includes(name));
       const database=listed(['src/main/resources/db/']).filter(name=>!['src/main/resources/db/migration','src/main/resources/db/snapshot'].includes(name));
       const migrations=listed(['src/main/resources/db/migration/']).filter(name=>name!=='src/main/resources/db/migration/seed');
-      const selected=[...listed(buildPaths.filter(name=>name!=='src/main')),...main,...resources,...database,...migrations];
+      const selected=[...listed(buildPaths.filter(name=>!['src/main','frontend'].includes(name))),...listed(['frontend/']).filter(name=>name!=='frontend/badges'),...main,...resources,...database,...migrations];
       this.run('git',['archive','--format=tar','--output',archive,state.codeRevision,'--',...selected]);
       this.run('tar',['-xf',archive,'-C',target]);fs.unlinkSync(archive);
       state.workingTree=false;
     }
+    // Nested badge volumes need a mountpoint inside the read-only frontend bind.
+    if(fs.existsSync(path.join(target,'frontend')))fs.mkdirSync(path.join(target,'frontend/badges'),{recursive:true});
     const inspect=directory=>{for(const entry of fs.readdirSync(directory,{withFileTypes:true})){requireThat(!entry.isSymbolicLink(),'Code archive contains a symlink');if(entry.isDirectory())inspect(path.join(directory,entry.name));}};inspect(target);
     const sourceHashes=[];
     const fingerprint=directory=>{for(const entry of fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const file=path.join(directory,entry.name);if(entry.isDirectory())fingerprint(file);else sourceHashes.push([posix(path.relative(target,file)),hash(fs.readFileSync(file))]);}};
@@ -184,12 +185,11 @@ export class SnapshotRunner {
       requireThat(/^[a-zA-Z0-9][a-zA-Z0-9_. -]*\.(webp|png|jpe?g|gif|svg)$/i.test(entry.name),'Unsupported badge filename');
       fs.copyFileSync(path.join(source,entry.name),path.join(directory,entry.name));
     }};
-    copy(path.join(state.directory,'code/frontend/badges'));
     if(assets) {
       const manifest=JSON.parse(fs.readFileSync(path.join(assets,'manifest.json'),'utf8'));
       for(const file of manifest.files) requireThat(path.basename(file.name)===file.name&&hash(fs.readFileSync(path.join(assets,file.name)))===file.sha256,'Badge capture checksum mismatch');
       copy(assets);state.assets={capturedAt:manifest.capturedAt,sourceRevision:manifest.sourceRevision,files:manifest.files.length};
-    } else state.assets={files:0,trackedOnly:true};
+    } else state.assets={files:0,externalOnly:true};
   }
   async resume(state) {
     this.stage='resume saved snapshot';this.validate(state);

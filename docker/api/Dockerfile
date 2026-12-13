@@ -5,6 +5,8 @@ COPY .mvn .mvn
 COPY mvnw mvnw
 COPY mvnw.cmd mvnw.cmd
 COPY pom.xml pom.xml
+COPY LICENSE NOTICE ./
+COPY licenses licenses
 COPY generated-sources generated-sources
 COPY openapi openapi
 COPY scripts/GenerateDevJwtKeys.java scripts/GenerateDevJwtKeys.java
@@ -24,6 +26,8 @@ WORKDIR /app
 COPY --from=inspected /quarkus-app/ /app/
 COPY --from=build /key-tools/ /opt/key-tools/
 COPY docker/api/entrypoint.sh /opt/api-entrypoint.sh
+COPY LICENSE NOTICE /usr/share/licenses/vampiredatabase/
+COPY licenses/ /usr/share/licenses/vampiredatabase/licenses/
 
 EXPOSE 8080
 

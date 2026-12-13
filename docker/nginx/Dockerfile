@@ -8,4 +8,7 @@ COPY docker/nginx/prod-init.conf.template /opt/vampiredatabase/templates/prod-in
 
 RUN chmod +x /opt/vampiredatabase/entrypoint.sh
 
+COPY LICENSE NOTICE /usr/share/licenses/vampiredatabase/
+COPY licenses/ /usr/share/licenses/vampiredatabase/licenses/
+
 ENTRYPOINT ["/opt/vampiredatabase/entrypoint.sh"]

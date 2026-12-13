@@ -9,4 +9,7 @@ COPY docker/backup/send-heartbeat.sh /opt/vampiredatabase/backup/send-heartbeat.
 
 RUN chmod +x /opt/vampiredatabase/backup/*.sh
 
+COPY LICENSE NOTICE /usr/share/licenses/vampiredatabase/
+COPY licenses/ /usr/share/licenses/vampiredatabase/licenses/
+
 ENTRYPOINT ["/opt/vampiredatabase/backup/entrypoint.sh"]

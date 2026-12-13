@@ -31,6 +31,18 @@ def tar(entries):
 
 
 class DistributionTest(unittest.TestCase):
+    def test_private_badge_detected_after_rename_and_in_deleted_image_layer(self):
+        synthetic = b"synthetic-private-badge-for-regression-only"
+        digest = hashlib.sha256(synthetic).hexdigest()
+        with patch.object(distribution, "PRIVATE_BADGE_SHA256", {digest}):
+            for value, name in [(synthetic, "renamed.bin"),
+                                (jar("renamed.bin", synthetic), "app.jar"),
+                                (tar([("first/layer.tar", tar([("html/badge.png", synthetic)])),
+                                      ("second/layer.tar", tar([("html/.wh.badge.png", b"")]))]), "image.tar")]:
+                with self.subTest(name=name), self.assertRaises(distribution.UnsafeDistribution):
+                    distribution.Inspector().inspect(value, name)
+            distribution.Inspector().inspect(b"ordinary synthetic public badge", "badges/test.svg")
+
     def test_clean_nested_jar_and_public_key_are_allowed(self):
         data = jar("lib/app.jar", jar("keys/public.pem", b"-----BEGIN PUBLIC KEY-----\n" + b"A" * 128 + b"\n-----END PUBLIC KEY-----"))
         distribution.Inspector().inspect(data, "app.jar")
