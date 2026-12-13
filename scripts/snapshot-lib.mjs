@@ -170,6 +170,8 @@ export class SnapshotRunner {
       this.run('tar',['-xf',archive,'-C',target]);fs.unlinkSync(archive);
       state.workingTree=false;
     }
+    // Nested badge volumes need a mountpoint inside the read-only frontend bind.
+    if(fs.existsSync(path.join(target,'frontend')))fs.mkdirSync(path.join(target,'frontend/badges'),{recursive:true});
     const inspect=directory=>{for(const entry of fs.readdirSync(directory,{withFileTypes:true})){requireThat(!entry.isSymbolicLink(),'Code archive contains a symlink');if(entry.isDirectory())inspect(path.join(directory,entry.name));}};inspect(target);
     const sourceHashes=[];
     const fingerprint=directory=>{for(const entry of fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const file=path.join(directory,entry.name);if(entry.isDirectory())fingerprint(file);else sourceHashes.push([posix(path.relative(target,file)),hash(fs.readFileSync(file))]);}};

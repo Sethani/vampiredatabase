@@ -4,7 +4,18 @@ import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
+import {fileURLToPath} from 'node:url';
 import {SnapshotRunner, hash} from './snapshot-lib.mjs';
+
+test('a fresh checkout supports a badge mount beneath its read-only frontend bind', () => {
+  const frontend=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../frontend');
+  assert.equal(fs.statSync(path.join(frontend,'badges/.gitkeep')).size,0);
+  // No application server, ports, network or persistent volume: exercise the OCI mount itself.
+  execFileSync('docker',['run','--rm','--network','none','--entrypoint','/bin/true',
+    '--mount',`type=bind,source=${frontend},target=/usr/share/nginx/html,readonly`,
+    '--mount','type=tmpfs,target=/usr/share/nginx/html/badges','nginx:1.31-alpine'],
+    {stdio:'pipe',timeout:60000});
+});
 
 test('snapshot code excludes historical and local private badges; explicit assets remain private', () => {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'synthetic-badge-boundary-'));
@@ -22,7 +33,7 @@ test('snapshot code excludes historical and local private badges; explicit asset
       const state={directory:path.join(temporary,revision)}; fs.mkdirSync(state.directory);
       runner.makeCode(state,revision);
       assert(fs.existsSync(path.join(state.directory,'code/frontend/index.html')));
-      assert(!fs.existsSync(path.join(state.directory,'code/frontend/badges')));
+      assert.deepEqual(fs.readdirSync(path.join(state.directory,'code/frontend/badges')),[]);
       runner.seedAssets(state,null);
       assert.deepEqual(fs.readdirSync(path.join(state.directory,'seed-badges')),[]);
       assert.equal(state.assets.externalOnly,true);

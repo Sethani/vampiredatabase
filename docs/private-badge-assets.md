@@ -29,7 +29,9 @@ Private asset capture remains a separate approved read-only operation and never 
 
 ## Distribution and history
 
-`frontend/badges` is ignored in Git and Docker. Distribution inspection rejects the known removed
+Only an empty `frontend/badges/.gitkeep` mountpoint is tracked; image contents are ignored in Git
+and the whole directory is excluded from Docker contexts. Snapshot code exports recreate an empty
+mountpoint for nested badge volumes beneath their read-only frontend bind. Distribution inspection rejects the known removed
 image bytes in renamed members, nested archives and earlier image layers. Frontend images are
 inspected in both full and frontend CI. Fixtures contain only synthetic image data.
 

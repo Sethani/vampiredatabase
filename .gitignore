@@ -71,4 +71,5 @@ __pycache__/
 /.deployment-*
 
 # Private operational badge assets
-/frontend/badges/
+/frontend/badges/*
+!/frontend/badges/.gitkeep
