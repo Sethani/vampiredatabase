@@ -10,7 +10,7 @@ services:
       - "443:443"
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
-      - ./frontend/badges:/usr/share/nginx/html/badges
+      - ${BADGE_DATA_PATH:-./data/badges}:/usr/share/nginx/html/badges
       - letsencrypt-conf:/etc/letsencrypt
       - letsencrypt-www:/var/www/certbot
     environment:
@@ -38,7 +38,7 @@ services:
       CORS_ENABLED: "false"
       BADGE_STORAGE_DIRECTORY: frontend/badges
     volumes:
-      - ./frontend/badges:/app/frontend/badges
+      - ${BADGE_DATA_PATH:-./data/badges}:/app/frontend/badges
       # Preserve the approved runtime signing key when rolling back from tunnel to Certbot.
       - ${JWT_KEY_DIRECTORY:?Set JWT_KEY_DIRECTORY to a private key directory}:/run/jwt:ro
 

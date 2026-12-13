@@ -18,7 +18,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: production-deployment
+  group: production-deployment-security-v3
   cancel-in-progress: false
 
 jobs:
