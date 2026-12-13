@@ -71,9 +71,79 @@ jobs:
       - run: python -m unittest discover -s scripts -p 'test_ci_*.py' -v
       - run: python scripts/validate_metadata.py
 
-  snapshot:
+  frontend:
+    name: Frontend checks with verified backend
     needs: classification
-    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' }}
+    if: ${{ !cancelled() && needs.classification.outputs.tier == 'frontend' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      complete: ${{ steps.complete.outputs.complete }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select and load a trusted compatible backend
+        id: backend
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          base = event.get('pull_request', {}).get('base', {}).get('sha') if os.environ['GITHUB_EVENT_NAME'] == 'pull_request' else event.get('before')
+          folder = Path(os.environ['RUNNER_TEMP']) / 'trusted-frontend-policy'
+          folder.mkdir()
+          valid = isinstance(base, str) and re.fullmatch('[0-9a-f]{40}', base)
+          for name in ('ci_frontend.py', 'ci_policy.py', 'ci_evidence.py'):
+              if not valid:
+                  break
+              result = subprocess.run(['git', 'show', base + ':scripts/' + name], capture_output=True)
+              valid = result.returncode == 0
+              if valid:
+                  (folder / name).write_bytes(result.stdout)
+          if valid:
+              subprocess.run(['python3', str(folder / 'ci_frontend.py'), 'select'], check=True)
+          else:
+              print('No trusted frontend policy; execute full CI')
+          PY
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: ${{ steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Validate frontend and immutable image runner
+        if: ${{ steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
+        run: |
+          set -eu
+          npm ci
+          node --test scripts/test-browser-image.mjs
+          find frontend -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | while IFS= read -r -d '' file; do node --check "$file"; done
+          docker build -f docker/frontend/Dockerfile -t ci-vampire-frontend .
+          docker pull postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+          npx playwright install --with-deps chromium
+      - name: Run complete functional Chromium suite against selected backend
+        if: ${{ steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
+        env:
+          CI_BACKEND_IMAGE: ${{ steps.backend.outputs.image }}
+        run: |
+          test -n "$CI_BACKEND_IMAGE"
+          npm run browser:test
+      - name: Clean up only the frontend browser project
+        if: ${{ always() && steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
+        run: npm run browser:down
+      - name: Record verified frontend completion
+        id: complete
+        if: ${{ success() && steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
+        run: echo 'complete=true' >> "$GITHUB_OUTPUT"
+
+  snapshot:
+    needs: [classification, frontend]
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && (needs.frontend.result != 'success' || needs.frontend.outputs.complete != 'true') }}
     name: Snapshot browser reproduction (synthetic only)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -141,8 +211,8 @@ jobs:
           retention-days: 1
 
   database-access:
-    needs: classification
-    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' }}
+    needs: [classification, frontend]
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && (needs.frontend.result != 'success' || needs.frontend.outputs.complete != 'true') }}
     name: PostgreSQL administration and audit checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -215,8 +285,8 @@ jobs:
           retention-days: 1
 
   browser:
-    needs: classification
-    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' }}
+    needs: [classification, frontend]
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && (needs.frontend.result != 'success' || needs.frontend.outputs.complete != 'true') }}
     name: Synthetic Chromium smoke tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -265,6 +335,7 @@ jobs:
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
           set -eu
+          node --test scripts/test-browser-image.mjs
           node --test scripts/test-browser-output.mjs
           node --test scripts/test-offsite-backup.mjs
           node --test scripts/test-backup-notifications.mjs
@@ -290,10 +361,26 @@ jobs:
       - name: Clean up only the browser project
         if: ${{ always() && steps.evidence.outputs.reuse != 'true' }}
         run: npm run browser:down
+      - name: Export backend image
+        continue-on-error: true
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' && github.event_name == 'push' && contains(fromJSON('["dev-ben","dev-jen","testing"]'), github.ref_name) && github.run_attempt == 1 }}
+        run: python3 scripts/ci_frontend.py export
+      - name: Publish backend image
+        continue-on-error: true
+        if: ${{ success() && steps.evidence.outputs.reuse != 'true' && github.event_name == 'push' && contains(fromJSON('["dev-ben","dev-jen","testing"]'), github.ref_name) && github.run_attempt == 1 }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-backend-1
+          path: |
+            ${{ runner.temp }}/ci-backend/backend.tar.gz
+            ${{ runner.temp }}/ci-backend/manifest.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
 
   java:
-    needs: classification
-    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' }}
+    needs: [classification, frontend]
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && (needs.frontend.result != 'success' || needs.frontend.outputs.complete != 'true') }}
     name: Java build and tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -360,8 +447,8 @@ jobs:
           retention-days: 1
 
   docker:
-    needs: classification
-    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' }}
+    needs: [classification, frontend]
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && (needs.frontend.result != 'success' || needs.frontend.outputs.complete != 'true') }}
     name: Compose validation and image builds
     runs-on: ubuntu-latest
     timeout-minutes: 30
