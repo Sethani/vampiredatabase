@@ -4,11 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { prebuiltImage, prebuiltCompose, validatePrebuilt } from './browser-image.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const directory = path.join(root, '.browser-testing');
 const stateFile = path.join(directory, 'state.json');
 const command = process.argv[2];
+const backendImage = prebuiltImage(process.env.CI_BACKEND_IMAGE, process.env.CI);
 const valid = ['up', 'down', 'test', 'status', 'logs'];
 if (!valid.includes(command)) throw new Error(`Use: node scripts/browser-env.mjs ${valid.join('|')}`);
 
@@ -35,7 +37,8 @@ function readState() {
 }
 function compose(state, args, capture = false) {
   return run('docker', ['compose', '--project-directory', root, '--env-file', path.join(directory, 'empty.env'),
-    '-p', state.project, '-f', 'docker-compose.test.yml', '-f', 'docker-compose.browser.yml', ...args], capture);
+    '-p', state.project, '-f', 'docker-compose.test.yml', '-f', 'docker-compose.browser.yml',
+    ...(state.backendImage ? ['-f', path.join(directory, 'prebuilt.yml')] : []), ...args], capture);
 }
 function initialize() {
   fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
@@ -52,7 +55,8 @@ function initialize() {
     publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
   fs.writeFileSync(path.join(directory, 'keys/publicKey.pem'), keys.publicKey, { mode: 0o600 });
   fs.writeFileSync(path.join(directory, 'keys/privateKey.pem'), keys.privateKey, { mode: 0o600 });
-  const state = { root, project: `vampire-browser-${randomBytes(6).toString('hex')}` };
+  const state = { root, project: `vampire-browser-${randomBytes(6).toString('hex')}`, backendImage };
+  if (backendImage) fs.writeFileSync(path.join(directory, 'prebuilt.yml'), prebuiltCompose(backendImage), { mode: 0o600 });
   fs.writeFileSync(stateFile, JSON.stringify(state), { mode: 0o600 });
   return state;
 }
@@ -60,6 +64,7 @@ function validate(state) {
   compose(state, ['config', '--quiet']);
   // Validate the effective model, including future edits to the shared Test base.
   const model = JSON.parse(compose(state, ['config', '--format', 'json'], true));
+  if (state.backendImage) validatePrebuilt(model, prebuiltImage(state.backendImage, process.env.CI));
   assert.deepEqual(Object.keys(model.services).sort(), ['api', 'db', 'web']);
   assert.equal(model.services.db.ports?.length ?? 0, 0, 'Browser DB must not publish host ports');
   assert.equal(model.services.api.ports?.length ?? 0, 0, 'Browser API must not publish host ports');
@@ -93,7 +98,7 @@ function validate(state) {
 }
 async function start(state) {
   validate(state);
-  compose(state, ['up', '-d', '--build']);
+  compose(state, ['up', '-d', ...(state.backendImage ? ['--no-build', '--pull', 'never'] : ['--build'])]);
   // An API image rebuild can change its container IP while web is reused.
   compose(state, ['exec', '-T', 'web', 'nginx', '-t']);
   compose(state, ['exec', '-T', 'web', 'nginx', '-s', 'reload']);
@@ -133,6 +138,12 @@ try {
     if (command === 'test') {
       try {
         run(process.execPath, [path.join(root, 'node_modules/@playwright/test/cli.js'), 'test', ...process.argv.slice(3)]);
+        if (process.env.CI === 'true' && process.env.RUNNER_TEMP && !state.backendImage) {
+          const container = compose(state, ['ps', '-q', 'api'], true);
+          const image = run('docker', ['inspect', '--format', '{{.Image}}', container], true);
+          assert(/^sha256:[a-f0-9]{64}$/.test(image), 'Invalid tested backend image identity');
+          fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'ci-tested-backend-id'), image, { mode: 0o600 });
+        }
       } catch (error) {
         compose(state, ['logs', '--no-color', '--tail', '60', 'api', 'web']);
         throw error;

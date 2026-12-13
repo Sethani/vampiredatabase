@@ -77,7 +77,8 @@ class WorkflowContractTest(unittest.TestCase):
         text = (ROOT / ".github/workflows/ci.yml").read_text()
         workflow = yaml.load(text, Loader=yaml.BaseLoader)
         for job in ("java", "docker", "browser", "snapshot", "database-access"):
-            self.assertEqual("classification", workflow["jobs"][job]["needs"])
+            self.assertEqual(["classification", "frontend"], workflow["jobs"][job]["needs"])
+            self.assertIn("needs.frontend.outputs.complete != 'true'", workflow["jobs"][job]["if"])
             self.assertIn("!cancelled()", workflow["jobs"][job]["if"])
             self.assertIn("!= 'metadata'", workflow["jobs"][job]["if"])
         self.assertIn("base + ':scripts/ci_policy.py'", text)
@@ -117,12 +118,15 @@ class WorkflowContractTest(unittest.TestCase):
 
     def test_metadata_gate_preserves_runtime_route_and_health_before_marker(self):
         workflow = yaml.load((ROOT / ".github/workflows/deploy-production.yml").read_text(), Loader=yaml.BaseLoader)
-        config = workflow["jobs"]["validate-config"]
+        config = workflow["jobs"]["deploy-vps"]
         self.assertEqual("release-policy", config["needs"])
         self.assertIn("runtime_required == 'true'", config["if"])
-        self.assertIn("head.ref == 'testing'", config["if"])
-        for job in ("deploy", "deploy-runner", "deploy-vps"):
-            self.assertEqual("validate-config", workflow["jobs"][job]["needs"])
+        self.assertEqual("production", config["environment"])
+        self.assertNotIn("deploy-runner", workflow["jobs"])
+        self.assertNotIn("secrets.", json.dumps(workflow["jobs"]["release-policy"]))
+        source = json.dumps(config)
+        self.assertIn("DEPLOYED_APPLICATION_SHA", source)
+        self.assertIn("deployment skipped", source)
         operator = (ROOT / "scripts/deploy-vps.sh").read_text()
         self.assertLess(operator.index("cloudflared tunnel --metrics"), operator.index('deployment_state.py" write'))
         self.assertIn('deployment_state.py" read', operator)

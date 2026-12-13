@@ -15,13 +15,16 @@ public class PostgresTestResource implements QuarkusTestResourceLifecycleManager
 
   private PostgreSQLContainer<?> postgres;
   private Path badgeDirectory;
+  private Path keyDirectory;
 
   @Override
   public Map<String, String> start() {
     try {
       badgeDirectory = Files.createTempDirectory("vampiredatabase-test-badges");
       activeBadgeDirectory = badgeDirectory;
-    } catch (IOException exception) {
+      keyDirectory = Files.createTempDirectory("vampiredatabase-test-keys");
+      TestKeyPair.write(keyDirectory);
+    } catch (Exception exception) {
       throw new IllegalStateException("Failed to create test badge directory", exception);
     }
 
@@ -37,7 +40,9 @@ public class PostgresTestResource implements QuarkusTestResourceLifecycleManager
         "quarkus.datasource.username", postgres.getUsername(),
         "quarkus.datasource.password", postgres.getPassword(),
         "quarkus.flyway.migrate-at-start", "true",
-        "app.badges.directory", badgeDirectory.toString());
+        "app.badges.directory", badgeDirectory.toString(),
+        "mp.jwt.verify.publickey.location", "file:" + keyDirectory.resolve("publicKey.pem"),
+        "smallrye.jwt.sign.key.location", "file:" + keyDirectory.resolve("privateKey.pem"));
   }
 
   @Override
@@ -52,6 +57,12 @@ public class PostgresTestResource implements QuarkusTestResourceLifecycleManager
       }
     }
     activeBadgeDirectory = null;
+    if (keyDirectory != null) {
+      try (Stream<Path> paths = Files.walk(keyDirectory)) {
+        paths.sorted(java.util.Comparator.reverseOrder()).forEach(this::deleteQuietly);
+      } catch (IOException ignored) {
+      }
+    }
   }
 
   private void deleteQuietly(Path path) {
