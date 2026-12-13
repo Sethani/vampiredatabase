@@ -26,6 +26,8 @@ npm run snapshot:inspect -- --account account-001
 
 This opens Chromium in a new browser context, logs in with that profile's test-only password and blocks requests outside the snapshot origin. Closing Chromium leaves the server running. Use a separate private browser window/profile for manual access too: refresh-cookie names are shared by the existing application across local ports. Production's public domain remains separate. The UI shows a persistent LOCAL SNAPSHOT notice.
 
+Bug reports ask for the **application username used when the problem occurred**, which may differ from the GitHub reporter. Match that username privately to its alias in the restored account file, then use that alias for `snapshot:inspect` and targeted `snapshot:test` runs. Preserve the restored user's permissions, security grants and activity flag; do not replace them with an administrator's access. If the username is unknown, the account is absent, or relevant grants changed after the backup, record that limitation and clarify/select an appropriate backup before claiming an equivalent replay. Never ask for production passwords, reset a production account or enable an inactive account to reproduce a report.
+
 ## Code and assets
 
 By default the code is a private Git archive of local `origin/production`. You can select `--revision COMMIT_SHA`. `--revision working-tree` copies the current build inputs (including local fixes) without `.env`, backup files, runtime secrets, private snapshot data or embedded signing keys. The state records the selected commit, a content fingerprint and whether local working-tree code was used. No branch or shared checkout is switched/reset.

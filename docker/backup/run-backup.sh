@@ -2,6 +2,13 @@
 
 set -eu
 
+scheduled=false
+case "$#:${1:-}" in
+  0:) ;;
+  1:--scheduled) scheduled=true ;;
+  *) echo 'Usage: run-backup.sh [--scheduled]' >&2; exit 64 ;;
+esac
+
 DB_HOST=${DB_HOST:-db}
 DB_PORT=${DB_PORT:-5432}
 DB_NAME=${DB_NAME:-vampiredatabase}
@@ -53,7 +60,11 @@ total_backups=$(find "$BACKUP_DIR" -maxdepth 1 -type f -name "$FILE_PREFIX-*.dum
 excess_backups=$((total_backups - RETENTION_COUNT))
 
 if [ "$excess_backups" -gt 0 ]; then
-  find "$BACKUP_DIR" -maxdepth 1 -type f -name "$FILE_PREFIX-*.dump" ! -name "*.in-progress.dump" | sort | head -n "$excess_backups" | while IFS= read -r old_backup; do
+  # Exclude this run before selecting deletions: random suffixes can sort the
+  # new archive first when several backups complete within the same second.
+  find "$BACKUP_DIR" -maxdepth 1 -type f -name "$FILE_PREFIX-*.dump" ! -name "*.in-progress.dump" | sort | while IFS= read -r candidate; do
+    if [ "$candidate" != "$FINAL_FILE" ]; then printf '%s\n' "$candidate"; fi
+  done | head -n "$excess_backups" | while IFS= read -r old_backup; do
     if [ -n "$old_backup" ] && [ "$old_backup" != "$FINAL_FILE" ]; then
       rm -f "$old_backup"
     fi
@@ -61,3 +72,9 @@ if [ "$excess_backups" -gt 0 ]; then
 fi
 
 echo "Created backup: $FINAL_FILE"
+if [ "$scheduled" = true ]; then
+  script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+  if ! "$script_dir/send-heartbeat.sh"; then
+    echo 'Backup completed; monitoring heartbeat was not delivered.' >&2
+  fi
+fi

@@ -10,6 +10,7 @@ if [ "$operation" = check ]; then
   compose config --quiet
   git rev-parse --is-inside-work-tree
   docker volume inspect "$(database_volume)" --format '{{.Name}}'
+  python3 "$ROOT/scripts/deployment_state.py" read --root "$ROOT"
   exit 0
 fi
 [ "$operation" = deploy ] || exit 64
@@ -44,3 +45,4 @@ done
 [ "$ready" = true ] || { echo 'Nginx/API readiness failed' >&2; exit 1; }
 compose exec -T cloudflared cloudflared tunnel --metrics 127.0.0.1:2000 ready
 compose ps
+python3 "$ROOT/scripts/deployment_state.py" write --root "$ROOT"

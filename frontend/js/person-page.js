@@ -26,6 +26,82 @@ const infoList = document.getElementById("person-info-list");
 const tagList = document.getElementById("person-tag-list");
 const boonList = document.getElementById("person-boon-list");
 const eventList = document.getElementById("person-event-list");
+const attendanceForm = document.getElementById("person-attendance-form");
+const attendanceFields = document.getElementById("person-attendance-fields");
+const attendanceEvent = document.getElementById("person-attendance-event");
+const attendanceRegistered = document.getElementById("person-attendance-registered");
+const attendanceHospitality = document.getElementById("person-attendance-hospitality");
+const attendanceComment = document.getElementById("person-attendance-comment");
+const attendanceStatus = document.getElementById("person-attendance-status");
+let attendanceEvents = [];
+let personEvents = [];
+
+attendanceEvent.addEventListener("change", fillAttendanceEditor);
+attendanceRegistered.addEventListener("change", updateAttendanceControls);
+attendanceForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!attendanceEvent.value || !canEditBoonsAndEvents()) return;
+    attendanceFields.disabled = true;
+    attendanceStatus.textContent = translateLabel(t, "saving-attendance", "Saving attendance...");
+    try {
+        const updated = await eventApi.saveAttendance(attendanceEvent.value, personId, {
+            attending: attendanceRegistered.checked,
+            hospitalityGranted: attendanceHospitality.checked,
+            hospitalityComment: attendanceComment.value.trim() || null
+        });
+        attendanceEvents = attendanceEvents.map(item => item.event.entityId === updated.event.entityId ? updated : item);
+        personEvents = personEvents.filter(item => item.event.entityId !== updated.event.entityId);
+        if (updated.event.hostId === personId || attendanceFor(updated)) personEvents.push(updated);
+        renderEvents(personEvents, personId);
+        fillAttendanceEditor();
+        attendanceStatus.textContent = translateLabel(t, "attendance-saved", "Attendance saved.");
+    } catch (error) {
+        attendanceStatus.textContent = error.message || translateLabel(t, "attendance-error", "Attendance could not be saved.");
+    } finally {
+        attendanceFields.disabled = false;
+    }
+});
+
+function attendanceFor(item) {
+    return item?.participants?.find(entry => entry.participant.participantEntityId === personId)?.participant;
+}
+
+function updateAttendanceControls() {
+    attendanceHospitality.disabled = !attendanceRegistered.checked;
+    attendanceComment.disabled = !attendanceRegistered.checked;
+}
+
+function fillAttendanceEditor() {
+    const item = attendanceEvents.find(item => item.event.entityId === attendanceEvent.value);
+    const participant = attendanceFor(item);
+    attendanceRegistered.checked = Boolean(participant);
+    attendanceHospitality.checked = participant ? participant.hospitalityGranted : true;
+    attendanceComment.value = participant?.hospitalityComment || "";
+    updateAttendanceControls();
+}
+
+async function loadAttendance(id) {
+    try {
+        personEvents = await eventApi.listByPerson(id);
+        renderEvents(personEvents, id);
+        if (canEditBoonsAndEvents()) {
+            attendanceEvents = await eventApi.list();
+            attendanceEvent.replaceChildren(new Option(translateLabel(t, "select-attendance-event", "Select an event"), ""));
+            sortEvents(attendanceEvents).forEach(item => attendanceEvent.appendChild(
+                new Option(`${formatDate(item.event.eventDate)} — ${item.event.name}`, item.event.entityId)));
+            attendanceForm.classList.remove("hidden");
+            fillAttendanceEditor();
+        }
+    } catch (error) {
+        attendanceStatus.textContent = error.message || translateLabel(t, "attendance-load-error", "Event attendance could not be loaded.");
+    }
+}
+
+function sortEvents(events) {
+    return [...events].sort((a, b) => String(b.event.eventDate || "").localeCompare(String(a.event.eventDate || ""))
+        || String(a.event.name).localeCompare(String(b.event.name)));
+}
+
 const actionBar = document.getElementById("person-action-bar");
 
 const [infoTypes, tagDefinitions] = await Promise.all([
@@ -53,14 +129,13 @@ async function loadPerson(id) {
         : translateLabel(t, "current-visible-information-relationships", "Current visible information and relationships.");
 
     try {
-        const [person, boons, events] = await Promise.all([
+        const [person, boons] = await Promise.all([
             personApi.get(id, { query: { recursionDepth: 1 } }),
-            boonApi.listByPerson(id).catch(() => []),
-            eventApi.listByHost(id).catch(() => [])
+            boonApi.listByPerson(id).catch(() => [])
         ]);
         renderPerson(person);
         renderBoons(boons || [], id);
-        renderEvents(events || [], id);
+        await loadAttendance(id);
         setStatus("", false);
     } catch (error) {
         renderEmptyState();
@@ -164,7 +239,7 @@ function renderEvents(events, currentPersonId) {
         return;
     }
 
-    events.forEach((item) => eventList.appendChild(renderEventCard(item, currentPersonId)));
+    sortEvents(events).forEach((item) => eventList.appendChild(renderEventCard(item, currentPersonId)));
 }
 
 function renderTagNode(tag) {
@@ -264,6 +339,30 @@ function renderEventCard(item, currentPersonId) {
     }
 
     article.appendChild(heading);
+    if (item.event.hostId === currentPersonId) {
+        article.appendChild(createMetaLine(translateLabel(t, "host", "Host")));
+    }
+    const attendance = attendanceFor(item);
+    if (attendance) {
+        article.appendChild(createMetaLine(translateLabel(t, "attendance-registered", "Registered as guest")));
+        article.appendChild(createMetaLine(attendance.hospitalityGranted
+            ? translateLabel(t, "hospitality-granted", "Hospitality granted")
+            : translateLabel(t, "hospitality-denied", "Hospitality denied")));
+        if (attendance.hospitalityComment) article.appendChild(createMetaLine(attendance.hospitalityComment));
+    }
+    if (canEditBoonsAndEvents()) {
+        const editAttendance = document.createElement("button");
+        editAttendance.type = "button";
+        editAttendance.className = "quiet-button";
+        editAttendance.textContent = translateLabel(t, "edit-attendance", "Edit attendance");
+        editAttendance.addEventListener("click", () => {
+            attendanceEvent.value = item.event.entityId;
+            fillAttendanceEditor();
+            attendanceEvent.focus();
+            attendanceForm.scrollIntoView({block: "nearest"});
+        });
+        article.appendChild(editAttendance);
+    }
     article.appendChild(createMetaLine(
         `${translateLabel(t, "event-date", "Event date")}: ${formatDate(item.event?.eventDate)}`
     ));

@@ -57,6 +57,12 @@ public class EventParticipantRepository
     return findAllByRelation(dsl, EVENT_ENTITY_ID_FIELD, eventEntityId, callerUserId);
   }
 
+  public List<EventParticipantVersion> findCurrentByParticipantId(
+      DSLContext dsl, UUID participantEntityId, UUID callerUserId) {
+    return findCurrentByRelation(
+        dsl, PARTICIPANT_ENTITY_ID_FIELD, participantEntityId, callerUserId);
+  }
+
   public List<EventParticipantVersion> findCurrentByParticipantIdAnyAccess(
       DSLContext dsl, UUID participantEntityId) {
     return dsl.select(selectFields())

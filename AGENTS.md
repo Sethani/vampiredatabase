@@ -5,7 +5,8 @@
 - Ben's development and ordinary automated maintenance (including Dependabot version updates): dev-ben.
 - Jen's development: dev-jen. Preserve Jen's independent work; do not merge it elsewhere until explicitly approved.
 - Integrate approved development changes via pull requests into testing, then run CI and acceptance tests.
-- Release only by an explicitly owner-approved pull request from testing into production. Never push directly to production or testing, never merge a development or Dependabot branch directly into production, and never auto-merge a release without approval.
+- Application, CI, dependency and infrastructure releases require an explicitly owner-approved pull request from testing into production. Never push directly to production or testing, never merge a development or Dependabot branch containing application work directly into production, and never auto-merge without approval except for the verified metadata-only exception below.
+- Metadata-only exception (#80), once activated through its approved full release: a dedicated branch based on production may target production directly only when the complete diff is positively classified metadata-only, lightweight validation passes and the no-application-deployment decision is verified. The owner grants standing authorization to create and merge these eligible pull requests without additional human confirmation, including metadata-only synchronization PRs into testing and development branches. Recheck the complete diff and successful checks against the current target immediately before merging; if eligibility, validation or no-deploy behavior is uncertain, stop and request approval. Do not bypass checks, directly push to protected workflow branches, or merge unrelated work. It must not deploy the application. Follow [docs/ci-tiers.md](docs/ci-tiers.md); unknown/mixed changes and changes to this file use full CI. Frontend-only changes still use full CI and the ordinary release route until #81/#82 are separately implemented and approved.
 - Sync shared fixes from production/testing back into the development branches using ordinary merges, preserving unique work. Do not force-push, reset shared history, or delete permanent branches.
 
 ## Validation
@@ -19,7 +20,7 @@
 ## Production safety
 
 - Production is hosted on the Debian VPS; see docs/vps-migration.md for the current runbook (older Windows instructions are rollback/legacy).
-- Deployment runs after a merged same-repository testing-to-production PR or an explicit manual workflow operation; a direct production push is not a deployment trigger. Do not change production refs, Actions deployment settings, secrets, or live services without explicit owner approval.
+- Deployment runs after a merged same-repository testing-to-production PR or an explicit manual workflow operation; a direct production push is not a deployment trigger. Do not change production refs, Actions deployment settings, secrets, or live services without explicit owner approval, except for production ref changes through the verified metadata-only pull request exception above.
 - Never run down -v, volume pruning, destructive database commands or legacy import against production. Preserve database volumes, badges, backups, JWT keys and tunnel identity.
 - Never start a second connector for an independent production database. Never commit or print real .env values, credentials or private keys.
 - Use project-scoped Compose commands; do not disturb other VPS projects.
@@ -44,6 +45,8 @@
 - Cleanup only through `snapshot:down`; `--pending` removes an interrupted new preparation while preserving the previous active copy. Never prune global Docker resources or touch the existing Dev/Test/tunnel projects. Java/API behavior changes still require normal unit/integration verification.
 
 ## Offsite backups (#41)
+
+- Independent heartbeat monitoring (#61): read [docs/backup-monitoring.md](docs/backup-monitoring.md). Only successful scheduled VPS backups may ping the daily check; manual/deployment runs must not. Laptop success requires a verified archive with source age at most 36 hours, while its external absence alert is seven days. Never print ping URLs or add provider management keys to runtime/CI. Monitoring failure must preserve backup success, retention and current security. Use only a separate temporary check for synthetic live email tests; keep #61 open until real scheduled delivery and both-recipient failure/recovery email acceptance.
 
 - Read [docs/offsite-backup.md](docs/offsite-backup.md). The installed laptop task maintains one newest verified database dump in OneDrive; it does not change VPS retention or historical migration archives.
 - Run `node --test scripts/test-offsite-backup.mjs` for synthetic regression checks. CI must never run the live puller or task installer.

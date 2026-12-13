@@ -547,6 +547,436 @@ class EventResourceTest {
         .body("person.displayName", containsInAnyOrder("Citizen Name", "Prince Name"));
   }
 
+  @Test
+  void domainInclusionUsesCurrentLifecycleStateAndPreservesManualAttendance() {
+    UUID domainCategory = insertIndexCategory("domain");
+    UUID domain = insertIndexTag("utrecht", domainCategory, null);
+    UUID citizen = insertIndexTag("citizen", insertIndexCategory("citizen_status"), domainCategory);
+    UUID lifecycle = insertIndexCategory("Active");
+    UUID died = insertIndexTag("died", lifecycle, null);
+    UUID left = insertIndexTag("left", lifecycle, null);
+    UUID inert = insertIndexTag("inert", lifecycle, null);
+    UUID unrelatedDied = insertIndexTag("died", insertIndexCategory("unrelated"), null);
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "lifecycle-keeper", "secret123", null, Set.of("Keeper"), Set.of());
+    AuthenticatedUser actor =
+        new AuthenticatedUser(
+            userId, "lifecycle-keeper", "Keeper", "EN", null, "business", true, Set.of("Keeper"));
+    UUID eligible = createDomainPerson(actor, domain, true);
+    // Duplicate direct/related memberships must yield only one new attendance row.
+    tagService.create(
+        actor, new TagWriteRequest(citizen, eligible, null, domain, null, null, false));
+    createDomainPerson(actor, domain, false);
+    UUID manual = createDomainPerson(actor, domain, true);
+    tagService.create(actor, new TagWriteRequest(died, manual, null, null, null, null, false));
+    for (UUID status : new UUID[] {died, left, inert}) {
+      UUID excluded = createDomainPerson(actor, domain, true);
+      tagService.create(
+          actor, new TagWriteRequest(status, excluded, null, null, null, null, false));
+    }
+    UUID former = createDomainPerson(actor, domain, true);
+    var oldStatus =
+        tagService.create(actor, new TagWriteRequest(died, former, null, null, null, null, false));
+    tagService.update(
+        actor,
+        oldStatus.entityId(),
+        new TagWriteRequest(died, former, null, null, null, null, false, false));
+    UUID inactive = createDomainPerson(actor, domain, true);
+    tagService.create(
+        actor, new TagWriteRequest(inert, inactive, null, null, null, null, false, false));
+    UUID unrelated = createDomainPerson(actor, domain, true);
+    tagService.create(
+        actor, new TagWriteRequest(unrelatedDied, unrelated, null, null, null, null, false));
+    UUID ownerId = UUID.randomUUID();
+    insertUser(ownerId, "lifecycle-owner", "secret123", null, Set.of("Owner"), Set.of());
+    AuthenticatedUser owner =
+        new AuthenticatedUser(
+            ownerId, "lifecycle-owner", "Owner", "EN", null, "business", true, Set.of("Owner"));
+    UUID hiddenPrivateStatus = createDomainPerson(actor, domain, true);
+    tagService.create(
+        owner, new TagWriteRequest(died, hiddenPrivateStatus, null, null, null, null, true));
+    UUID hiddenSecuredStatus = createDomainPerson(actor, domain, true);
+    UUID security = insertSecurityTag("Secret lifecycle");
+    tagService.create(
+        owner, new TagWriteRequest(left, hiddenSecuredStatus, null, null, null, security, false));
+    UUID hiddenDomain = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    tagService.create(
+        owner, new TagWriteRequest(domain, hiddenDomain, null, null, null, null, true));
+    UUID host = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    UUID event =
+        eventService
+            .create(
+                actor,
+                new EventWriteRequest(
+                    "Lifecycle regression",
+                    null,
+                    LocalDate.of(2026, 12, 10),
+                    null,
+                    null,
+                    insertDomainTag(),
+                    host,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false))
+            .entityId();
+    String token = loginAndGetAccessToken("lifecycle-keeper", "secret123");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            new nl.sol.vampiredatabase.event.model.EventParticipantsWriteRequest(
+                java.util.List.of(
+                    new nl.sol.vampiredatabase.event.model.EventParticipantEntryWriteRequest(
+                        manual, false, "Manually invited"))))
+        .put("/api/event/{id}/participants", event)
+        .then()
+        .statusCode(200);
+    for (int attempt = 0; attempt < 2; attempt++) {
+      given()
+          .auth()
+          .oauth2(token)
+          .post("/api/event/{id}/participants/domain/{domainId}", event, domain)
+          .then()
+          .statusCode(200)
+          .body("$", hasSize(7))
+          .body(
+              "participant.participantEntityId",
+              containsInAnyOrder(
+                  eligible.toString(),
+                  former.toString(),
+                  inactive.toString(),
+                  unrelated.toString(),
+                  manual.toString(),
+                  hiddenPrivateStatus.toString(),
+                  hiddenSecuredStatus.toString()))
+          .body(
+              "find { it.participant.participantEntityId == '"
+                  + manual
+                  + "' }.participant.hospitalityGranted",
+              equalTo(false))
+          .body(
+              "find { it.participant.participantEntityId == '"
+                  + manual
+                  + "' }.participant.hospitalityComment",
+              equalTo("Manually invited"));
+    }
+    given()
+        .auth()
+        .oauth2(token)
+        .get("/api/event/{id}", event)
+        .then()
+        .statusCode(200)
+        .body("event.hostId", equalTo(host.toString()));
+  }
+
+  @Test
+  void personAttendanceSharesRecordsWithEventEditorAndPreservesHostAndOtherGuests() {
+    var f = attendanceFixture();
+    String path = "/api/event/" + f.event() + "/attendance/" + f.person();
+    given()
+        .auth()
+        .oauth2(f.token())
+        .contentType(ContentType.JSON)
+        .body(
+            "{\"participants\":[{\"participantId\":\""
+                + f.host()
+                + "\",\"hospitalityGranted\":false}]}")
+        .put("/api/event/{id}/participants", f.event())
+        .then()
+        .statusCode(200);
+    for (int i = 0; i < 2; i++) {
+      given()
+          .auth()
+          .oauth2(f.token())
+          .contentType(ContentType.JSON)
+          .body(
+              "{\"attending\":true,\"hospitalityGranted\":true,\"hospitalityComment\":\"Welcome\"}")
+          .put(path)
+          .then()
+          .statusCode(200)
+          .body("participants", hasSize(2))
+          .body("event.hostId", equalTo(f.host().toString()));
+    }
+    given()
+        .auth()
+        .oauth2(f.token())
+        .get("/api/event/person/{id}", f.person())
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(1))
+        .body("event.entityId", containsInAnyOrder(f.event().toString()));
+    org.junit.jupiter.api.Assertions.assertEquals(1, attendanceVersions(f.person()));
+    given()
+        .auth()
+        .oauth2(f.token())
+        .contentType(ContentType.JSON)
+        .body(
+            "{\"attending\":true,\"hospitalityGranted\":false,\"hospitalityComment\":\"Updated\"}")
+        .put(path)
+        .then()
+        .statusCode(200)
+        .body("participants", hasSize(2))
+        .body(
+            "participants.find { it.participant.participantEntityId == '"
+                + f.person()
+                + "' }.participant.hospitalityComment",
+            equalTo("Updated"));
+    org.junit.jupiter.api.Assertions.assertEquals(2, attendanceVersions(f.person()));
+    given()
+        .auth()
+        .oauth2(f.token())
+        .get("/api/event/{id}/participants", f.event())
+        .then()
+        .statusCode(200)
+        .body(
+            "find { it.participant.participantEntityId == '"
+                + f.person()
+                + "' }.participant.hospitalityGranted",
+            equalTo(false));
+    given()
+        .auth()
+        .oauth2(f.token())
+        .contentType(ContentType.JSON)
+        .body(
+            "{\"participants\":[{\"participantId\":\""
+                + f.person()
+                + "\",\"hospitalityGranted\":true,\"hospitalityComment\":\"Event editor\"}]}")
+        .put("/api/event/{id}/participants", f.event())
+        .then()
+        .statusCode(200);
+    given()
+        .auth()
+        .oauth2(f.token())
+        .get("/api/event/person/{id}", f.person())
+        .then()
+        .statusCode(200)
+        .body("[0].participants[0].participant.hospitalityComment", equalTo("Event editor"));
+    given()
+        .auth()
+        .oauth2(f.token())
+        .contentType(ContentType.JSON)
+        .body("{\"attending\":false}")
+        .put(path)
+        .then()
+        .statusCode(200)
+        .body("participants", hasSize(0))
+        .body("event.hostId", equalTo(f.host().toString()));
+    given()
+        .auth()
+        .oauth2(f.token())
+        .get("/api/event/person/{id}", f.person())
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(0));
+    // Host-only events remain visible even after attendance is removed.
+    given()
+        .auth()
+        .oauth2(f.token())
+        .get("/api/event/person/{id}", f.host())
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(1));
+  }
+
+  @Test
+  void attendanceRequiresEventEditPermissionAndVisiblePersonAndEvent() {
+    var f = attendanceFixture();
+    UUID readerId = UUID.randomUUID();
+    insertUser(readerId, "attendance-reader", "secret123", null, Set.of("Read"), Set.of());
+    UUID writerId = UUID.randomUUID();
+    insertUser(writerId, "attendance-writer", "secret123", null, Set.of("Read", "Write"), Set.of());
+    for (String user : new String[] {"attendance-reader", "attendance-writer"}) {
+      given()
+          .auth()
+          .oauth2(loginAndGetAccessToken(user, "secret123"))
+          .contentType(ContentType.JSON)
+          .body("{\"attending\":true}")
+          .put("/api/event/{id}/attendance/{person}", f.event(), f.person())
+          .then()
+          .statusCode(403);
+    }
+    UUID security = insertSecurityTag("Attendance secret");
+    dsl.insertInto(table(name("user_data_security")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+        .values(UUID.randomUUID(), f.actor().id(), security)
+        .execute();
+    UUID hidden =
+        personService.create(f.actor(), new PersonWriteRequest(security, false)).entityId();
+    dsl.deleteFrom(table(name("user_data_security")))
+        .where(field(name("user_id"), UUID.class).eq(f.actor().id()))
+        .execute();
+    given()
+        .auth()
+        .oauth2(f.token())
+        .get("/api/event/person/{id}", hidden)
+        .then()
+        .statusCode(org.hamcrest.Matchers.anyOf(equalTo(403), equalTo(404)));
+    given()
+        .auth()
+        .oauth2(f.token())
+        .contentType(ContentType.JSON)
+        .body("{\"attending\":true}")
+        .put("/api/event/{id}/attendance/{person}", f.event(), hidden)
+        .then()
+        .statusCode(org.hamcrest.Matchers.anyOf(equalTo(403), equalTo(404)));
+    UUID privateEvent =
+        eventService
+            .create(
+                f.actor(),
+                new EventWriteRequest(
+                    "Private attendance",
+                    null,
+                    LocalDate.of(2026, 12, 10),
+                    null,
+                    null,
+                    null,
+                    f.host(),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    true))
+            .entityId();
+    given()
+        .auth()
+        .oauth2(f.token())
+        .contentType(ContentType.JSON)
+        .body("{\"attending\":true}")
+        .put("/api/event/{id}/attendance/{person}", privateEvent, f.person())
+        .then()
+        .statusCode(200);
+    String reader = loginAndGetAccessToken("attendance-reader", "secret123");
+    given()
+        .auth()
+        .oauth2(reader)
+        .get("/api/event/person/{id}", f.person())
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(0));
+    // Another Keeper still cannot modify a private event owned by somebody else.
+    UUID otherId = UUID.randomUUID();
+    insertUser(otherId, "attendance-other", "secret123", null, Set.of("Read", "Keeper"), Set.of());
+    given()
+        .auth()
+        .oauth2(loginAndGetAccessToken("attendance-other", "secret123"))
+        .contentType(ContentType.JSON)
+        .body("{\"attending\":true}")
+        .put("/api/event/{id}/attendance/{person}", privateEvent, f.person())
+        .then()
+        .statusCode(403);
+    given()
+        .auth()
+        .oauth2(f.token())
+        .contentType(ContentType.JSON)
+        .body("{}")
+        .put("/api/event/{id}/attendance/{person}", f.event(), f.person())
+        .then()
+        .statusCode(400);
+    given()
+        .auth()
+        .oauth2(f.token())
+        .contentType(ContentType.JSON)
+        .body("null")
+        .put("/api/event/{id}/attendance/{person}", f.event(), f.person())
+        .then()
+        .statusCode(400);
+    given()
+        .auth()
+        .oauth2(f.token())
+        .contentType(ContentType.JSON)
+        .body("{\"attending\":true}")
+        .put("/api/event/{id}/attendance/{person}", f.event(), UUID.randomUUID())
+        .then()
+        .statusCode(404);
+  }
+
+  @Test
+  void concurrentAttendanceRegistrationDoesNotCreateDuplicateRecords() {
+    var f = attendanceFixture();
+    var calls =
+        java.util.stream.IntStream.range(0, 3)
+            .mapToObj(
+                i ->
+                    java.util.concurrent.CompletableFuture.supplyAsync(
+                        () ->
+                            given()
+                                .auth()
+                                .oauth2(f.token())
+                                .contentType(ContentType.JSON)
+                                .body("{\"attending\":true,\"hospitalityGranted\":true}")
+                                .put("/api/event/{id}/attendance/{person}", f.event(), f.person())
+                                .statusCode()))
+            .toList();
+    calls.forEach(call -> org.junit.jupiter.api.Assertions.assertEquals(200, call.join()));
+    org.junit.jupiter.api.Assertions.assertEquals(1, attendanceVersions(f.person()));
+    given()
+        .auth()
+        .oauth2(f.token())
+        .get("/api/event/person/{id}", f.person())
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(1));
+  }
+
+  private int attendanceVersions(UUID person) {
+    return dsl.fetchCount(
+        dsl.selectFrom(table(name("event_participant")))
+            .where(field(name("participant_entity_id"), UUID.class).eq(person)));
+  }
+
+  private AttendanceFixture attendanceFixture() {
+    UUID userId = UUID.randomUUID();
+    insertUser(userId, "attendance-keeper", "secret123", null, Set.of("Read", "Keeper"), Set.of());
+    var actor =
+        new AuthenticatedUser(
+            userId,
+            "attendance-keeper",
+            "Keeper",
+            "EN",
+            null,
+            "business",
+            true,
+            Set.of("Read", "Keeper"));
+    UUID host = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    UUID person = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    UUID event =
+        eventService
+            .create(
+                actor,
+                new EventWriteRequest(
+                    "Attendance regression",
+                    null,
+                    LocalDate.of(2026, 12, 10),
+                    null,
+                    null,
+                    null,
+                    host,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false))
+            .entityId();
+    return new AttendanceFixture(
+        actor, host, person, event, loginAndGetAccessToken("attendance-keeper", "secret123"));
+  }
+
+  private record AttendanceFixture(
+      AuthenticatedUser actor, UUID host, UUID person, UUID event, String token) {}
+
+  private UUID createDomainPerson(AuthenticatedUser actor, UUID domain, boolean current) {
+    UUID person = personService.create(actor, new PersonWriteRequest(null, false)).entityId();
+    tagService.create(
+        actor, new TagWriteRequest(domain, person, null, null, null, null, false, current));
+    return person;
+  }
+
   private void insertUser(
       UUID userId,
       String username,

@@ -6,6 +6,8 @@ This does not change VPS backup generation/retention or delete the separate `Vam
 
 ## Installed laptop workflow
 
+Optional independent email alerts for missed VPS/laptop heartbeats are described in [backup-monitoring.md](backup-monitoring.md). The laptop external alert allows seven days offline; source freshness and existing quiet Windows notifications retain their 36-hour policy. Monitoring failure never changes backup exit codes.
+
 The scheduled action uses `wscript.exe` to start PowerShell hidden from the outset, avoiding the console flash possible with a direct PowerShell action. It waits for completion and returns the backup exit code so scheduled retries still work.
 
 `VampireDatabaseOffsiteBackup` runs as the normal signed-in laptop user, without elevation or a stored Windows password. It runs at sign-in and every eight hours, with missed-start catch-up enabled and two five-minute retries after failure. The first periodic trigger is one minute after installation; installation also requests an immediate run. It is allowed on battery and does not wake the laptop. The laptop must be signed in, online and connected to Tailscale. If it is unavailable, the previous verified copy remains and the next available run catches up. The VPS schedule was verified as daily at 03:15 container time.

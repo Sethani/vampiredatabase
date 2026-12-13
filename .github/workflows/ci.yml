@@ -15,7 +15,64 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  classification:
+    name: Classify complete change set
+    runs-on: ubuntu-latest
+    outputs:
+      tier: ${{ steps.policy.outputs.tier }}
+      effective_tier: ${{ steps.policy.outputs.effective_tier }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Run policy from trusted base, not proposed code
+        id: policy
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          name = os.environ['GITHUB_EVENT_NAME']
+          base = event.get('pull_request', {}).get('base', {}).get('sha') if name == 'pull_request' else event.get('before') if name == 'push' else None
+          trusted = None
+          if isinstance(base, str) and re.fullmatch('[0-9a-f]{40}', base) and base != '0' * 40:
+              result = subprocess.run(['git', 'show', base + ':scripts/ci_policy.py'], capture_output=True)
+              if result.returncode == 0:
+                  trusted = Path(os.environ['RUNNER_TEMP']) / 'trusted-ci-policy.py'
+                  trusted.write_bytes(result.stdout)
+          if trusted is None:
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  output.write('tier=full\neffective_tier=full\n')
+              print('No trusted base policy available; full CI required')
+          else:
+              subprocess.run(['python', str(trusted), '--repo', '.'], check=True)
+          PY
+
+  metadata:
+    name: Policy and metadata validation
+    needs: classification
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --disable-pip-version-check PyYAML==6.0.4
+      - run: python -m unittest discover -s scripts -p 'test_ci_*.py' -v
+      - run: python scripts/validate_metadata.py
+
   snapshot:
+    needs: classification
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' }}
     name: Snapshot browser reproduction (synthetic only)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -32,6 +89,8 @@ jobs:
       - run: node scripts/test-snapshot-env.mjs
 
   database-access:
+    needs: classification
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' }}
     name: PostgreSQL administration and audit checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -48,9 +107,13 @@ jobs:
       - run: python3 scripts/test-database-rotation.py
       - run: python3 scripts/test-database-hardening.py
       - run: python3 scripts/test-backup-reader.py
+      - run: python3 scripts/test-backup-scheduled.py
+      - run: python3 scripts/test-backup-monitoring.py
       - run: python3 scripts/test-postgres-upgrade.py --docker
 
   browser:
+    needs: classification
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' }}
     name: Synthetic Chromium smoke tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -66,13 +129,17 @@ jobs:
       - run: node --test scripts/test-browser-output.mjs
       - run: node --test scripts/test-offsite-backup.mjs
       - run: node --test scripts/test-backup-notifications.mjs
+      - run: node --test scripts/test-backup-heartbeat.mjs
+      - run: node --test scripts/test-offsite-heartbeat-cli.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run browser:test
       - name: Clean up only the browser project
-        if: always()
+        if: ${{ !cancelled() }}
         run: npm run browser:down
 
   java:
+    needs: classification
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' }}
     name: Java build and tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -89,6 +156,8 @@ jobs:
         run: mvn -B -ntp -DskipITs=false verify
 
   docker:
+    needs: classification
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' }}
     name: Compose validation and image builds
     runs-on: ubuntu-latest
     timeout-minutes: 30

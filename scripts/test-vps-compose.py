@@ -99,6 +99,22 @@ class VpsComposeTest(unittest.TestCase):
         self.assertEqual(model['services']['db'],self.vps['services']['db'])
         self.assertEqual(model['volumes'],self.vps['volumes'])
 
+    def test_monitoring_only_adds_a_backup_secret_and_environment_pointer(self):
+        with tempfile.TemporaryDirectory(prefix='synthetic-monitoring-compose-') as directory:
+            file=Path(directory)/'empty.env';file.write_text('')
+            model=render(BASE_FILES+['docker-compose.vps.yml','docker-compose.monitoring.yml'],file)
+        for service in ('db','api','web','cloudflared'):
+            self.assertEqual(model['services'][service],self.vps['services'][service])
+        self.assertEqual(model['volumes'],self.vps['volumes'])
+        self.assertEqual(model['networks'],self.vps['networks'])
+        backup=model['services']['backup']
+        self.assertEqual(backup['environment'].pop('BACKUP_HEARTBEAT_URL_FILE'),'/run/secrets/vps-backup-heartbeat')
+        secret=backup.pop('secrets')
+        self.assertEqual(len(secret),1)
+        self.assertEqual(secret[0]['source'],'vps-backup-heartbeat')
+        self.assertIn(secret[0]['target'],['vps-backup-heartbeat','/run/secrets/vps-backup-heartbeat'])
+        self.assertEqual(backup,self.vps['services']['backup'])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
