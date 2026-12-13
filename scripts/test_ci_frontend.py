@@ -16,6 +16,7 @@ import zipfile
 import yaml
 import ci_frontend as frontend
 import ci_evidence as evidence
+from ci_test_fixtures import EPOCH, install
 from ci_policy import classify
 from test_ci_policy import Repository
 
@@ -47,6 +48,7 @@ class ImageProvenanceTest(unittest.TestCase):
         self.now = dt.datetime(2026, 12, 13, 1, tzinfo=dt.timezone.utc)
         self.run = run_fixture()
         self.jobs = jobs_fixture()
+        install(self, self.run, "e" * 40)
 
     def test_only_complete_fresh_trusted_full_runs_supply_images(self):
         self.assertTrue(frontend.trusted_full_run(self.run, self.jobs, self.now))
@@ -77,9 +79,10 @@ class CompatibilityTest(Repository):
         self.source = self.change("src/main/App.java", "backend")
         self.run = dict(run_fixture(), head_sha=self.source)
         self.artifact = dict(name=frontend.ARTIFACT, expired=False, workflow_run={"id": 100}, id=50)
+        install(self, self.run, self.git("rev-parse", self.source + "^{tree}"))
 
     def manifest(self, sha, archive_digest="c" * 64):
-        return dict(version=1, source=sha, tree=self.git("rev-parse", sha + "^{tree}"), run_id=100,
+        return dict(version=2, epoch=EPOCH, source=sha, tree=self.git("rev-parse", sha + "^{tree}"), run_id=100,
                     backend_key=frontend.backend_key(self.root, sha), image=IMAGE, archive_sha256=archive_digest)
 
     def test_html_js_css_assets_and_metadata_preserve_backend_compatibility(self):
@@ -103,7 +106,7 @@ class CompatibilityTest(Repository):
         candidate = self.change("frontend/a.html", "website")
         manifest = self.manifest(self.source)
         for field, value in [("source", candidate), ("tree", "0" * 40), ("backend_key", "0" * 64),
-                             ("image", "app:latest"), ("archive_sha256", "bad"), ("run_id", 200), ("version", 2)]:
+                             ("image", "app:latest"), ("archive_sha256", "bad"), ("run_id", 200), ("version", 3), ("epoch", "pre-rewrite")]:
             with self.assertRaises(ValueError):
                 frontend.validate_manifest(self.root, dict(manifest, **{field: value}), self.run, self.artifact, candidate)
         for field, value in [("name", "untrusted"), ("expired", True), ("workflow_run", {"id": 200})]:
@@ -194,7 +197,8 @@ class FrontendWorkflowTest(unittest.TestCase):
             self.assertIn("needs.frontend.outputs.complete != 'true'", job["if"])
             self.assertIn("needs.frontend.result != 'success'", job["if"])
         publisher = {step.get("name"): step for step in workflow["jobs"]["browser"]["steps"]}
-        self.assertIn("github.event_name == 'push'", publisher["Publish backend image"]["if"])
+        self.assertIn("pull_request", publisher["Publish backend image"]["if"])
+        self.assertIn("steps.backend_export.outcome == 'success'", publisher["Publish backend image"]["if"])
         self.assertEqual("true", publisher["Publish backend image"]["continue-on-error"])
         self.assertIn("ci_frontend.py export", publisher["Export backend image"]["run"])
 
@@ -220,7 +224,7 @@ class FrontendWorkflowTest(unittest.TestCase):
             (root / "scripts").mkdir()
             helper = root / "scripts/ci_frontend.py"
             helper.write_text("import os\nwith open(os.environ['GITHUB_OUTPUT'], 'a') as f: f.write('ready=false\\n')\n")
-            for name in ("ci_policy.py", "ci_evidence.py", "check-distribution.py"):
+            for name in ("ci_policy.py", "ci_evidence.py", "ci_proof.py", "check-distribution.py"):
                 (root / "scripts" / name).write_text("# synthetic trusted dependency\n")
             git("add", ".")
             git("commit", "-qm", "trusted")

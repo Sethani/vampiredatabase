@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "evidence_epoch": "security-v2-20261213",
+  "approval_actors": ["Sethani"],
+  "integration_branches": ["testing", "production"],
+  "development_branches": ["dev-ben", "dev-jen"]
+}

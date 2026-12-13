@@ -1,0 +1,11 @@
+# Informational review requests. Exact owner authorization is enforced by the App;
+# native self-review requirements are deliberately not used as an owner lockout.
+/.github/workflows/ @Sethani
+/.github/ci-security.json @Sethani
+/.github/CODEOWNERS @Sethani
+/scripts/ @Sethani
+/docker/ @Sethani
+/docker-compose*.yml @Sethani
+/pom.xml @Sethani
+/package*.json @Sethani
+/AGENTS.md @Sethani

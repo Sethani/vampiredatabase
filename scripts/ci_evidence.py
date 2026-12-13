@@ -14,7 +14,9 @@ import urllib.request
 import urllib.parse
 import zipfile
 
-VERSION = 1
+import ci_proof
+
+VERSION = 2
 MAX_AGE = dt.timedelta(hours=6)
 DEADLINE = float("inf")
 BRANCHES = {"dev-ben", "dev-jen", "testing"}
@@ -68,10 +70,9 @@ def eligible(event_name, event, base, head, repo="."):
         return False
     if not base or base == "0" * 40:
         return False
-    # Check the whole prospective merge tree against its trusted target, rather
-    # than the PR head diff. Workflow/policy changes must execute fresh suites.
-    paths = command("git", "-C", str(repo), "diff", "--name-only", base, head, "--", ".github/workflows", "scripts", ".github/actions").splitlines()
-    return not paths
+    # Reuse requires independent App certification below, including approved policy identity.
+    # A policy change can reuse an identical certified execution; it cannot certify itself.
+    return True
 
 
 def resolve_image(image):
@@ -117,11 +118,15 @@ def fingerprint(suite):
 def verified(record, run, artifact, jobs, expected, now):
     """All provenance/coverage comes from GitHub, never just artifact assertions."""
     suite = expected["suite"]
-    if run.get("status") != "completed" or run.get("conclusion") != "success" or run.get("event") != "push":
-        return False
-    if run.get("head_branch") not in BRANCHES or run.get("head_repository", {}).get("full_name") != os.environ["GITHUB_REPOSITORY"]:
+    if run.get("status") != "completed" or run.get("conclusion") != "success":
         return False
     if run.get("path") != ".github/workflows/ci.yml" or run.get("run_attempt") != 1:
+        return False
+    try:
+        certified = ci_proof.certified(api, run, expected["epoch"], now)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        return False
+    if certified["tree"] != expected["tree"] or not ci_proof.executed(certified, suite, expected["fingerprint"]):
         return False
     age = now - stamp(run["created_at"])
     if not dt.timedelta(0) <= age <= MAX_AGE:
@@ -130,9 +135,9 @@ def verified(record, run, artifact, jobs, expected, now):
         return False
     if artifact.get("workflow_run", {}).get("id") != run["id"]:
         return False
-    if any(record.get(k) != expected[k] for k in ("version", "suite", "tree", "fingerprint")):
+    if any(record.get(k) != expected[k] for k in ("version", "epoch", "suite", "tree", "fingerprint")):
         return False
-    if record.get("run_id") != run["id"] or record.get("sha") != run["head_sha"] or record.get("executed") is not True:
+    if record.get("run_id") != run["id"] or record.get("sha") != certified["checkout_sha"] or record.get("executed") is not True:
         return False
     matching = [j for j in jobs if j["name"] == SUITES[suite]]
     if len(matching) != 1 or matching[0].get("conclusion") != "success":
@@ -141,16 +146,16 @@ def verified(record, run, artifact, jobs, expected, now):
     return all(steps.get(n) == "success" for n in ("Prepare execution inputs", "Execute suite", "Record executed evidence", "Publish executed evidence"))
 
 
-def read_record(artifact):
+def read_record(artifact, member="evidence.json"):
     if artifact.get("size_in_bytes", 1_000_001) > 1_000_000:
         raise ValueError("oversized evidence")
     raw = download(artifact["id"])
     if "sha256:" + hashlib.sha256(raw).hexdigest() != artifact.get("digest"):
         raise ValueError("artifact digest mismatch")
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-        if archive.namelist() != ["evidence.json"] or archive.getinfo("evidence.json").file_size > 16000:
+        if archive.namelist() != [member] or archive.getinfo(member).file_size > 16000:
             raise ValueError("unexpected evidence archive")
-        return json.loads(archive.read("evidence.json"))
+        return json.loads(archive.read(member))
 
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
@@ -177,16 +182,17 @@ def download(artifact_id):
 def lookup(expected):
     now = dt.datetime.now(dt.timezone.utc)
     # Bounded lookup; missed/parallel evidence costs execution, never correctness.
-    runs = api("actions/workflows/ci.yml/runs?event=push&status=success&per_page=20")["workflow_runs"]
+    runs = api("actions/workflows/ci.yml/runs?status=success&per_page=20")["workflow_runs"]
     for run in runs:
         if run["id"] == int(os.environ["GITHUB_RUN_ID"]) or run.get("run_attempt") != 1:
             continue
         if now - stamp(run["created_at"]) > MAX_AGE:
             continue
-        if run.get("head_branch") not in BRANCHES or run.get("head_repository", {}).get("full_name") != os.environ["GITHUB_REPOSITORY"]:
+        try:
+            proof = ci_proof.certified(api, run, expected["epoch"], now)
+        except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
             continue
-        source_tree = api("git/commits/" + run["head_sha"])["tree"]["sha"]
-        if source_tree != expected["tree"]:
+        if proof["tree"] != expected["tree"] or not ci_proof.executed(proof, expected["suite"], expected["fingerprint"]):
             continue
         artifacts = api(f"actions/runs/{run['id']}/artifacts?per_page=100")["artifacts"]
         matches = [a for a in artifacts if a["name"] == f"ci-evidence-{expected['suite']}-1"]
@@ -196,6 +202,9 @@ def lookup(expected):
         record = read_record(artifact)
         jobs = api(f"actions/runs/{run['id']}/attempts/1/jobs?per_page=100")["jobs"]
         if verified(record, run, artifact, jobs, expected, now):
+            folder = Path(os.environ["RUNNER_TEMP"]) / ("ci-evidence-" + expected["suite"])
+            folder.mkdir(exist_ok=True)
+            (folder / "reuse.json").write_text(json.dumps({**expected, "source_run_id": run["id"]}), encoding="utf-8")
             return run["html_url"]
     return None
 
@@ -231,9 +240,10 @@ def main():
         sha = command("git", "rev-parse", "HEAD")
         state["tree"] = command("git", "rev-parse", "HEAD^{tree}")
         if args.operation == "lookup" and not eligible(name, event, base, sha):
-            reason = "manual, external, unavailable base or CI-policy change: execute fresh"
+            reason = "manual, external or unavailable base: execute fresh"
             raise ValueError("fresh execution required")
         state = {"version": VERSION, "suite": args.suite, "tree": command("git", "rev-parse", "HEAD^{tree}"),
+                 "epoch": ci_proof.config()["evidence_epoch"],
                  "sha": sha, "run_id": int(os.environ["GITHUB_RUN_ID"]), "fingerprint": fingerprint(args.suite)}
         pending.write_text(json.dumps(state), encoding="utf-8")
         if args.operation == "prepare":
