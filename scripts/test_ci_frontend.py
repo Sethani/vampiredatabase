@@ -163,10 +163,13 @@ class FrontendWorkflowTest(unittest.TestCase):
         steps = {step.get("name"): step for step in gate["steps"]}
         self.assertIn("success()", steps["Record verified frontend completion"]["if"])
         self.assertIn("steps.backend.outputs.ready == 'true'", steps["Record verified frontend completion"]["if"])
+        self.assertIn("steps.backend.outcome == 'success'", steps["Record verified frontend completion"]["if"])
+        self.assertIn('test -n "$CI_BACKEND_IMAGE"', steps["Run complete functional Chromium suite against selected backend"]["run"])
         for suite in evidence.SUITES:
             job = workflow["jobs"][suite]
             self.assertEqual(["classification", "frontend"], job["needs"])
             self.assertIn("needs.frontend.outputs.complete != 'true'", job["if"])
+            self.assertIn("needs.frontend.result != 'success'", job["if"])
         publisher = {step.get("name"): step for step in workflow["jobs"]["browser"]["steps"]}
         self.assertIn("github.event_name == 'push'", publisher["Publish backend image"]["if"])
         self.assertEqual("true", publisher["Publish backend image"]["continue-on-error"])

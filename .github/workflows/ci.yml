@@ -112,12 +112,12 @@ jobs:
               print('No trusted frontend policy; execute full CI')
           PY
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: ${{ steps.backend.outputs.ready == 'true' }}
+        if: ${{ steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
         with:
           node-version: '24'
           cache: npm
       - name: Validate frontend and immutable image runner
-        if: ${{ steps.backend.outputs.ready == 'true' }}
+        if: ${{ steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
         run: |
           set -eu
           npm ci
@@ -127,21 +127,23 @@ jobs:
           docker pull postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
           npx playwright install --with-deps chromium
       - name: Run complete functional Chromium suite against selected backend
-        if: ${{ steps.backend.outputs.ready == 'true' }}
+        if: ${{ steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
         env:
           CI_BACKEND_IMAGE: ${{ steps.backend.outputs.image }}
-        run: npm run browser:test
+        run: |
+          test -n "$CI_BACKEND_IMAGE"
+          npm run browser:test
       - name: Clean up only the frontend browser project
-        if: ${{ always() && steps.backend.outputs.ready == 'true' }}
+        if: ${{ always() && steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
         run: npm run browser:down
       - name: Record verified frontend completion
         id: complete
-        if: ${{ success() && steps.backend.outputs.ready == 'true' }}
+        if: ${{ success() && steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
         run: echo 'complete=true' >> "$GITHUB_OUTPUT"
 
   snapshot:
     needs: [classification, frontend]
-    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && needs.frontend.outputs.complete != 'true' }}
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && (needs.frontend.result != 'success' || needs.frontend.outputs.complete != 'true') }}
     name: Snapshot browser reproduction (synthetic only)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -210,7 +212,7 @@ jobs:
 
   database-access:
     needs: [classification, frontend]
-    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && needs.frontend.outputs.complete != 'true' }}
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && (needs.frontend.result != 'success' || needs.frontend.outputs.complete != 'true') }}
     name: PostgreSQL administration and audit checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -284,7 +286,7 @@ jobs:
 
   browser:
     needs: [classification, frontend]
-    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && needs.frontend.outputs.complete != 'true' }}
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && (needs.frontend.result != 'success' || needs.frontend.outputs.complete != 'true') }}
     name: Synthetic Chromium smoke tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -378,7 +380,7 @@ jobs:
 
   java:
     needs: [classification, frontend]
-    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && needs.frontend.outputs.complete != 'true' }}
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && (needs.frontend.result != 'success' || needs.frontend.outputs.complete != 'true') }}
     name: Java build and tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -446,7 +448,7 @@ jobs:
 
   docker:
     needs: [classification, frontend]
-    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && needs.frontend.outputs.complete != 'true' }}
+    if: ${{ !cancelled() && needs.classification.outputs.effective_tier != 'metadata' && (needs.frontend.result != 'success' || needs.frontend.outputs.complete != 'true') }}
     name: Compose validation and image builds
     runs-on: ubuntu-latest
     timeout-minutes: 30
