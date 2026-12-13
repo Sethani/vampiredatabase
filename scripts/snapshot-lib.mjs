@@ -160,7 +160,13 @@ export class SnapshotRunner {
       const archive=path.join(state.directory,'code.tar');
       // Resolve existing paths so historical source revisions need not contain newer build helpers.
       // Private imports and signing material are never needed by snapshot reproduction.
-      const selected=this.run('git',['ls-tree','-r','--name-only',state.codeRevision,'--',...buildPaths]).split('\n').filter(name=>name&&!name.startsWith('src/main/resources/keys/')&&!name.startsWith('src/main/resources/db/migration/seed/'));
+      const listed=paths=>this.run('git',['ls-tree','--name-only',state.codeRevision,'--',...paths]).split('\n').filter(Boolean);
+      // Archive whole safe subtrees rather than thousands of file arguments (Windows command limit).
+      const main=listed(['src/main/']).filter(name=>name!=='src/main/resources');
+      const resources=listed(['src/main/resources/']).filter(name=>!['src/main/resources/keys','src/main/resources/db'].includes(name));
+      const database=listed(['src/main/resources/db/']).filter(name=>!['src/main/resources/db/migration','src/main/resources/db/snapshot'].includes(name));
+      const migrations=listed(['src/main/resources/db/migration/']).filter(name=>name!=='src/main/resources/db/migration/seed');
+      const selected=[...listed(buildPaths.filter(name=>name!=='src/main')),...main,...resources,...database,...migrations];
       this.run('git',['archive','--format=tar','--output',archive,state.codeRevision,'--',...selected]);
       this.run('tar',['-xf',archive,'-C',target]);fs.unlinkSync(archive);
       state.workingTree=false;
