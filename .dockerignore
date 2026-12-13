@@ -45,3 +45,6 @@ src/main/resources/db/migration/seed
 .backup-monitoring-active
 /.deployed-application.json
 /.deployment-*
+
+# Private operational badge assets
+frontend/badges
