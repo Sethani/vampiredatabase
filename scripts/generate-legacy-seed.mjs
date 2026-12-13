@@ -4,17 +4,19 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const inputPath = path.join(repoRoot, "temp", "bencolijn_nl_hermod.sql");
-const outputPath = path.join(
-  repoRoot,
-  "src",
-  "main",
-  "resources",
-  "db",
-  "migration",
-  "seed",
-  "V1__import_legacy_dump.sql"
-);
+let inputPath;
+let outputPath;
+
+function externalPath(value) {
+  const resolved = fs.realpathSync(value);
+  for (let current = resolved; ; current = path.dirname(current)) {
+    if (fs.existsSync(path.join(current, '.git')) || current === repoRoot) {
+      throw new Error('Private imports must stay outside Git checkouts');
+    }
+    if (path.dirname(current) === current) break;
+  }
+  return resolved;
+}
 
 const OLD_OPEN_END = "9999-12-31 00:00:00+00";
 const IMPORTED_AT = "2026-03-23 00:00:00+00";
@@ -217,6 +219,20 @@ const directionalRelationshipPairs = new Map([
 ]);
 
 function main() {
+  const args = process.argv.slice(2);
+  if (args.length !== 4 || args[0] !== '--input' || args[2] !== '--output-directory') {
+    throw new Error('Usage: node scripts/generate-legacy-seed.mjs --input PRIVATE_DUMP --output-directory PRIVATE_DIRECTORY');
+  }
+  inputPath = externalPath(args[1]);
+  const outputDirectory = externalPath(args[3]);
+  if (!fs.statSync(inputPath).isFile() || !fs.statSync(outputDirectory).isDirectory()) {
+    throw new Error('Expected an external input file and existing protected output directory');
+  }
+  outputPath = path.join(outputDirectory, 'V1__import_legacy_dump.sql');
+  const correctionPath = path.join(outputDirectory, 'V2__convert_legacy_private_security_to_privacy.sql');
+  if (fs.existsSync(outputPath) || fs.existsSync(correctionPath)) {
+    throw new Error('Refusing to overwrite an existing migration chain');
+  }
   const sql = fs.readFileSync(inputPath, "utf8");
   const tables = parseInsertStatements(sql);
   const securityTypes = indexBy(tables.aa_security_types ?? [], "security_type_id");
@@ -525,9 +541,11 @@ function main() {
     securityNamesUsed: [...tagSecurityNamesUsed].sort(),
   });
 
-  fs.writeFileSync(outputPath, rendered, "utf8");
+  fs.writeFileSync(outputPath, rendered, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+  fs.copyFileSync(path.join(repoRoot, 'scripts/legacy-import/V2__convert_legacy_private_security_to_privacy.sql'), correctionPath, fs.constants.COPYFILE_EXCL);
+  fs.chmodSync(correctionPath, 0o600);
 
-  console.log(`Generated ${path.relative(repoRoot, outputPath)}`);
+  console.log('Generated external migration chain; no database connection was made');
   console.log(`Legacy users: ${users.length}`);
   console.log(`Legacy persons: ${personRows.length}`);
   console.log(`Legacy infos imported: ${infoRows.length}`);
@@ -1310,4 +1328,10 @@ function dedupeBy(rows, keyFn) {
   return deduped;
 }
 
-main();
+try {
+  main();
+} catch (error) {
+  // Parsing errors must not echo source rows or credentials.
+  console.error(error.message.startsWith('Usage:') ? error.message : 'Legacy conversion failed; check external paths, input format and existing output files');
+  process.exitCode = 1;
+}

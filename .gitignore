@@ -59,6 +59,10 @@ __pycache__/
 # Portable production runtime storage
 /data/
 /secrets/
+/private-import/
+/src/main/resources/keys/
+/src/main/resources/db/migration/seed/
+/temp/*.sql
 /.deploy.lock
 /.vps-migration-active
 /.vps-active
