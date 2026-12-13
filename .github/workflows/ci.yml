@@ -89,6 +89,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Verify reusable suite evidence
+        continue-on-error: true
         id: evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -110,7 +111,7 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                   output.write('reuse=false\n')
               print('No trusted evidence policy; execute fresh')
-              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'snapshot'], check=True)
+              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'snapshot'], check=False, env=dict(os.environ, GITHUB_OUTPUT=os.devnull))
           PY
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
@@ -118,12 +119,14 @@ jobs:
           set -eu
           node scripts/test-snapshot-env.mjs
       - name: Record executed evidence
+        continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/ci_evidence.py record --suite snapshot
       - name: Publish executed evidence
+        continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -149,6 +152,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Verify reusable suite evidence
+        continue-on-error: true
         id: evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -170,7 +174,7 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                   output.write('reuse=false\n')
               print('No trusted evidence policy; execute fresh')
-              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'database-access'], check=True)
+              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'database-access'], check=False, env=dict(os.environ, GITHUB_OUTPUT=os.devnull))
           PY
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
@@ -184,12 +188,14 @@ jobs:
           python3 scripts/test-backup-monitoring.py
           python3 scripts/test-postgres-upgrade.py --docker
       - name: Record executed evidence
+        continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/ci_evidence.py record --suite database-access
       - name: Publish executed evidence
+        continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -216,6 +222,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Verify reusable suite evidence
+        continue-on-error: true
         id: evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -237,7 +244,7 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                   output.write('reuse=false\n')
               print('No trusted evidence policy; execute fresh')
-              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'browser'], check=True)
+              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'browser'], check=False, env=dict(os.environ, GITHUB_OUTPUT=os.devnull))
           PY
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
@@ -250,12 +257,14 @@ jobs:
           node --test scripts/test-offsite-heartbeat-cli.mjs
           npm run browser:test
       - name: Record executed evidence
+        continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/ci_evidence.py record --suite browser
       - name: Publish executed evidence
+        continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -284,6 +293,7 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Verify reusable suite evidence
+        continue-on-error: true
         id: evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -305,7 +315,7 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                   output.write('reuse=false\n')
               print('No trusted evidence policy; execute fresh')
-              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'java'], check=True)
+              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'java'], check=False, env=dict(os.environ, GITHUB_OUTPUT=os.devnull))
           PY
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
@@ -313,12 +323,14 @@ jobs:
           set -eu
           mvn -B -ntp -DskipITs=false verify
       - name: Record executed evidence
+        continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/ci_evidence.py record --suite java
       - name: Publish executed evidence
+        continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -345,6 +357,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Verify reusable suite evidence
+        continue-on-error: true
         id: evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -366,12 +379,11 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                   output.write('reuse=false\n')
               print('No trusted evidence policy; execute fresh')
-              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'docker'], check=True)
+              subprocess.run(['python3', 'scripts/ci_evidence.py', 'prepare', '--suite', 'docker'], check=False, env=dict(os.environ, GITHUB_OUTPUT=os.devnull))
           PY
       - name: Execute suite
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
         run: |
-          set -eu
           set -eu
           docker compose -p ci-dev -f docker-compose.dev.yml config --quiet
           docker compose -p ci-test -f docker-compose.test.yml config --quiet
@@ -384,12 +396,14 @@ jobs:
           docker compose -p ci-vps -f docker-compose.tunnel.yml -f docker-compose.tunnel-container.yml -f docker-compose.vps.yml pull web db cloudflared
           docker build --build-arg POSTGRES_IMAGE=postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411 -f docker/backup/Dockerfile -t ci-vampire-backup-pg18 .
       - name: Record executed evidence
+        continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/ci_evidence.py record --suite docker
       - name: Publish executed evidence
+        continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

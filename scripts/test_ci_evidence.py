@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
+import urllib.request
 
 import yaml
 import ci_evidence as evidence
@@ -85,15 +86,22 @@ class EvidenceTest(unittest.TestCase):
             return stream.getvalue()
         raw = archive("evidence.json", json.dumps(self.record))
         self.artifact.update(size_in_bytes=len(raw), digest="sha256:" + hashlib.sha256(raw).hexdigest())
-        with patch("ci_evidence.subprocess.check_output", return_value=raw):
+        with patch("ci_evidence.download", return_value=raw):
             self.assertEqual(self.record, evidence.read_record(self.artifact))
             self.artifact["digest"] = "sha256:" + "0" * 64
             with self.assertRaises(ValueError):
                 evidence.read_record(self.artifact)
         raw = archive("../evidence.json", "{}")
         self.artifact["digest"] = "sha256:" + hashlib.sha256(raw).hexdigest()
-        with patch("ci_evidence.subprocess.check_output", return_value=raw), self.assertRaises(ValueError):
+        with patch("ci_evidence.download", return_value=raw), self.assertRaises(ValueError):
             evidence.read_record(self.artifact)
+
+    def test_artifact_redirect_drops_token_and_requires_https(self):
+        request = urllib.request.Request("https://api.github.com/archive", headers={"Authorization": "Bearer synthetic"})
+        redirected = evidence.SafeRedirect().redirect_request(request, None, 302, "Found", {}, "https://storage.example.invalid/archive")
+        self.assertIsNone(redirected.get_header("Authorization"))
+        with self.assertRaises(ValueError):
+            evidence.SafeRedirect().redirect_request(request, None, 302, "Found", {}, "http://storage.example.invalid/archive")
 
     def test_lookup_compares_candidate_tree_not_commit_sha_and_ignores_concurrent_run(self):
         def api(path):

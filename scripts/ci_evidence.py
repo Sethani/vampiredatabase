@@ -1,5 +1,6 @@
 """Conservative, non-transitive reuse of same-repository CI suite evidence."""
 import argparse
+import concurrent.futures
 import datetime as dt
 import hashlib
 import io
@@ -8,6 +9,8 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import urllib.request
+import urllib.parse
 import zipfile
 
 VERSION = 1
@@ -25,6 +28,12 @@ SUITES = {
 IMAGES = ["postgres:17-alpine", "postgres:18-alpine", "nginx:1.27-alpine",
           "nginx:1.31-alpine", "maven:3.9.11-eclipse-temurin-25",
           "eclipse-temurin:25-jre", "testcontainers/ryuk:0.12.0", "alpine:3.17"]
+PINNED = [
+    "postgres:17-alpine@sha256:6f30057d31f5861b66f3545d4821f987aacf1dd920765f0acadea0c58ff975b1",
+    "postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411",
+    "nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae",
+    "cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254",
+]
 
 
 def command(*args):
@@ -56,6 +65,17 @@ def eligible(event_name, event, base, head, repo="."):
     return not paths
 
 
+def resolve_image(image):
+    resolved = command("docker", "buildx", "imagetools", "inspect", image, "--format", "{{.Manifest.Digest}}")
+    if not re.fullmatch("sha256:[0-9a-f]{64}", resolved):
+        raise ValueError("unresolved image")
+    local = subprocess.run(["docker", "image", "inspect", image, "--format", "{{json .RepoDigests}}"],
+                           capture_output=True, text=True, timeout=30)
+    if local.returncode == 0 and not any(d.endswith("@" + resolved) for d in json.loads(local.stdout) or []):
+        raise ValueError("local tag differs from registry resolution")
+    return image, resolved
+
+
 def fingerprint(suite):
     if not os.environ.get("ImageVersion") or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
         raise ValueError("unidentified runner image")
@@ -72,15 +92,8 @@ def fingerprint(suite):
                         ("docker", "compose", "version")]],
               "packages": command("dpkg-query", "-W", "-f=${Package}=${Version}\n"),
               "images": {}, "apt": {}}
-    for image in IMAGES:
-        resolved = command("docker", "buildx", "imagetools", "inspect", image, "--format", "{{.Manifest.Digest}}")
-        if not re.fullmatch("sha256:[0-9a-f]{64}", resolved):
-            raise ValueError("unresolved image")
-        values["images"][image] = resolved
-        local = subprocess.run(["docker", "image", "inspect", image, "--format", "{{json .RepoDigests}}"],
-                               capture_output=True, text=True, timeout=30)
-        if local.returncode == 0 and not any(d.endswith("@" + resolved) for d in json.loads(local.stdout) or []):
-            raise ValueError("local tag differs from registry resolution")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+        values["images"] = dict(executor.map(resolve_image, IMAGES + PINNED))
     for path in sorted(Path("/var/lib/apt/lists").glob("*")):
         if path.is_file() and path.name != "lock":
             values["apt"][path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -122,14 +135,34 @@ def verified(record, run, artifact, jobs, expected, now):
 def read_record(artifact):
     if artifact.get("size_in_bytes", 1_000_001) > 1_000_000:
         raise ValueError("oversized evidence")
-    raw = subprocess.check_output(["gh", "api", "repos/" + os.environ["GITHUB_REPOSITORY"] +
-                                   f"/actions/artifacts/{artifact['id']}/zip"], timeout=60)
+    raw = download(artifact["id"])
     if "sha256:" + hashlib.sha256(raw).hexdigest() != artifact.get("digest"):
         raise ValueError("artifact digest mismatch")
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         if archive.namelist() != ["evidence.json"] or archive.getinfo("evidence.json").file_size > 16000:
             raise ValueError("unexpected evidence archive")
         return json.loads(archive.read("evidence.json"))
+
+
+class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, message, headers, new_url):
+        if urllib.parse.urlsplit(new_url).scheme != "https":
+            raise ValueError("insecure artifact redirect")
+        result = super().redirect_request(request, fp, code, message, headers, new_url)
+        # GitHub redirects the archive to signed storage; never forward its token.
+        result.remove_header("Authorization")
+        return result
+
+
+def download(artifact_id):
+    url = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{int(artifact_id)}/zip"
+    request = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                                                 "User-Agent": "vampiredatabase-ci-evidence"})
+    with urllib.request.build_opener(SafeRedirect()).open(request, timeout=60) as response:
+        raw = response.read(1_000_001)
+    if len(raw) > 1_000_000:
+        raise ValueError("oversized archive response")
+    return raw
 
 
 def lookup(expected):
