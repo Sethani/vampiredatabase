@@ -29,7 +29,7 @@ SUITES = {
 # this inventory or its consumers require fresh CI, never inherited evidence.
 IMAGES = ["postgres:17-alpine", "postgres:18-alpine", "nginx:1.27-alpine",
           "nginx:1.31-alpine", "maven:3.9.11-eclipse-temurin-25",
-          "eclipse-temurin:25-jre", "testcontainers/ryuk:0.12.0", "alpine:3.17"]
+          "eclipse-temurin:25-jre", "python:3.13-alpine", "testcontainers/ryuk:0.12.0", "alpine:3.17"]
 PINNED = [
     "postgres:17-alpine@sha256:6f30057d31f5861b66f3545d4821f987aacf1dd920765f0acadea0c58ff975b1",
     "postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411",

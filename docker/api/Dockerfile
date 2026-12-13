@@ -7,16 +7,24 @@ COPY mvnw.cmd mvnw.cmd
 COPY pom.xml pom.xml
 COPY generated-sources generated-sources
 COPY openapi openapi
-COPY scripts scripts
+COPY scripts/GenerateDevJwtKeys.java scripts/GenerateDevJwtKeys.java
 COPY src src
 
 RUN mvn -B -DskipTests package
+RUN javac -d /key-tools scripts/GenerateDevJwtKeys.java
+
+FROM python:3.13-alpine AS inspected
+COPY --from=build /workspace/target/quarkus-app/ /quarkus-app/
+COPY scripts/check-distribution.py /check-distribution.py
+RUN python /check-distribution.py /quarkus-app
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 
-COPY --from=build /workspace/target/quarkus-app/ /app/
+COPY --from=inspected /quarkus-app/ /app/
+COPY --from=build /key-tools/ /opt/key-tools/
+COPY docker/api/entrypoint.sh /opt/api-entrypoint.sh
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "/app/quarkus-run.jar"]
+ENTRYPOINT ["sh", "/opt/api-entrypoint.sh"]

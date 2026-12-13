@@ -7,7 +7,7 @@ import { checksum, validateManifest, withLock } from './offsite-backup-lib.mjs';
 
 export const postgres = 'postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411';
 const projectPattern = /^vampire-snapshot-[a-f0-9]{12}$/;
-const buildPaths = ['.mvn','mvnw','mvnw.cmd','pom.xml','.dockerignore','generated-sources','openapi','src/main','frontend','docker/api/Dockerfile','scripts/GenerateDevJwtKeys.java'];
+const buildPaths = ['.mvn','mvnw','mvnw.cmd','pom.xml','.dockerignore','generated-sources','openapi','src/main','frontend','docker/api','scripts/GenerateDevJwtKeys.java','scripts/check-distribution.py'];
 const posix = value => value.replaceAll('\\','/');
 const same = (left,right) => JSON.stringify(left) === JSON.stringify(right);
 const requireThat = (condition,message) => { if (!condition) throw new Error(message); };
@@ -147,7 +147,7 @@ export class SnapshotRunner {
     if(revision==='working-tree') {
       const files=this.run('git',['ls-files','--cached','--others','--exclude-standard','-z']).split('\0').filter(Boolean);
       const tracked=new Set(this.run('git',['ls-files','-z']).split('\0'));
-      const selected=files.filter(name=>buildPaths.some(prefix=>name===prefix||name.startsWith(prefix+'/'))&&!name.startsWith('src/main/resources/keys/')&&(!name.startsWith('frontend/badges/')||tracked.has(name)));
+      const selected=files.filter(name=>buildPaths.some(prefix=>name===prefix||name.startsWith(prefix+'/'))&&!name.startsWith('src/main/resources/keys/')&&!name.startsWith('src/main/resources/db/migration/seed/')&&(!name.startsWith('frontend/badges/')||tracked.has(name)));
       for(const name of selected) {
         const source=path.join(this.root,name); if(!fs.existsSync(source))continue;
         requireThat(fs.lstatSync(source).isFile(),'Only regular working-tree code files are allowed');
@@ -158,10 +158,10 @@ export class SnapshotRunner {
       requireThat(/^[a-zA-Z0-9_./-]+$/.test(revision)&&!revision.startsWith('-'),'Invalid code revision');
       state.codeRevision=this.run('git',['rev-parse','--verify',`${revision}^{commit}`]);
       const archive=path.join(state.directory,'code.tar');
-      // Do not copy the repository's legacy embedded signing keys into the image.
-      const main=this.run('git',['ls-tree','--name-only',state.codeRevision,'src/main/']).split('\n').filter(name=>name&&name!=='src/main/resources');
-      const resources=this.run('git',['ls-tree','--name-only',state.codeRevision,'src/main/resources/']).split('\n').filter(name=>name&&name!=='src/main/resources/keys');
-      this.run('git',['archive','--format=tar','--output',archive,state.codeRevision,'--',...buildPaths.filter(name=>name!=='src/main'),...main,...resources]);
+      // Resolve existing paths so historical source revisions need not contain newer build helpers.
+      // Private imports and signing material are never needed by snapshot reproduction.
+      const selected=this.run('git',['ls-tree','-r','--name-only',state.codeRevision,'--',...buildPaths]).split('\n').filter(name=>name&&!name.startsWith('src/main/resources/keys/')&&!name.startsWith('src/main/resources/db/migration/seed/'));
+      this.run('git',['archive','--format=tar','--output',archive,state.codeRevision,'--',...selected]);
       this.run('tar',['-xf',archive,'-C',target]);fs.unlinkSync(archive);
       state.workingTree=false;
     }

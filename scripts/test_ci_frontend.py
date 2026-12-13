@@ -1,11 +1,13 @@
 import copy
 import datetime as dt
 import gzip
+import io
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -108,7 +110,14 @@ class CompatibilityTest(Repository):
             with self.assertRaises(ValueError):
                 frontend.validate_manifest(self.root, manifest, self.run, dict(self.artifact, **{field: value}), candidate)
 
-    def archive(self, directory, image_data=b"synthetic-image", member="backend.tar.gz", corrupt=False):
+    def archive(self, directory, image_data=None, member="backend.tar.gz", corrupt=False):
+        if image_data is None:
+            stream = io.BytesIO()
+            with tarfile.open(fileobj=stream, mode="w") as archive:
+                entry = tarfile.TarInfo("app/clean.txt")
+                entry.size = 9
+                archive.addfile(entry, io.BytesIO(b"synthetic"))
+            image_data = stream.getvalue()
         packed = gzip.compress(image_data)
         import hashlib
         manifest = self.manifest(self.source, hashlib.sha256(packed).hexdigest())
@@ -140,6 +149,20 @@ class CompatibilityTest(Repository):
                      patch("ci_frontend.MAX_EXPANDED", 20), patch("ci_frontend.evidence.command") as command, self.assertRaises(ValueError):
                     frontend.load_archive(self.root, self.artifact, self.run, self.source, directory)
                 command.assert_not_called()
+
+    def test_sensitive_image_archive_is_rejected_before_docker_load(self):
+        stream = io.BytesIO()
+        with tarfile.open(fileobj=stream, mode="w") as archive:
+            data = b"-----BEGIN PRIVATE KEY-----\n" + b"A" * 128 + b"\n-----END PRIVATE KEY-----"
+            entry = tarfile.TarInfo("earlier-layer/renamed.txt")
+            entry.size = len(data)
+            archive.addfile(entry, io.BytesIO(data))
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            with patch("ci_frontend.download_archive", side_effect=self.archive(directory, image_data=stream.getvalue())), \
+                 patch("ci_frontend.evidence.command") as command, self.assertRaises(subprocess.CalledProcessError):
+                frontend.load_archive(self.root, self.artifact, self.run, self.source, directory)
+            command.assert_not_called()
 
     def test_manual_mixed_and_missing_images_fall_back(self):
         candidate = self.change("frontend/a.css", "website")
@@ -175,6 +198,14 @@ class FrontendWorkflowTest(unittest.TestCase):
         self.assertEqual("true", publisher["Publish backend image"]["continue-on-error"])
         self.assertIn("ci_frontend.py export", publisher["Export backend image"]["run"])
 
+    def test_backend_publication_requires_successful_distribution_inspection(self):
+        workflow = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
+        steps = {step.get("name"): step for step in workflow["jobs"]["browser"]["steps"]}
+        self.assertEqual("backend_export", steps["Export backend image"]["id"])
+        self.assertIn("steps.backend_export.outcome == 'success'", steps["Publish backend image"]["if"])
+        trusted = workflow["jobs"]["frontend"]["steps"][1]["run"]
+        self.assertIn("'check-distribution.py'", trusted)
+
     def test_gate_executes_base_helper_not_proposed_helper(self):
         workflow = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
         script = workflow["jobs"]["frontend"]["steps"][1]["run"]
@@ -189,7 +220,7 @@ class FrontendWorkflowTest(unittest.TestCase):
             (root / "scripts").mkdir()
             helper = root / "scripts/ci_frontend.py"
             helper.write_text("import os\nwith open(os.environ['GITHUB_OUTPUT'], 'a') as f: f.write('ready=false\\n')\n")
-            for name in ("ci_policy.py", "ci_evidence.py"):
+            for name in ("ci_policy.py", "ci_evidence.py", "check-distribution.py"):
                 (root / "scripts" / name).write_text("# synthetic trusted dependency\n")
             git("add", ".")
             git("commit", "-qm", "trusted")

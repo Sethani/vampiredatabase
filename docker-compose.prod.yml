@@ -26,7 +26,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/vampiredatabase
       DB_USERNAME: vampire
       DB_PASSWORD: vampire
-      APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START: ${APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START:-true}
+      APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START: ${APP_FLYWAY_LEGACY_IMPORT_MIGRATE_AT_START:-false}
       APP_DIAGNOSTICS_SQL_ENABLED: ${APP_DIAGNOSTICS_SQL_ENABLED:-false}
       APP_DIAGNOSTICS_SQL_MAX_ROWS: ${APP_DIAGNOSTICS_SQL_MAX_ROWS:-200}
       APP_DIAGNOSTICS_SQL_MAX_QUERY_LENGTH: ${APP_DIAGNOSTICS_SQL_MAX_QUERY_LENGTH:-5000}
@@ -40,7 +40,7 @@ services:
     volumes:
       - ./frontend/badges:/app/frontend/badges
       # Preserve the approved runtime signing key when rolling back from tunnel to Certbot.
-      - ${JWT_KEY_DIRECTORY:-./src/main/resources/keys}:/run/jwt:ro
+      - ${JWT_KEY_DIRECTORY:?Set JWT_KEY_DIRECTORY to a private key directory}:/run/jwt:ro
 
   db:
     image: postgres:17-alpine
