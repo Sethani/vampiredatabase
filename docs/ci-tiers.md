@@ -6,7 +6,7 @@ Activate this workflow only through the normal owner-approved dev-ben → testin
 
 | Classification | Checks | Release route |
 | --- | --- | --- |
-| Verified metadata | Classification plus policy/issue-form validation; five heavy jobs skipped | Owner-reviewed production-based metadata PR; no runtime deployment |
+| Verified metadata | Classification plus policy/issue-form validation; five heavy jobs skipped | Verified production-based metadata PR (standing owner authorization); no runtime deployment |
 | Frontend | Recognized by the classifier, but still full CI | Testing → production |
 | Full/unknown/mixed | Existing five heavy jobs plus policy validation | Testing → production |
 
@@ -31,9 +31,9 @@ After #80 is activated:
 1. Fetch origin and create a dedicated branch from origin/production, for example docs/improve-help.
 2. Edit only allowlisted metadata; inspect the entire diff, including renames and modes.
 3. Push that branch and open a PR targeting production. Do not mix pending dev/testing application work into it.
-4. Review the classification and validation results. Only verified metadata should skip heavy jobs. Obtain owner approval before merging.
+4. Review the classification and validation results. Only verified metadata should skip heavy jobs. Under the standing authorization in AGENTS.md, no additional owner confirmation is needed for verified metadata-only PRs. Recheck the complete diff, current target, successful checks and no-deploy eligibility before merging. Stop and request approval if any of these are uncertain.
 5. The Production workflow validates the metadata route, then skips runtime jobs. It performs no VPS deployment, backup, image build or service recreation for a direct metadata merge.
-6. Propagate shared changes through separate reviewed synchronization PRs into testing, dev-ben and dev-jen. Use ordinary merges preserving branch history and Jennifer's unique work. Inspect each actual synchronization diff: metadata-only diffs may use lightweight CI; application/mixed diffs require full CI. Do not force-push/reset or release unrelated pending work.
+6. Propagate shared changes through separate verified synchronization PRs into testing, dev-ben and dev-jen. Use ordinary merges preserving branch history and Jennifer's unique work. Inspect each actual synchronization diff: metadata-only diffs may use lightweight CI; application/mixed diffs require full CI. Do not force-push/reset or release unrelated pending work.
 
 Metadata merges update the GitHub production branch, not necessarily the VPS checkout. Use current GitHub documentation when the live checkout intentionally remains at the last application release.
 
@@ -45,7 +45,7 @@ The existing restricted SSH check operation reports DEPLOYED_APPLICATION_SHA onl
 
 For a testing → production release, the workflow uses that read-only attestation and compares the *deployed revision to the proposed merged revision*, not merely the release PR diff. Only a verified metadata-only or identical runtime tree skips deployment. Pending application changes still cause a normal deployment even if the latest PR itself looks documentation-only. Direct non-metadata releases outside testing are refused.
 
-The first #80 release has no existing marker and therefore performs a full deployment and records the baseline. Unavailable runtime evidence, changed images/checkout, missing Git objects and legacy non-VPS transports retain the normal full deployment path. Explicit manual deploy/check operations remain available and are never silently skipped by the metadata policy. Never edit the marker to force a skip; investigate missing evidence or use the approved full operation.
+The first #80 release has no existing marker and therefore performs a full deployment. When that deployment starts under the previous script version, the new marker-writing step is not executed during that invocation. After verifying the released checkout, readiness and running images, initialize the baseline once with `python3 scripts/deployment_state.py write --root "$PWD"` from the VPS checkout, then verify it through the existing restricted check operation. Subsequent deployments record the baseline automatically. Unavailable runtime evidence, changed images/checkout, missing Git objects and legacy non-VPS transports retain the normal full deployment path. Explicit manual deploy/check operations remain available and are never silently skipped by the metadata policy. Never edit the marker to force a skip; investigate missing evidence or use the approved full operation.
 
 ## Verification
 
