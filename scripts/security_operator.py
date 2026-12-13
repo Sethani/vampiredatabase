@@ -15,6 +15,7 @@ import tempfile
 
 import ci_proof
 import repository_policy as policy
+import release_context
 from ci_policy import git
 
 REPOSITORY = "Sethani/vampiredatabase"
@@ -124,7 +125,7 @@ def approval(pr_number, scope, reviewed_tree, reviewed_policy, apply, decision="
 
 
 def verify_release():
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    event = release_context.load()
     settings = ci_proof.config()
     if os.environ.get("GITHUB_REF") != "refs/heads/production":
         raise ValueError("Release authorization requires the production ref")
@@ -137,6 +138,9 @@ def verify_release():
     if os.environ.get("CI_GATE_ENABLED") != "true":
         if actor not in settings["approval_actors"]:
             raise ValueError("Private bootstrap release requires the owner")
+        if (os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch"
+                and event["pull_request"].get("merged_by", {}).get("login") not in settings["approval_actors"]):
+            raise ValueError("Private bootstrap release requires an owner-merged PR")
         print("Owner-authorized private bootstrap; App activation remains outstanding")
         return
     repository = os.environ["GITHUB_REPOSITORY"]

@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from ci_policy import release_decision
 from validate_metadata import validate_tree
+import release_context
 
 
 def decide(repo, event_name, event, repository, deployed=None):
@@ -20,7 +21,7 @@ def decide(repo, event_name, event, repository, deployed=None):
 
 
 if __name__ == "__main__":
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    event = release_context.load()
     result = decide(".", os.environ["GITHUB_EVENT_NAME"], event, os.environ["GITHUB_REPOSITORY"], os.environ.get("DEPLOYED_APPLICATION_SHA"))
     print(json.dumps(result))
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
