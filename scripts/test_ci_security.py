@@ -159,10 +159,10 @@ class OwnerDecisionTest(unittest.TestCase):
     def test_comments_never_authorize_and_latest_app_revocation_wins(self):
         gate = Gate.__new__(Gate)
         gate.app_id, gate.repository = 90001, "test/repo"
-        gate.settings = {"evidence_epoch": EPOCH}
+        gate.settings = {"evidence_epoch": EPOCH, "approval_actors": ["Sethani"]}
         current = dict(head_sha="a" * 40, base_sha="b" * 40, tree="c" * 40, policy="d" * 64,
                        scope="policy", number=12, base_ref="production", tier="full")
-        value = {**current, "repository": gate.repository, "epoch": EPOCH}
+        value = {**current, "repository": gate.repository, "epoch": EPOCH, "owner": "Sethani"}
         approved = {"id": 1, "name": "VD production owner approval", "app": {"id": 90001},
                     "status": "completed", "conclusion": "success",
                     "output": {"text": policy.APPROVAL_MARKER + json.dumps(value)}}

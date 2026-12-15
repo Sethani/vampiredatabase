@@ -28,14 +28,16 @@ validation has standing owner authorization. Application Production releases sti
 this repository's `testing` source branch. Duplicate open integration PRs sharing a head/target
 block acceptance rather than sharing an ambiguous authorization.
 
-The owner approval check is separate so revocation blocks merging immediately, without waiting
-for a second CI assessment. The operator bridge uses an authenticated fresh **owner workflow
+The authorization check retains its existing `VD <target> owner approval` name so native
+App-bound protections do not need changing. Revocation blocks merging immediately, without waiting
+for a second CI assessment. The operator bridge uses an authenticated fresh **scoped workflow
 dispatch**, not editable comments, labels, author assertions, self-reviews or an admin bypass.
-The App records the exact head, base, full tree, policy digest, scope and PR number. Nonowner
-dispatches and reruns cannot replay approval. Latest recorded revocation wins, including over standing
+The App records the exact head, base, full tree, policy digest, scope and PR number, plus
+the authenticated actor, actor role, decision and approval run. Unauthorized dispatches and reruns
+cannot replay approval. Latest recorded revocation wins, including over standing
 metadata authorization for that candidate. Native review count is zero deliberately: the App
-enforces owner authorization and permits the owner to approve their own PR without requiring
-Jennifer for every change. It does not silently delegate release authority to collaborators.
+enforces explicit scoped authorization and permits owner approval without requiring Jennifer
+for every change. Ordinary write access does not confer approval authority.
 
 Workflow/build/test/control changes require `policy` scope; ordinary application changes use
 `application`. Issue templates and ordinary documentation retain metadata standing authorization.
@@ -52,15 +54,79 @@ python scripts/security_operator.py approve --pr NUMBER --scope policy
 After explicit owner approval, repeat with the displayed immutable identities:
 
 ```text
-python scripts/security_operator.py approve --pr NUMBER --scope policy --reviewed-tree TREE --reviewed-policy DIGEST --apply
+python scripts/security_operator.py approve --pr NUMBER --scope policy --reviewed-head HEAD --reviewed-base BASE --reviewed-tree TREE --reviewed-policy DIGEST --apply
 ```
 
 Wait for the dispatched owner workflow and target checks. A concurrency-cancelled dispatch recorded no decision; if the same reviewed candidate is unchanged, send a fresh authorized dispatch rather than rerunning an old approval workflow.
 
-`--decision revoke` records a revocation. A changed candidate needs a new review. The bridge
-requires CLI authentication as an actor in the reviewed `approval_actors` list (initially Sethani).
-Do not run an approval operator supplied by an untrusted PR. In Codex, a chat approval authorizes
+`--decision revoke` records a revocation. A changed candidate needs a new review, even when
+different head/base commits happen to produce the same tree. The bridge must run from a clean
+checkout whose HEAD is the fetched Production revision; script paths are resolved relative to
+that checkout, not the caller's working directory. Do not run an approval operator supplied by
+an untrusted PR. The #125 GUI must independently verify its trusted released checkout before
+executing this tool, show `approval_preview.actor` and `actor_role`, and return all four reviewed
+identities on confirmation. Each developer uses their own GitHub CLI authentication; neither
+the GUI nor the bridge receives an App private key or production secret. In Codex, a chat approval authorizes
 recording only that concrete approved PR/candidate; never mass-approve backlog work.
+
+### Named Testing delegation (#126)
+
+This source change proposes delegation; it is not live until a separately owner-approved
+Production policy release installs it in the default-branch publisher.
+
+| Actor configuration | Testing application scope | Testing policy scope | Production explicit approval | Gate refresh/manual baseline |
+| --- | --- | --- | --- | --- |
+| `approval_actors`: Sethani | Approve/revoke | Approve/revoke | Approve/revoke | Allowed |
+| `testing_approval_actors`: Veerybird, JenniferBoshuizen | Approve/revoke | Denied | Denied | Denied |
+| Other collaborators, including repository writers | Denied | Denied | Denied | Denied |
+
+The owner confirmed both Jennifer accounts for the proposed list. Actor lists are explicit,
+case-insensitive GitHub logins, with no wildcard, role/team inference or overlap between owner
+and delegate lists. The existing `approval_actors` list remains owner-only everywhere, including
+Production deployment, bootstrap and manual CI baseline certification. Missing delegate
+configuration means no delegation, preserving existing owner-only releases.
+
+Both the bridge and trusted App publisher compute the candidate's actual target and scope;
+supplying `application` in workflow inputs cannot authorize a policy change. Delegates may
+approve or revoke an eligible ordinary Testing decision, including one previously issued by
+the owner. They cannot act on policy scope or Production, nor combine an approval dispatch
+with baseline certification. The publisher validates authority again when reading a decision,
+so removed delegates cannot supply current grants. Invalid or revoked current decisions cannot
+fall back to standing metadata authorization. Standing metadata rules remain owner policy;
+delegates do not gain explicit Production approval through that exception.
+
+New decision records retain the legacy `owner` field for compatibility and add `actor`,
+`actor_role` and `decision`; `owner` alone must not be interpreted as evidence that a delegate
+has the owner role. Existing owner records remain valid only for a currently configured owner.
+Both required check names and their binding to the dedicated App remain unchanged.
+
+Read-only native permission review found Veerybird, JenniferBoshuizen and goblinbot have
+repository `write`, while Sethani has `admin`. The Testing rules require the two App-bound
+checks, an up-to-date base, PR merge and resolved review threads; they do not reserve the merge
+action to the approval actor. A writer may merge an already authorized eligible PR; that is
+distinct from granting authorization. The Production approval remains owner-only even if a
+writer performs the native merge after owner authorization. No collaborator roles, rulesets,
+environments or secrets are changed by this implementation. This is a settings inspection,
+not a claim that live delegated merges have been tested.
+
+Rollout checkpoints:
+
+1. Owner reviews the actor list, role matrix and local synthetic tests. This PR itself changes
+   policy and therefore requires the owner for Testing approval; delegates cannot approve its
+   own activation. Merge through the normal Testing route and required full CI.
+2. Obtain separate explicit owner approval for the Production policy release and activation.
+   Only the released default-branch publisher is authoritative; installing the #125 GUI or
+   merging into Testing activates nothing. No new App permission or native bypass is needed.
+3. Give each developer a clean trusted released checkout and their own `gh` login. Update
+   #125's preview/confirmation contract to include reviewed head/base/tree/policy and actor role.
+4. With separate owner authorization for live probes, create disposable ordinary Testing PRs.
+   Each Jennifer account must approve and revoke using its own authentication. Confirm the
+   recorded actor/role and App ID, and that revocation blocks merging. Probe direct attempts at
+   Testing policy scope, Production approval, baseline operations, stale refs and an unrelated
+   collaborator; all must fail. Do not merge probe application changes or release them.
+5. After live acceptance, record actual activation status in #126. Until then keep it In review.
+   Rollback is a separately approved policy release clearing `testing_approval_actors`, followed
+   by reevaluation of open PRs; do not bypass protections or rewrite history.
 
 ## Evidence and avoiding duplicate work
 

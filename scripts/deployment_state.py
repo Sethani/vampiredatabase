@@ -7,6 +7,8 @@ import re
 import subprocess
 import tempfile
 from ci_policy import classify, commit, git
+from release_assets import verify_local, digest
+from deployment_receipt import validate
 
 ROLES = ("api", "web", "backup", "db")
 MARKER = ".deployed-application.json"
@@ -25,17 +27,36 @@ def images(root):
     return result
 
 
+def storage(root):
+    container = subprocess.check_output(['sh', 'scripts/compose-vps.sh', 'ps', '-q', 'db'], cwd=root).decode().strip()
+    if not re.fullmatch('[a-f0-9]{12,64}', container):
+        raise ValueError('Ambiguous PostgreSQL storage identity')
+    data = json.loads(subprocess.check_output(['docker', 'inspect', container], cwd=root))[0]
+    return sorted(data['Mounts'], key=lambda mount: mount['Destination'])
+
+
 def attested(root, state, current_images):
     if not isinstance(state, dict):
         raise ValueError("Invalid runtime marker")
     sha = commit(root, state.get("sha"))
-    if state.get("version") != 1 or set(state.get("images", {})) != set(ROLES) or state["images"] != current_images:
+    if state.get("version") not in (1, 2) or set(state.get("images", {})) != set(ROLES) or state["images"] != current_images:
         raise ValueError("Runtime images differ from the successful deployment")
     if git(root, "status", "--porcelain", "--untracked-files=no").strip():
         raise ValueError("Tracked runtime changes")
     head = git(root, "rev-parse", "HEAD").decode().strip()
     if classify(root, sha, head, allow_empty=True)["effective_tier"] != "metadata":
         raise ValueError("Unrecorded runtime source changes")
+    if state['version'] == 2:
+        validate(root, state['release'], sha)
+        if state['db_mounts'] != storage(root):
+            raise ValueError('PostgreSQL storage differs from the accepted release')
+        active = Path(root) / 'data/deployment-active.json'
+        if active.is_symlink() or digest(active.read_bytes()) != state['active_digest']:
+            raise ValueError('Active runtime selectors changed')
+        verify_local(Path(root) / 'data/frontend-releases' / state['assets']['tree'], state['assets'])
+        for role in ROLES:
+            if state['roles'][role]['index'] != current_images[role]:
+                raise ValueError('Recorded platform identity does not bind this runtime index')
     return sha
 
 
@@ -47,13 +68,28 @@ def read(root):
     return attested(root, state, images(root))
 
 
-def write(root):
+def write(root, plan=None):
     root = Path(root)
     marker = root / MARKER
     if marker.is_symlink():
         raise ValueError("Redirected runtime marker")
+    if not isinstance(plan, dict) or plan.get('version') != 2 or not all(
+            plan.get('acceptance', {}).get(key) is True for key in ('identity', 'database_api', 'public_assets', 'tunnel')):
+        raise ValueError('A verified protected deployment plan is required; legacy writes cannot re-attest runtime')
     sha = git(root, "rev-parse", "HEAD").decode().strip()
-    state = {"version": 1, "sha": sha, "images": images(root)}
+    if plan['sha'] != sha or plan['tree'] != git(root, 'rev-parse', sha + '^{tree}').decode().strip():
+        raise ValueError('Deployment plan differs from source')
+    validate(root, plan['release'], sha)
+    state = {"version": 2, "sha": sha, "images": {r: plan['roles'][r]['index'] for r in ROLES},
+             'roles': plan['roles'], 'release': plan['release'], 'assets': plan['assets'],
+             'active_digest': plan['active_digest'], 'operation': plan['operation'], 'db_mounts': plan['db_mounts']}
+    if plan.get('verification_release'):
+        validate(root, plan['verification_release'], sha)
+        state['verification_release'] = plan['verification_release']
+    if state['db_mounts'] != storage(root):
+        raise ValueError('PostgreSQL storage changed before attestation')
+    if images(root) != state['images']:
+        raise ValueError('Runtime differs from the intended build outputs')
     attested(root, state, state["images"])
     fd, temporary = tempfile.mkstemp(prefix=".deployment-", dir=root)
     try:
@@ -71,9 +107,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("operation", choices=("read", "write"))
     parser.add_argument("--root", default=".")
+    parser.add_argument('--plan', type=Path)
     args = parser.parse_args()
     if args.operation == "write":
-        write(args.root)
+        write(args.root, json.loads(args.plan.read_text()) if args.plan else None)
         print("Successful application deployment recorded")
     else:
         try:

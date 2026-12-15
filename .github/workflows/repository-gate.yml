@@ -12,11 +12,11 @@ on:
   workflow_dispatch:
     inputs:
       approval_pr:
-        description: PR number for an explicit owner decision
+        description: PR number for an explicit scoped approval decision
         required: false
         type: string
       approval_decision:
-        description: approve or revoke (owner only)
+        description: approve or revoke (owner, or named delegate for ordinary Testing only)
         required: false
         type: string
       approval_head_sha:

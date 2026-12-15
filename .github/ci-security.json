@@ -1,8 +1,13 @@
 {
   "version": 1,
+  "gate_app_id": 6197592,
   "evidence_epoch": "security-v3-sanitized-20261213",
   "approval_actors": [
     "Sethani"
+  ],
+  "testing_approval_actors": [
+    "Veerybird",
+    "JenniferBoshuizen"
   ],
   "integration_branches": [
     "testing",

@@ -19,6 +19,64 @@ APPROVAL_MARKER = "VD-OWNER-APPROVAL-1\n"
 POLICY_INPUTS = (".github/", "scripts/", "docker/", "pom.xml", "package.json", "package-lock.json", ".mvn/", "mvnw", "mvnw.cmd", ".dockerignore", "AGENTS.md", ".gitattributes", "docker-compose*.yml", "playwright*.config.*", "browser/", "snapshot-browser/", "src/test/")
 
 
+def approval_actors(settings):
+    """Explicit accounts only: repository write/merge access grants no authority."""
+    groups = []
+    for key in ("approval_actors", "testing_approval_actors"):
+        values = settings.get(key, [])
+        if not isinstance(values, list) or any(
+                not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", value)
+                for value in values):
+            raise ValueError("Invalid approval actor configuration")
+        normalized = {value.casefold() for value in values}
+        if len(normalized) != len(values):
+            raise ValueError("Duplicate approval actor")
+        groups.append(normalized)
+    owners, delegates = groups
+    if not owners or owners & delegates:
+        raise ValueError("Owner and Testing delegate roles must be distinct")
+    return owners, delegates
+
+
+def approval_role(settings, actor, current):
+    owners, delegates = approval_actors(settings)
+    if current.get("base_ref") not in ("testing", "production") or current.get("scope") not in ("application", "policy"):
+        raise ValueError("Unknown authorization target or scope")
+    actor = actor.casefold() if isinstance(actor, str) else ""
+    if actor in owners:
+        return "owner"
+    if actor in delegates and current["base_ref"] == "testing" and current["scope"] == "application":
+        return "testing-delegate"
+    raise ValueError("Actor cannot authorize this target and scope")
+
+
+def approval_dispatch_role(settings, inputs, actor, triggering_actor, attempt):
+    owners, delegates = approval_actors(settings)
+    if attempt != 1 or not actor or actor != triggering_actor:
+        raise ValueError("Authorization requires a fresh authenticated dispatch")
+    if actor.casefold() in owners:
+        return "owner"
+    if (actor.casefold() in delegates and isinstance(inputs, dict)
+            and re.fullmatch(r"[1-9][0-9]{0,19}", str(inputs.get("approval_pr", "")))
+            and inputs.get("approval_decision") in ("approve", "revoke")
+            and not inputs.get("baseline_run_id")):
+        return "testing-delegate"  # Computed candidate scope is checked before any decision is written.
+    raise ValueError("Only owners may refresh the gate or certify a baseline")
+
+
+def approval_record_role(settings, current, value):
+    actor = value.get("actor", value.get("owner"))
+    if value.get("owner", actor) != actor:
+        raise ValueError("Authorization actor fields disagree")
+    if actor == "standing-metadata-policy" and standing_metadata(current):
+        role = "standing-metadata-policy"
+    else:
+        role = approval_role(settings, actor, current)
+    if value.get("actor_role", role) != role or value.get("decision", "approve") != "approve":
+        raise ValueError("Authorization role or decision is invalid")
+    return role
+
+
 def policy_digest(repo, sha):
     entries = []
     for entry in git(repo, "ls-tree", "-r", "-z", sha).split(b"\0"):
