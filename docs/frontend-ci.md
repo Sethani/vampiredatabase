@@ -40,4 +40,6 @@ Lint .github/workflows/ci.yml with actionlint. Keep the implementation on the fu
 
 Only one local application preview should run at a time. This work does not replace an existing local preview or alter shared Test, production, tunnels or stored credentials. The prebuilt runner switch is accepted only in CI and only for an already loaded immutable local image ID.
 
+The separate #82 deployment implementation is described in [frontend-deployment.md](frontend-deployment.md). It verifies the actual deployed backend key and website delta on the VPS; selecting a reusable CI image alone never authorizes frontend-only production activation.
+
 References: [Compose build reset](https://docs.docker.com/reference/compose-file/merge/), [GitHub artifact digests](https://docs.github.com/en/rest/actions/artifacts).
