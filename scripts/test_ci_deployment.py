@@ -18,7 +18,7 @@ class RuntimeEvidenceTest(Repository):
 
     def test_marker_after_health_write_and_metadata_checkout(self):
         with patch("deployment_state.images", return_value=IMAGES):
-            write(self.root)
+            (self.root / MARKER).write_text(json.dumps({'version': 1, 'sha': self.base, 'images': IMAGES}))
             self.assertEqual(self.base, read(self.root))
             self.change("docs/new.md", "metadata-only checkout")
             self.assertEqual(self.base, read(self.root))
@@ -128,8 +128,11 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn("DEPLOYED_APPLICATION_SHA", source)
         self.assertIn("deployment skipped", source)
         operator = (ROOT / "scripts/deploy-vps.sh").read_text()
-        self.assertLess(operator.index("cloudflared tunnel --metrics"), operator.index('deployment_state.py" write'))
         self.assertIn('deployment_state.py" read', operator)
+        self.assertIn('deploy_runtime.py" deploy', operator)
+        runtime = (ROOT / 'scripts/deploy_runtime.py').read_text()
+        self.assertLess(runtime.index("release_assets.verify_public(plan['assets'])"), runtime.index('state.write(root, plan)'))
+        self.assertIn('DEPLOY_OPERATOR_VERSION=2', source)
 
 
 if __name__ == "__main__":

@@ -164,7 +164,7 @@ def verify_release():
         proof = ci_proof.parse(max(matches, key=lambda c: c["id"]), settings["evidence_epoch"], now)
         if proof["checkout_sha"] != sha or not all(ci_proof.executed(proof, suite) for suite in policy.SUITES):
             raise ValueError("Incomplete manual production baseline")
-        return
+        return {"mode": "manual-owner", "proof": proof, "owner_actor": actor}
     pr = event.get("pull_request", {})
     if pr.get("merged") is not True or pr.get("base", {}).get("ref") != "production":
         raise ValueError("Unexpected release event")
@@ -195,6 +195,25 @@ def verify_release():
             or proof["tree"] != git(".", "rev-parse", sha + "^{tree}").decode().strip()
             or proof["policy"] != policy.policy_digest(".", sha)):
         raise ValueError("Release differs from the accepted Production candidate")
+    return {"mode": "automatic", "proof": proof,
+            "owner_actor": decision.get('actor', decision.get('owner')), 'release_pr': pr['number'],
+            'base_sha': parents[0], 'head_sha': parents[1]}
+
+
+def release_receipt(output):
+    """Only the independently verified protected workflow may construct this receipt."""
+    from deployment_receipt import validate
+    result = verify_release()
+    if not result:
+        raise ValueError('A protected App-verified release is required')
+    sha = git('.', 'rev-parse', 'HEAD').decode().strip()
+    value = {'version': 1, 'repository': os.environ['GITHUB_REPOSITORY'], 'source_sha': sha,
+             'tree': result['proof']['tree'], 'policy': result['proof']['policy'],
+             'app_id': ci_proof.app_id(), 'deployment_run': int(os.environ['GITHUB_RUN_ID']),
+             'ci_run': result['proof']['run_id'], **{k: v for k, v in result.items() if k != 'proof'}}
+    validate('.', value, sha)
+    output.write_text(json.dumps(value), encoding='utf-8')
+    os.chmod(output, 0o600)
 
 
 def main():
@@ -214,6 +233,8 @@ def main():
     approve.add_argument("--reviewed-base")
     approve.add_argument("--apply", action="store_true", help="Dispatch only after an authorized human approves this exact candidate")
     commands.add_parser("verify-release")
+    receipt = commands.add_parser('release-receipt')
+    receipt.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.operation == "plan":
         value = settings_plan(args.app_id, args.installation_id)
@@ -223,6 +244,8 @@ def main():
     elif args.operation == "approve":
         approval(args.pr, args.scope, args.reviewed_tree, args.reviewed_policy, args.apply, args.decision,
                  args.reviewed_head, args.reviewed_base)
+    elif args.operation == 'release-receipt':
+        release_receipt(args.output)
     else:
         verify_release()
 
