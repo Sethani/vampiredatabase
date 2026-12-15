@@ -150,6 +150,7 @@ jobs:
         run: |
           test -n "$CI_BACKEND_IMAGE"
           npm run browser:test
+          python3 scripts/test_deployment_runtime_docker.py
       - name: Clean up only the frontend browser project
         if: ${{ always() && steps.backend.outcome == 'success' && steps.backend.outputs.ready == 'true' }}
         run: npm run browser:down
@@ -425,6 +426,7 @@ jobs:
           node --test scripts/test-backup-heartbeat.mjs
           node --test scripts/test-offsite-heartbeat-cli.mjs
           npm run browser:test
+          python3 scripts/test_deployment_runtime_docker.py
       - name: Record executed evidence
         continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
