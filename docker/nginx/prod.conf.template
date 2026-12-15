@@ -18,6 +18,11 @@ server {
     ssl_certificate /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
 
+    # Keep external uploads outside the checkout-backed HTML bind mount.
+    location ^~ /badges/ {
+        alias /var/lib/vampiredatabase/badges/;
+    }
+
     root /usr/share/nginx/html;
     index index.html;
 

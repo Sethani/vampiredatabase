@@ -56,10 +56,13 @@ class VpsComposeTest(unittest.TestCase):
         self.assertEqual(bindings, [("db", "127.0.0.1", "15432", 5432, "tcp")])
 
     def test_external_badges_shared_without_using_source_tree(self):
-        for service, target in [('api', '/app/frontend/badges'), ('web', '/usr/share/nginx/html/badges')]:
+        for service, target in [('api', '/app/frontend/badges'), ('web', '/var/lib/vampiredatabase/badges')]:
             mount = next(v for v in self.vps['services'][service]['volumes'] if v['target'] == target)
             self.assertEqual(Path(mount['source']).resolve(), (ROOT / 'data/badges').resolve())
             self.assertEqual(mount['type'], 'bind')
+            self.assertEqual(mount.get('read_only', False), service == 'web')
+        self.assertFalse(any(v['target'].startswith('/usr/share/nginx/html/')
+                             for v in self.vps['services']['web']['volumes']))
 
     def test_container_tunnel_environment_remains_unpublished(self):
         for service, config in self.base["services"].items():

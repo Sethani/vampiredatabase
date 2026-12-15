@@ -43,7 +43,7 @@ services:
     volumes:
       - ${SNAPSHOT_SOURCE:?Private code copy required}/frontend:/usr/share/nginx/html:ro
       - ./docker/nginx/snapshot.conf:/etc/nginx/conf.d/default.conf:ro
-      - snapshot-badges:/usr/share/nginx/html/badges:ro
+      - snapshot-badges:/var/lib/vampiredatabase/badges:ro
     networks: [isolated, ingress]
 networks:
   isolated:

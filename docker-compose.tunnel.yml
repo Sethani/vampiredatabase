@@ -14,7 +14,7 @@ services:
       - "127.0.0.1:${TUNNEL_WEB_PORT:-8090}:80"
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
-      - ${BADGE_DATA_PATH:-./data/badges}:/usr/share/nginx/html/badges
+      - ${BADGE_DATA_PATH:-./data/badges}:/var/lib/vampiredatabase/badges:ro
       - ./docker/nginx/tunnel.conf:/etc/nginx/conf.d/default.conf:ro
 
   api:

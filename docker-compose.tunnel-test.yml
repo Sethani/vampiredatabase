@@ -2,7 +2,7 @@
 services:
   web:
     volumes:
-      - tunnel-test-badges:/usr/share/nginx/html/badges
+      - tunnel-test-badges:/var/lib/vampiredatabase/badges:ro
   api:
     environment:
       APP_FLYWAY_DEV_SEED_MIGRATE_AT_START: "true"

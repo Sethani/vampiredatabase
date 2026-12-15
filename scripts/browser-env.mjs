@@ -83,6 +83,8 @@ function validate(state) {
       } else {
         assert.equal(mount.type, 'volume');
         assert.equal(mount.source, 'browser-badges', 'Only isolated badge storage may be mounted');
+        assert.equal(mount.target, service === 'web' ? '/var/lib/vampiredatabase/badges' : '/app/frontend/badges');
+        assert.equal(Boolean(mount.read_only), service === 'web', 'Only API may write shared badges');
       }
     }
   }
