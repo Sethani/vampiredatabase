@@ -128,6 +128,66 @@ Rollout checkpoints:
    Rollback is a separately approved policy release clearing `testing_approval_actors`, followed
    by reevaluation of open PRs; do not bypass protections or rewrite history.
 
+## Pending prerequisites and actual failures (#137)
+
+This behavior is proposed until the normal owner-approved Production policy release.
+Check names, App binding, protected environments and authorization identities are unchanged.
+
+| Condition | Required App acceptance check | Publisher workflow |
+| --- | --- | --- |
+| Missing approval for the exact current candidate, no CI execution yet, or known unfinished CI state | Incomplete `queued`, no conclusion and no proof | Success after publishing |
+| Draft PR, GitHub still calculating its merge candidate, or refs changed during evaluation | Incomplete `queued`, no proof | Success after publishing |
+| Completed CI failure/cancellation, invalid/stale/mismatched evidence, malformed authorization, invalid authority or current explicit revocation | Completed failure, no proof | Failure, retaining normal workflow-failure notifications |
+| Exact authorization and all trusted evidence verified | Completed success with bounded proof | Success |
+| API, publication, credential or protected-environment error | No success is inferred; update to failure where publication is possible | Failure |
+
+The App uses `queued`, not the literal `pending` API status, because GitHub reserves
+`pending`, `waiting` and `requested` check-run statuses for GitHub Actions. It never uses
+`neutral`, `skipped` or `success` to represent an unmet prerequisite. Both required checks
+must still be satisfied, and incomplete checks cannot supply certified reusable evidence.
+An outstanding acceptance check is updated/completed in place; a new evaluation after a
+completed result supersedes it with a new check, so previous success cannot hide pending
+or failure. Pending output has no conclusion or acceptance proof.
+
+Ordinary absent/stale candidate authorization waits for a new exact decision. A malformed
+App authorization record, unauthorized actor or current revocation fails; none falls back
+to metadata standing authorization. CI is examined even while approval is missing, so a
+real test/evidence failure is not disguised as awaiting approval.
+
+The existing PR, CI-completion and fresh scoped-dispatch triggers reevaluate current refs.
+Approval dispatch does not run CI, alter its evidence epoch or renew its freshness. Eligible
+existing execution records are verified again with the same exact tree/policy, immutable
+input, App provenance and freshness requirements. No application tests are dispatched by
+the publisher. If GitHub has not calculated a merge ref yet, the subsequent CI completion
+or a fresh owner refresh reevaluates it without starting tests.
+
+Notification investigation: #136's missing-approval App checks were failures while the
+publisher workflow itself succeeded. The 15 December 2026 15:43 UTC `ci_activity`
+notification corresponds to genuine CSV-test failure in CI run `49578370475`. Publisher
+run `49531605244` at 11:40 UTC has no retained job log, but its check annotation confirms
+`Unable to fetch the information for the environment 'ci-gate' targeted by this job.`
+That was a startup environment failure, before script execution. These observations do
+not establish delivery of any particular email. Notification preferences are unchanged.
+
+Local synthetic tests verify pending payloads cannot parse as success/reuse certificates,
+pending-to-success reevaluation uses existing evidence without CI dispatch, actual CI and
+evidence failures override missing approval, revocations and role limits remain blocking,
+and only genuine failures propagate a failing publisher exit. Native settings remain
+strict, with both required checks bound to App ID `6197592`.
+
+After the separately approved Production policy release, finish live acceptance using a
+disposable metadata PR: verify a queued App check blocks merge while a prerequisite is
+absent, then becomes successful when valid prerequisites arrive, and verify an exact
+revocation blocks merge and produces an actual failed publisher run. Do not send test
+email or change notification settings automatically; confirm a configured recipient's
+failure notification separately. Preserve standing metadata authorization and do not
+release or merge probe application changes. Local tests and retained real notifications
+do not substitute for this live check or prove email delivery.
+
+References: [Check runs API](https://docs.github.com/en/rest/checks/runs),
+[required check behavior](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks),
+[workflow notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs).
+
 ## Evidence and avoiding duplicate work
 
 Development pushes no longer start a second matrix alongside their PR. Open a PR (including
