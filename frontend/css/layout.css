@@ -161,6 +161,14 @@ textarea {
     padding: 1rem 2rem 3rem;
 }
 
+body[data-page="me"] .content {
+    align-items: start;
+}
+
+#theme-form {
+    align-items: end;
+}
+
 .card {
     background: var(--panel-bg);
     border: 1px solid var(--border);
