@@ -139,7 +139,7 @@ function render() {
     eventOffset = Math.max(0, Math.min(eventOffset, Math.max(0, Math.ceil(events.length / EVENT_WINDOW) - 1) * EVENT_WINDOW));
     const visible = events.slice(eventOffset, eventOffset + EVENT_WINDOW);
     const caption = document.createElement("caption");
-    caption.textContent = `${tr("annual-attendance", "Annual attendance")} Â· ${response?.year || year.value}`;
+    caption.textContent = `${tr("annual-attendance", "Annual attendance")} \u00b7 ${response?.year || year.value}`;
     table.appendChild(caption);
     const head = document.createElement("thead");
     const header = document.createElement("tr");
@@ -150,8 +150,8 @@ function render() {
         const node = cell("th", ""); node.scope = "col";
         const link = document.createElement("a");
         link.href = `/event.html?id=${encodeURIComponent(item.entityId)}`;
-        link.textContent = `${item.eventDate} Â· ${item.name || tr("event", "Event")}`;
-        link.title = `${link.textContent} Â· ${item.entityId}`;
+        link.textContent = `${item.eventDate} \u00b7 ${item.name || tr("event", "Event")}`;
+        link.title = `${link.textContent} \u00b7 ${item.entityId}`;
         node.dataset.eventId = item.entityId;
         node.appendChild(link); header.appendChild(node);
     }
@@ -161,20 +161,20 @@ function render() {
         const row = document.createElement("tr"); row.dataset.personId = person.entityId;
         const name = cell("th", "", "attendance-name"); name.scope = "row";
         const link = document.createElement("a");link.href = `/person.html?id=${encodeURIComponent(person.entityId)}`;
-        link.textContent = person.displayName; link.title = `${person.displayName} Â· ${person.entityId}`;
+        link.textContent = person.displayName; link.title = `${person.displayName} \u00b7 ${person.entityId}`;
         name.appendChild(link);row.appendChild(name);
         row.appendChild(cell("td", String(person.total), "attendance-total"));
         const attended = new Set(person.attendedEventIds);
         for (const event of visible) {
-            const node = cell("td", attended.has(event.entityId) ? "âœ“" : "");
+            const node = cell("td", attended.has(event.entityId) ? "\u2713" : "");
             if (attended.has(event.entityId)) node.setAttribute("aria-label", tr("attended-as-guest", "Attended as a guest"));
             row.appendChild(node);
         }
         body.appendChild(row);
     }
     table.appendChild(body);
-    byId("attendance-events-range").textContent = `${events.length ? eventOffset + 1 : 0}â€“${Math.min(eventOffset + EVENT_WINDOW, events.length)} / ${events.length} ${tr("events", "events")}`;
-    byId("attendance-people-range").textContent = `${response?.people.totalElements ? page * response.people.size + 1 : 0}â€“${response ? Math.min((page + 1) * response.people.size, response.people.totalElements) : 0} / ${response?.people.totalElements || 0} ${tr("people", "people")}`;
+    byId("attendance-events-range").textContent = `${events.length ? eventOffset + 1 : 0}\u2013${Math.min(eventOffset + EVENT_WINDOW, events.length)} / ${events.length} ${tr("events", "events")}`;
+    byId("attendance-people-range").textContent = `${response?.people.totalElements ? page * response.people.size + 1 : 0}\u2013${response ? Math.min((page + 1) * response.people.size, response.people.totalElements) : 0} / ${response?.people.totalElements || 0} ${tr("people", "people")}`;
     byId("attendance-events-previous").disabled = loading || eventOffset === 0;
     byId("attendance-events-next").disabled = loading || eventOffset + EVENT_WINDOW >= events.length;
     byId("attendance-people-previous").disabled = loading || page === 0;

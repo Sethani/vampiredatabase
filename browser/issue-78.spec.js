@@ -41,11 +41,17 @@ test('issue 78: reader browses distinct guest totals, same-day and empty events 
     const row = page.locator(`#attendance-table tr[data-person-id="${first}"]`);
     await expect(row.locator('.attendance-total')).toHaveText('2');
     await expect(row.locator('td[aria-label="Attended as a guest"]')).toHaveCount(2);
+    await expect(row.locator('td[aria-label="Attended as a guest"]')).toHaveText(['\u2713', '\u2713']);
+    await expect(page.locator('#attendance-table caption')).toHaveText('Annual attendance \u00b7 2031');
+    await expect(page.locator(`#attendance-table th[data-event-id="${one}"]`)).toHaveText('2031-03-01 \u00b7 Annual same-day A');
+    await expect(page.locator('#attendance-events-range')).toHaveText('1\u20133 / 3 events');
+    await expect(page.locator('#attendance-people-range')).toHaveText('1\u20132 / 2 people');
     await expect(page.locator(`#attendance-table th[data-event-id="${empty}"]`)).toBeVisible();
     await page.evaluate(() => {
         const create = URL.createObjectURL.bind(URL);
         URL.createObjectURL = blob => {
             window.attendanceDownloadText = blob.text();
+            window.attendanceDownloadBytes = blob.arrayBuffer().then(buffer => Array.from(new Uint8Array(buffer)));
             return create(blob);
         };
     });
@@ -60,10 +66,13 @@ test('issue 78: reader browses distinct guest totals, same-day and empty events 
     // Verify the exact Blob handed to Chromium even when Windows denies access
     // to Chromium's temporary download file. Linux CI also verifies saved bytes.
     const csv = await page.evaluate(() => window.attendanceDownloadText);
+    const csvBytes = Buffer.from(await page.evaluate(() => window.attendanceDownloadBytes));
+    expect([...csvBytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(csvBytes.subarray(3).toString('utf8')).toBe(csv);
     if (process.platform !== 'win32') {
         const savedCsv = testInfo.outputPath('annual-attendance.csv');
         await download.saveAs(savedCsv);
-        expect(await readFile(savedCsv, 'utf8')).toBe(csv);
+        expect(await readFile(savedCsv)).toEqual(csvBytes);
     }
     expect(csv).toContain(first);expect(csv).toContain(second);expect(csv).not.toContain(`"${host}"`);
     expect(csv).toContain(one);expect(csv).toContain(two);expect(csv).toContain(empty);
