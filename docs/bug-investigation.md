@@ -10,6 +10,11 @@ Local Codex sandbox restrictions can block Docker Desktop's named pipe, browser 
 
 Generated accounts, keys and state live under ignored `.browser-testing/`. On Unix they are owner-readable; on Windows they inherit the checkout ACL: use a private user-owned checkout. Never print account passwords or key contents into conversations, Issues or logs. Production secrets, data and network configuration are not needed.
 
+Every time you share a preview URL, clearly include the absolute path to that preview's
+`.browser-testing/accounts.json` and the role to use. Do not rely on an earlier message or a
+relative path, and never paste passwords into chat. Leave one usable preview after testing;
+clean up disposable test projects without deleting preserved data or recovery volumes.
+
 ## Complete suite
 
 ```text

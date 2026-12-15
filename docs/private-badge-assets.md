@@ -8,8 +8,12 @@ private URL or production asset is needed for a fresh public checkout or for CI.
 
 Set `BADGE_DATA_PATH` to an external directory. Local Dev/Test, legacy production Compose and tunnel
 Compose default to `./data/badges`, which is ignored by Git and Docker. API and Nginx mount the same
-directory at their existing container paths; browser URLs remain `/badges/<filename>`. Uploads continue
-through the application. Synthetic browser tests use their own named volume and synthetic uploads.
+directory: API writes at `/app/frontend/badges`, while Nginx reads at
+`/var/lib/vampiredatabase/badges` through a read-only mount. Browser URLs remain
+`/badges/<filename>`. The tag-definition API returns the assigned filename; Nginx serves the
+image bytes. Uploads and replacements continue through the authorized application editor. The API
+client leaves multipart `Content-Type` to the browser so that its boundary matches the `FormData`.
+Synthetic browser tests use their own named volume and synthetic uploads.
 No database changes or filename rewrites are required.
 
 The existing VPS already uses `/opt/stacks/vampire-database/data/badges`. Before release, compare the
@@ -29,9 +33,14 @@ Private asset capture remains a separate approved read-only operation and never 
 
 ## Distribution and history
 
-Only an empty `frontend/badges/.gitkeep` mountpoint is tracked; image contents are ignored in Git
-and the whole directory is excluded from Docker contexts. Snapshot code exports recreate an empty
-mountpoint for nested badge volumes beneath their read-only frontend bind. Distribution inspection rejects the known removed
+Only an empty legacy `frontend/badges/.gitkeep` placeholder is tracked; image contents are ignored
+in Git and the whole directory is excluded from Docker contexts. Nginx serves `/badges/` through
+an explicit alias outside its checkout-backed HTML tree; missing images return 404, never the SPA
+HTML fallback. The separate mount survives Git removing/recreating the legacy badge directory.
+A normal Compose deployment recreates web when installing the new mount layout; no data copy,
+filename rewrite or manual database change is needed. Snapshot and synthetic browser environments
+use the same separate read-only web mount, with private or synthetic assets in their own storage.
+Distribution inspection rejects the known removed
 image bytes in renamed members, nested archives and earlier image layers. Frontend images are
 inspected in both full and frontend CI. Fixtures contain only synthetic image data.
 
