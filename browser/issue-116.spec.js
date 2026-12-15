@@ -31,6 +31,9 @@ async function imageResult(page, filename) {
 
 async function uploadInEditor(page, fields, size, colour, id = null) {
   await page.goto('/admin-indexes.html');
+  // Navigation appears before the initial reference-data load finishes. Wait for
+  // its first table render so that completion cannot replace partially filled fields.
+  await expect(page.locator('#index-table .admin-index-row').first()).toBeVisible();
   await page.locator('[data-index-type="tags"]').click();
   if (id) {
     await page.locator('#index-table tbody tr').filter({hasText: fields.name})
