@@ -12,7 +12,7 @@
     <properties>
         <bcrypt.version>0.10.2</bcrypt.version>
         <build-helper-maven-plugin.version>3.6.1</build-helper-maven-plugin.version>
-        <compiler-plugin.version>3.14.1</compiler-plugin.version>
+        <compiler-plugin.version>3.16.0</compiler-plugin.version>
         <exec-maven-plugin.version>3.6.1</exec-maven-plugin.version>
         <jooq.version>3.21.10</jooq.version>
         <maven.compiler.release>25</maven.compiler.release>
