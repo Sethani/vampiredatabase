@@ -64,13 +64,16 @@ export function validateModel(model,state,root) {
     [`api:/run/snapshot-keys`,path.join(state.directory,'keys')],
     [`api:/snapshot-seed-badges`,path.join(state.directory,'seed-badges')]
   ]);
-  const volumeTargets={db:{'/var/lib/postgresql':'snapshot-db'},api:{'/app/frontend/badges':'snapshot-badges'},web:{'/usr/share/nginx/html/badges':'snapshot-badges'}};
+  const volumeTargets={db:{'/var/lib/postgresql':'snapshot-db'},api:{'/app/frontend/badges':'snapshot-badges'},web:{'/var/lib/vampiredatabase/badges':'snapshot-badges'}};
   for(const [name,service] of Object.entries(model.services)) {
     requireThat(same(Object.keys(service.networks).sort(),name==='web'?['ingress','isolated']:['isolated'])&&!service.network_mode&&!service.privileged&&!service.cap_add&&!service.devices&&!service.extra_hosts&&!service.env_file&&!service.configs&&!service.secrets&&!service.volumes_from,'Unexpected snapshot container access');
     requireThat(service.volumes.length===(name==='db'?1:3),'Unexpected snapshot mounts');
     for(const mount of service.volumes) {
       if(mount.type==='bind') requireThat(mount.read_only===true&&posix(mount.source)===posix(allowed.get(`${name}:${mount.target}`)??'(forbidden)'),'Unexpected snapshot host mount');
-      else requireThat(mount.type==='volume'&&volumeTargets[name][mount.target]===mount.source,'Unexpected snapshot volume mount');
+      else {
+        requireThat(mount.type==='volume'&&volumeTargets[name][mount.target]===mount.source,'Unexpected snapshot volume mount');
+        if(name==='web') requireThat(mount.read_only===true,'Snapshot web must not write badges');
+      }
     }
   }
 }
@@ -197,6 +200,17 @@ export class SnapshotRunner {
     const db=this.container(state,'db');await this.ready(db);
     requireThat(this.sql(db,'SELECT project FROM snapshot_runtime.identity;')===state.project,'Saved snapshot database identity mismatch');
     this.compose(state,['up','-d','--no-build','--no-deps','api','web']);
+    // Compose can return while the Nginx entrypoint is still starting. After a
+    // mount-layout change/recreation, reload only once its master is running.
+    for(let i=0;i<30;i++) {
+      try {
+        this.compose(state,['exec','-T','web','sh','-ec','test -s /run/nginx.pid && kill -0 "$(cat /run/nginx.pid)"']);
+        break;
+      } catch(error) {
+        if(i===29) throw error;
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+    }
     this.compose(state,['exec','-T','web','nginx','-t']);
     this.compose(state,['exec','-T','web','nginx','-s','reload']);
     const binding=this.compose(state,['port','web','80']);requireThat(/^127\.0\.0\.1:\d+$/.test(binding),'Unexpected resumed web binding');

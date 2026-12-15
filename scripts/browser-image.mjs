@@ -18,7 +18,7 @@ export function prebuiltCompose(image) {
   web:
     image: ${frontendImage}
     volumes: !override
-      - browser-badges:/usr/share/nginx/html/badges:ro
+      - browser-badges:/var/lib/vampiredatabase/badges:ro
   db:
     image: ${postgresImage}
 `;

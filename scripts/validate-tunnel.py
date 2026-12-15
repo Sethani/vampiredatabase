@@ -35,7 +35,7 @@ def request(path, data=None, headers=None, method=None, status=200):
 config = json.loads(compose("config", "--format", "json"))
 for service in ("api", "web", "db", "backup"):
     for mount in config["services"][service].get("volumes", []):
-        if mount["target"] in ("/backups", "/app/frontend/badges", "/usr/share/nginx/html/badges"):
+        if mount["target"] in ("/backups", "/app/frontend/badges", "/var/lib/vampiredatabase/badges"):
             assert mount["type"] == "volume", mount
 web_id = compose("ps", "--status", "running", "-q", "web")
 assert web_id, "Synthetic web container is not running"
