@@ -22,7 +22,7 @@ export async function apiFetch(path, options = {}) {
 
     const requestPath = withQuery(path, query);
     const requestHeaders = new Headers(headers);
-    requestHeaders.set("Accept", "application/json");
+    if (!requestHeaders.has("Accept")) requestHeaders.set("Accept", "application/json");
 
     if (auth) {
         const token = getAccessToken();

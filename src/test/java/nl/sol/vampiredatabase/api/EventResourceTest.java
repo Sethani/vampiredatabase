@@ -40,6 +40,7 @@ class EventResourceTest {
   private final InfoService infoService;
   private final PersonService personService;
   private final TagService tagService;
+  private final nl.sol.vampiredatabase.eventparticipant.service.EventParticipantService attendance;
 
   EventResourceTest(
       DSLContext dsl,
@@ -47,13 +48,15 @@ class EventResourceTest {
       EventService eventService,
       InfoService infoService,
       PersonService personService,
-      TagService tagService) {
+      TagService tagService,
+      nl.sol.vampiredatabase.eventparticipant.service.EventParticipantService attendance) {
     this.dsl = dsl;
     this.passwordService = passwordService;
     this.eventService = eventService;
     this.infoService = infoService;
     this.personService = personService;
     this.tagService = tagService;
+    this.attendance = attendance;
   }
 
   @BeforeEach
@@ -1100,4 +1103,243 @@ class EventResourceTest {
         .extract()
         .path("accessToken");
   }
+
+  @Test
+  void annualMatrixKeepsEmptyAndSameDayEventsAndCountsDistinctCurrentGuests() {
+    var f = annualFixture();
+    UUID person = personService.create(f.actor(), new PersonWriteRequest(null, false)).entityId();
+    UUID duplicateName =
+        personService.create(f.actor(), new PersonWriteRequest(null, false)).entityId();
+    UUID firstName = insertIndexInfo("annual_name");
+    infoService.create(f.actor(), new InfoWriteRequest(firstName, "Ada", person, null, false));
+    infoService.create(
+        f.actor(), new InfoWriteRequest(firstName, "Ada", duplicateName, null, false));
+    UUID jan = annualEvent(f, "January", LocalDate.of(2026, 1, 1), null, false);
+    UUID dec = annualEvent(f, "December A", LocalDate.of(2026, 12, 31), null, false);
+    UUID sameDay = annualEvent(f, "December B", LocalDate.of(2026, 12, 31), null, false);
+    UUID empty = annualEvent(f, "Empty", LocalDate.of(2026, 5, 1), null, false);
+    UUID before = annualEvent(f, "Before", LocalDate.of(2025, 12, 31), null, false);
+    UUID after = annualEvent(f, "After", LocalDate.of(2027, 1, 1), null, false);
+    UUID removed = annualEvent(f, "Removed", LocalDate.of(2026, 3, 1), null, false);
+    annualGuest(f, jan, person, "guest");
+    annualGuest(f, jan, person, "guest");
+    annualGuest(f, dec, person, "guest");
+    annualGuest(f, sameDay, duplicateName, "guest");
+    annualGuest(f, before, person, "guest");
+    annualGuest(f, after, person, "guest");
+    annualGuest(f, empty, person, "host");
+    var historic = annualGuest(f, empty, person, "guest");
+    attendance.delete(f.actor(), historic.entityId());
+    eventService.delete(f.actor(), removed);
+    int rowsBefore = dsl.fetchCount(table(name("event_participant")));
+    int metadataBefore = dsl.fetchCount(table(name("metadata")));
+    var result =
+        annualGet(f.token(), f.domain(), 2026, 0, 1)
+            .then()
+            .statusCode(200)
+            .body("events", hasSize(4))
+            .body("events[0].entityId", equalTo(jan.toString()))
+            .body("events[1].entityId", equalTo(empty.toString()))
+            .body("events.findAll { it.eventDate == '2026-12-31' }", hasSize(2))
+            .body("people.totalElements", equalTo(2))
+            .body("people.totalPages", equalTo(2))
+            .body("people.content[0].entityId", equalTo(person.toString()))
+            .body("people.content[0].total", equalTo(2))
+            .body("people.content[0].attendedEventIds", hasSize(2))
+            .body("people.content[0].displayName", equalTo("Ada"));
+    annualGet(f.token(), f.domain(), 2026, 1, 1)
+        .then()
+        .statusCode(200)
+        .body("people.content[0].entityId", equalTo(duplicateName.toString()))
+        .body("people.content[0].total", equalTo(1));
+    org.junit.jupiter.api.Assertions.assertEquals(
+        rowsBefore, dsl.fetchCount(table(name("event_participant"))));
+    org.junit.jupiter.api.Assertions.assertEquals(
+        metadataBefore, dsl.fetchCount(table(name("metadata"))));
+  }
+
+  @Test
+  void annualMatrixFiltersSecuredPrivateAndInactivePeopleAndNamesBeforeTotalsAndCsv() {
+    var f = annualFixture();
+    UUID secured = insertSecurityTag("Annual restricted");
+    dsl.insertInto(table(name("user_data_security")))
+        .columns(field(name("id")), field(name("user_id")), field(name("index_data_security_id")))
+        .values(UUID.randomUUID(), f.actor().id(), secured)
+        .execute();
+    UUID visible = personService.create(f.actor(), new PersonWriteRequest(null, false)).entityId();
+    UUID privatePerson =
+        personService.create(f.actor(), new PersonWriteRequest(null, true)).entityId();
+    UUID securedPerson =
+        personService.create(f.actor(), new PersonWriteRequest(secured, false)).entityId();
+    UUID inactive = personService.create(f.actor(), new PersonWriteRequest(null, false)).entityId();
+    UUID deletedOnly =
+        personService.create(f.actor(), new PersonWriteRequest(null, false)).entityId();
+    UUID event = annualEvent(f, "Public", LocalDate.of(2026, 2, 1), null, false);
+    UUID secretEvent = annualEvent(f, "Secret event", LocalDate.of(2026, 3, 1), secured, false);
+    UUID privateEvent = annualEvent(f, "Private event", LocalDate.of(2026, 4, 1), null, true);
+    for (UUID p : java.util.List.of(visible, privatePerson, securedPerson, inactive))
+      annualGuest(f, event, p, "guest");
+    annualGuest(f, secretEvent, deletedOnly, "guest");
+    annualGuest(f, privateEvent, visible, "guest");
+    personService.delete(f.actor(), inactive);
+    UUID name = insertIndexInfo("annual_private_name");
+    infoService.create(
+        f.actor(), new InfoWriteRequest(name, "DO_NOT_LEAK", visible, secured, false));
+    UUID reader = UUID.randomUUID();
+    insertUser(reader, "annual-reader", "secret123", null, Set.of("Read"), Set.of());
+    String token = loginAndGetAccessToken("annual-reader", "secret123");
+    annualGet(token, f.domain(), 2026, 0, 50)
+        .then()
+        .statusCode(200)
+        .body("events", hasSize(1))
+        .body("people.totalElements", equalTo(1))
+        .body("people.content[0].entityId", equalTo(visible.toString()))
+        .body("people.content[0].displayName", equalTo("Person"))
+        .body("people.content[0].total", equalTo(1));
+    String csv =
+        given()
+            .auth()
+            .oauth2(token)
+            .accept("text/csv")
+            .queryParam("domainId", f.domain())
+            .queryParam("year", 2026)
+            .get("/api/event/attendance-overview/csv")
+            .then()
+            .statusCode(200)
+            .contentType("text/csv")
+            .extract()
+            .asString();
+    org.junit.jupiter.api.Assertions.assertFalse(csv.contains("DO_NOT_LEAK"));
+    org.junit.jupiter.api.Assertions.assertFalse(csv.contains(secretEvent.toString()));
+    org.junit.jupiter.api.Assertions.assertFalse(csv.contains(privatePerson.toString()));
+    org.junit.jupiter.api.Assertions.assertFalse(csv.contains(securedPerson.toString()));
+    org.junit.jupiter.api.Assertions.assertTrue(csv.contains(visible.toString()));
+  }
+
+  @Test
+  void annualMatrixAndCsvRequireActiveAuthenticationValidateRangesAndHandleEmptyYears() {
+    var f = annualFixture();
+    given()
+        .queryParam("domainId", f.domain())
+        .get("/api/event/attendance-overview")
+        .then()
+        .statusCode(401);
+    for (int year : new int[] {0, 9999})
+      annualGet(f.token(), f.domain(), year, 0, 50).then().statusCode(400);
+    annualGet(f.token(), f.domain(), 2026, 0, 101).then().statusCode(400);
+    annualGet(f.token(), f.domain(), 2026, -1, 50).then().statusCode(400);
+    given().auth().oauth2(f.token()).get("/api/event/attendance-overview").then().statusCode(400);
+    annualGet(f.token(), f.domain(), 2026, 0, 50)
+        .then()
+        .statusCode(200)
+        .body("events", hasSize(0))
+        .body("people.totalElements", equalTo(0));
+    dsl.update(table(name("users")))
+        .set(field(name("active")), false)
+        .where(field(name("id")).eq(f.actor().id()))
+        .execute();
+    annualGet(f.token(), f.domain(), 2026, 0, 50).then().statusCode(403);
+    given()
+        .auth()
+        .oauth2(f.token())
+        .accept("text/csv")
+        .queryParam("domainId", f.domain())
+        .get("/api/event/attendance-overview/csv")
+        .then()
+        .statusCode(403);
+  }
+
+  private AnnualFixture annualFixture() {
+    UUID id = UUID.randomUUID();
+    insertUser(id, "annual-keeper", "secret123", null, Set.of("Read", "Write", "Keeper"), Set.of());
+    var actor =
+        new AuthenticatedUser(
+            id,
+            "annual-keeper",
+            "Annual keeper",
+            "EN",
+            null,
+            "business",
+            true,
+            Set.of("Read", "Write", "Keeper"));
+    return new AnnualFixture(
+        actor, insertDomainTag(), loginAndGetAccessToken("annual-keeper", "secret123"));
+  }
+
+  @Test
+  void annualCsvIncludesEveryPersonRatherThanOnlyTheCurrentPageAndKeepsEmptyColumns() {
+    var f = annualFixture();
+    UUID event = annualEvent(f, "Guest event", LocalDate.of(2026, 6, 1), null, false);
+    UUID empty = annualEvent(f, "Empty event", LocalDate.of(2026, 7, 1), null, false);
+    for (int i = 0; i < 51; i++) {
+      UUID person = personService.create(f.actor(), new PersonWriteRequest(null, false)).entityId();
+      annualGuest(f, event, person, "guest");
+    }
+    annualGet(f.token(), f.domain(), 2026, 0, 1)
+        .then()
+        .statusCode(200)
+        .body("people.content", hasSize(1))
+        .body("people.totalElements", equalTo(51));
+    String csv =
+        given()
+            .auth()
+            .oauth2(f.token())
+            .accept("text/csv")
+            .queryParam("domainId", f.domain())
+            .queryParam("year", 2026)
+            .get("/api/event/attendance-overview/csv")
+            .then()
+            .statusCode(200)
+            .header("Cache-Control", equalTo("no-store"))
+            .extract()
+            .asString();
+    org.junit.jupiter.api.Assertions.assertEquals(52L, csv.lines().count());
+    org.junit.jupiter.api.Assertions.assertTrue(csv.contains(empty.toString()));
+    org.junit.jupiter.api.Assertions.assertTrue(csv.contains(event.toString()));
+  }
+
+  private UUID annualEvent(
+      AnnualFixture f, String label, LocalDate date, UUID security, boolean privacy) {
+    return eventService
+        .create(
+            f.actor(),
+            new EventWriteRequest(
+                label,
+                null,
+                date,
+                null,
+                null,
+                f.domain(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                security,
+                privacy))
+        .entityId();
+  }
+
+  private nl.sol.vampiredatabase.eventparticipant.model.EventParticipantVersion annualGuest(
+      AnnualFixture f, UUID event, UUID person, String status) {
+    return attendance.create(
+        f.actor(),
+        new nl.sol.vampiredatabase.eventparticipant.model.EventParticipantWriteRequest(
+            event, person, status, false, null));
+  }
+
+  private io.restassured.response.Response annualGet(
+      String token, UUID domain, int year, int page, int size) {
+    return given()
+        .auth()
+        .oauth2(token)
+        .accept(ContentType.JSON)
+        .queryParam("domainId", domain)
+        .queryParam("year", year)
+        .queryParam("page", page)
+        .queryParam("size", size)
+        .get("/api/event/attendance-overview");
+  }
+
+  private record AnnualFixture(AuthenticatedUser actor, UUID domain, String token) {}
 }
