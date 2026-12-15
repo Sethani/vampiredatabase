@@ -7,7 +7,7 @@ services:
     image: vampiredatabase-prod-api
     restart: unless-stopped
   db:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine@sha256:6f30057d31f5861b66f3545d4821f987aacf1dd920765f0acadea0c58ff975b1}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89}
     restart: unless-stopped
     ports:
       - "127.0.0.1:15432:5432"
@@ -23,7 +23,7 @@ services:
       BACKUP_GID: ${BACKUP_GID:-1001}
     build:
       args:
-        POSTGRES_IMAGE: ${POSTGRES_IMAGE:-postgres:17-alpine@sha256:6f30057d31f5861b66f3545d4821f987aacf1dd920765f0acadea0c58ff975b1}
+        POSTGRES_IMAGE: ${POSTGRES_IMAGE:-postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89}
     tmpfs:
       - /var/lib/postgresql
 volumes:
