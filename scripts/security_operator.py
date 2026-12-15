@@ -1,8 +1,8 @@
-"""Owner-operated approval bridge and reviewable security plans.
+"""Scoped approval bridge and reviewable security plans.
 
 Default operations only write local plans. This tool never rewrites Git history,
 rotates credentials, changes visibility or applies repository settings implicitly.
-Run the approval bridge only from the reviewed/released checkout, after owner approval.
+Run the approval bridge only from the reviewed/released checkout, after authorized human approval.
 """
 import argparse
 import datetime as dt
@@ -19,6 +19,7 @@ import release_context
 from ci_policy import git
 
 REPOSITORY = "Sethani/vampiredatabase"
+ROOT = Path(__file__).resolve().parents[1]
 VPS_SECRETS = ("VPS_SSH_HOST", "VPS_SSH_PORT", "VPS_SSH_USER", "VPS_SSH_PRIVATE_KEY", "VPS_SSH_KNOWN_HOSTS")
 LEGACY_SECRETS = ("PROD_DEPLOY_MODE", "PROD_REPO_PATH", "PROD_SSH_HOST", "PROD_SSH_PORT", "PROD_SSH_PRIVATE_KEY", "PROD_SSH_USER")
 
@@ -29,7 +30,7 @@ def api(path, method="GET", body=None):
     if body is not None:
         args += ["--input", "-"]
         incoming = json.dumps(body)
-    result = subprocess.run(args, input=incoming, text=True, capture_output=True, timeout=60)
+    result = subprocess.run(args, input=incoming, text=True, encoding="utf-8", capture_output=True, timeout=60)
     if result.returncode:
         raise ValueError("GitHub request failed; inspect permissions without printing secret inputs")
     return json.loads(result.stdout) if result.stdout.strip() else {}
@@ -87,39 +88,46 @@ def settings_plan(app_id, installation_id):
                   "Never retrieve secret values through GitHub APIs; use protected owner-controlled local inputs."]}
 
 
-def approval(pr_number, scope, reviewed_tree, reviewed_policy, apply, decision="approve"):
+def approval(pr_number, scope, reviewed_tree, reviewed_policy, apply, decision="approve",
+             reviewed_head=None, reviewed_base=None):
     actor = api("user")["login"]
-    settings = ci_proof.config()
-    if actor not in settings["approval_actors"]:
-        raise ValueError("The approval bridge must authenticate as an authorized owner")
+    settings = ci_proof.config(ROOT)
     pr = api(f"repos/{REPOSITORY}/pulls/{int(pr_number)}")
-    origin = git(".", "remote", "get-url", "origin").decode().strip().removesuffix(".git")
+    origin = git(ROOT, "remote", "get-url", "origin").decode().strip().removesuffix(".git")
     if origin != "https://github.com/" + REPOSITORY:
         raise ValueError("Approval checkout origin differs")
     fetched = subprocess.run(["git", "fetch", "--no-tags", "origin",
                               f"+refs/pull/{int(pr_number)}/merge:refs/gate/{int(pr_number)}/merge",
-                              "+refs/heads/production:refs/gate/default"], capture_output=True, timeout=60,
+                              "+refs/heads/production:refs/gate/default"], cwd=ROOT, capture_output=True, timeout=60,
                              env=dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="Never"))
     if fetched.returncode:
         raise ValueError("Current candidate cannot be fetched")
-    merge = git(".", "rev-parse", f"refs/gate/{int(pr_number)}/merge").decode().strip()
-    default = git(".", "rev-parse", "refs/gate/default").decode().strip()
-    current = policy.candidate(".", pr, merge, default, REPOSITORY)
-    value = {**current, "repository": REPOSITORY}
+    merge = git(ROOT, "rev-parse", f"refs/gate/{int(pr_number)}/merge").decode().strip()
+    default = git(ROOT, "rev-parse", "refs/gate/default").decode().strip()
+    if git(ROOT, "rev-parse", "HEAD").decode().strip() != default or git(ROOT, "status", "--porcelain", "--untracked-files=no").strip():
+        raise ValueError("Approval bridge requires a clean checkout of the released Production revision")
+    current = policy.candidate(ROOT, pr, merge, default, REPOSITORY)
+    role = policy.approval_role(settings, actor, current)
+    value = {**current, "repository": REPOSITORY, "actor": actor, "actor_role": role}
     if scope != current["scope"]:
         raise ValueError("Approval scope differs: CI/build changes require explicit policy scope")
-    if apply and (reviewed_tree != current["tree"] or reviewed_policy != current["policy"]):
-        raise ValueError("Review the current tree and policy digest before publishing approval")
+    if decision not in ("approve", "revoke"):
+        raise ValueError("Unknown authorization decision")
+    if apply and any(reviewed != current[key] for key, reviewed in (
+            ("head_sha", reviewed_head), ("base_sha", reviewed_base),
+            ("tree", reviewed_tree), ("policy", reviewed_policy))):
+        raise ValueError("Review the current head, base, tree and policy before publishing approval")
     # Do not silently convert a preceding review into approval after a concurrent target/head update.
     fresh = api(f"repos/{REPOSITORY}/pulls/{int(pr_number)}")
-    if fresh["head"]["sha"] != current["head_sha"] or fresh["base"]["sha"] != current["base_sha"]:
+    if (fresh.get("state") != "open" or fresh.get("draft")
+            or fresh["head"]["sha"] != current["head_sha"] or fresh["base"]["sha"] != current["base_sha"]):
         raise ValueError("Candidate changed while preparing approval")
     if apply:
         inputs = {"approval_pr": str(pr_number), "approval_decision": decision,
                   **{"approval_" + key: current[key] for key in ("head_sha", "base_sha", "tree", "policy", "scope")}}
         api(f"repos/{REPOSITORY}/actions/workflows/repository-gate.yml/dispatches", "POST",
             {"ref": "production", "inputs": inputs})
-        print("Exact owner decision dispatched to the default-branch App publisher; wait for its target-specific check")
+        print("Exact scoped decision dispatched to the default-branch App publisher; wait for its target-specific check")
     else:
         print(json.dumps({"approval_preview": value, "published": False}, indent=2))
 
@@ -178,6 +186,7 @@ def verify_release():
     if owner_check.get("conclusion") != "success" or owner_check.get("status") != "completed" or not text.startswith(policy.APPROVAL_MARKER):
         raise ValueError("Owner decision is revoked or incomplete")
     decision = json.loads(text[len(policy.APPROVAL_MARKER):])
+    policy.approval_record_role(settings, proof, decision)  # Delegates can never authorize Production.
     if decision.get("epoch") != settings["evidence_epoch"] or decision.get("repository") != repository or any(decision.get(k) != proof.get(k) for k in ("head_sha", "base_sha", "tree", "policy", "scope", "number", "base_ref")):
         raise ValueError("Owner decision differs from the accepted release")
     parents = git(".", "show", "-s", "--format=%P", sha).decode().split()
@@ -201,7 +210,9 @@ def main():
     approve.add_argument("--decision", choices=("approve", "revoke"), default="approve")
     approve.add_argument("--reviewed-tree")
     approve.add_argument("--reviewed-policy")
-    approve.add_argument("--apply", action="store_true", help="Dispatch only after explicit owner approval of this exact candidate")
+    approve.add_argument("--reviewed-head")
+    approve.add_argument("--reviewed-base")
+    approve.add_argument("--apply", action="store_true", help="Dispatch only after an authorized human approves this exact candidate")
     commands.add_parser("verify-release")
     args = parser.parse_args()
     if args.operation == "plan":
@@ -210,7 +221,8 @@ def main():
         args.output.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
         print("Local plan written; no repository settings were changed")
     elif args.operation == "approve":
-        approval(args.pr, args.scope, args.reviewed_tree, args.reviewed_policy, args.apply, args.decision)
+        approval(args.pr, args.scope, args.reviewed_tree, args.reviewed_policy, args.apply, args.decision,
+                 args.reviewed_head, args.reviewed_base)
     else:
         verify_release()
 

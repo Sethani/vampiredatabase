@@ -245,7 +245,14 @@ class Gate:
     def owner_approved(self, current):
         latest = self.owner_check(current)
         if latest is not None:
-            return latest.get("status") == "completed" and latest.get("conclusion") == "success"
+            if latest.get("status") != "completed" or latest.get("conclusion") != "success":
+                return False
+            try:
+                value = json.loads(latest["output"]["text"][len(policy.APPROVAL_MARKER):])
+                policy.approval_record_role(self.settings, current, value)
+                return True
+            except (ValueError, KeyError, TypeError):
+                return False  # Never fall back to standing policy over an invalid/revoked decision.
         return policy.standing_metadata(current)
 
     def standing_approval(self, current):
@@ -261,26 +268,33 @@ class Gate:
                        "text": policy.APPROVAL_MARKER + json.dumps(value, separators=(",", ":"))}})
 
     def approve(self, values):
+        actor = os.environ["GITHUB_ACTOR"]
+        policy.approval_dispatch_role(self.settings, values, actor,
+                                     os.environ.get("GITHUB_TRIGGERING_ACTOR", actor),
+                                     int(os.environ.get("GITHUB_RUN_ATTEMPT", "0")))
         number = int(values["approval_pr"])
         pr = self.api(f"pulls/{number}")
         current = policy.candidate(".", pr, self.fetch(number), self.default, self.repository)
+        role = policy.approval_role(self.settings, actor, current)
         for key in ("head_sha", "base_sha", "tree", "policy", "scope"):
             if values.get("approval_" + key) != current[key]:
-                raise ValueError("Owner dispatch differs from the reviewed candidate")
+                raise ValueError("Dispatch differs from the reviewed candidate")
         fresh = self.api(f"pulls/{number}")
-        if fresh["head"]["sha"] != current["head_sha"] or fresh["base"]["sha"] != current["base_sha"]:
-            raise ValueError("Candidate changed during owner authorization")
+        if (fresh.get("state") != "open" or fresh.get("draft")
+                or fresh["head"]["sha"] != current["head_sha"] or fresh["base"]["sha"] != current["base_sha"]):
+            raise ValueError("Candidate changed during authorization")
         value = {**current, "repository": self.repository, "epoch": self.settings["evidence_epoch"],
-                 "owner": os.environ["GITHUB_ACTOR"], "approval_run": int(os.environ["GITHUB_RUN_ID"])}
+                 "owner": actor, "actor": actor, "actor_role": role,
+                 "decision": values["approval_decision"], "approval_run": int(os.environ["GITHUB_RUN_ID"])}
         revoke = values.get("approval_decision") == "revoke"
         if values.get("approval_decision") not in ("approve", "revoke"):
-            raise ValueError("Unknown owner decision")
+            raise ValueError("Unknown authorization decision")
         self.api("check-runs", "POST", {
             "name": "VD " + current["base_ref"] + " owner approval", "head_sha": current["head_sha"],
             "external_id": f"{self.settings['evidence_epoch']}:owner:{number}",
             "status": "completed", "conclusion": "failure" if revoke else "success",
-            "output": {"title": "Owner revoked acceptance" if revoke else "Exact candidate approved by owner",
-                       "summary": "Authenticated owner dispatch; no comment is treated as authorization.",
+            "output": {"title": "Authorized actor revoked acceptance" if revoke else "Exact candidate approved by authorized actor",
+                       "summary": "Authenticated scoped dispatch; actor and role are audited. No comment authorizes a merge.",
                        "text": policy.APPROVAL_MARKER + json.dumps(value, separators=(",", ":"))}})
 
     def pull(self, number):
@@ -292,7 +306,7 @@ class Gate:
             merge = self.fetch(number)
             current = policy.candidate(".", pr, merge, self.default, self.repository)
             if not self.owner_approved(current):
-                raise ValueError("Current candidate needs explicit owner approval (policy scope for CI/build changes)")
+                raise ValueError("Current candidate needs authorized approval (owner-only for Production or policy scope)")
             self.standing_approval(current)
             proof = self.execution(current, pr)
             fresh = self.api(f"pulls/{int(number)}")
@@ -302,7 +316,7 @@ class Gate:
         except Exception:
             # Never include candidate-controlled strings, comments, diagnostics or artifacts in output.
             self.publish(sha, ci_proof.CHECKS[pr["base"]["ref"]], f"{self.settings['evidence_epoch']}:{number}",
-                         error="Owner approval, current merge candidate or trusted CI evidence is missing/invalid. Re-evaluate after the prerequisite is complete.")
+                         error="Scoped approval, current merge candidate or trusted CI evidence is missing/invalid. Re-evaluate after the prerequisite is complete.")
 
     def baseline(self, run_id):
         run = self.api(f"actions/runs/{int(run_id)}")
@@ -341,8 +355,9 @@ def main():
         raise ValueError("Gate reruns cannot replay owner decisions; dispatch a fresh evaluation")
     if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
         actor = os.environ.get("GITHUB_ACTOR")
-        if actor not in settings["approval_actors"] or os.environ.get("GITHUB_TRIGGERING_ACTOR", actor) != actor:
-            raise ValueError("Owner approval requires an authenticated fresh owner dispatch")
+        policy.approval_dispatch_role(settings, event.get("inputs", {}), actor,
+                                     os.environ.get("GITHUB_TRIGGERING_ACTOR", actor),
+                                     int(os.environ.get("GITHUB_RUN_ATTEMPT", "0")))
     token = installation_token(app_id, int(os.environ["CI_GATE_INSTALLATION_ID"]),
                                os.environ["CI_GATE_PRIVATE_KEY"], int(os.environ["GITHUB_REPOSITORY_ID"]))
     try:
@@ -350,8 +365,6 @@ def main():
         if os.environ["GITHUB_EVENT_NAME"] == "workflow_run":
             gate.baseline(event["workflow_run"]["id"])
         if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
-            if os.environ.get("GITHUB_ACTOR") not in settings["approval_actors"]:
-                raise ValueError("Manual gate refresh requires the repository owner")
             if event.get("inputs", {}).get("approval_pr"):
                 gate.approve(event["inputs"])
             baseline = event.get("inputs", {}).get("baseline_run_id", "")
