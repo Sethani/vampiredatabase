@@ -85,6 +85,8 @@ async function loadEvents() {
 
 function renderActions() {
     actions.replaceChildren();
+    const attendanceLink = createLink(translateLabel(t, "annual-attendance", "Annual attendance"), "/annual-attendance.html");
+    actions.appendChild(attendanceLink);
     if (user.permissions?.includes("Keeper") || user.permissions?.includes("Admin")) {
         const createLink = document.createElement("a");
         createLink.href = user.personEntityId
