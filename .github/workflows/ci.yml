@@ -77,7 +77,7 @@ jobs:
       - run: python -m unittest discover -s scripts -p 'test_distribution.py' -v
       - run: python scripts/validate_metadata.py
       - run: python scripts/ci_light_identity.py
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-evidence-metadata-1
           path: ${{ runner.temp }}/ci-light/evidence.json
@@ -213,7 +213,7 @@ jobs:
         run: python3 scripts/ci_evidence.py prepare --suite snapshot
       - name: Publish inputs before executing candidate tests
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-prepared-snapshot-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-snapshot/pending.json
@@ -237,7 +237,7 @@ jobs:
       - name: Publish executed evidence
         continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-evidence-snapshot-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-snapshot/evidence.json
@@ -245,7 +245,7 @@ jobs:
           retention-days: 1
       - name: Publish original execution reuse receipt
         if: ${{ success() && steps.evidence.outputs.reuse == 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-reuse-snapshot-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-snapshot/reuse.json
@@ -305,7 +305,7 @@ jobs:
         run: python3 scripts/ci_evidence.py prepare --suite database-access
       - name: Publish inputs before executing candidate tests
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-prepared-database-access-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-database-access/pending.json
@@ -335,7 +335,7 @@ jobs:
       - name: Publish executed evidence
         continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-evidence-database-access-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-database-access/evidence.json
@@ -343,7 +343,7 @@ jobs:
           retention-days: 1
       - name: Publish original execution reuse receipt
         if: ${{ success() && steps.evidence.outputs.reuse == 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-reuse-database-access-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-database-access/reuse.json
@@ -404,7 +404,7 @@ jobs:
         run: python3 scripts/ci_evidence.py prepare --suite browser
       - name: Publish inputs before executing candidate tests
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-prepared-browser-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-browser/pending.json
@@ -437,7 +437,7 @@ jobs:
       - name: Publish executed evidence
         continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-evidence-browser-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-browser/evidence.json
@@ -445,7 +445,7 @@ jobs:
           retention-days: 1
       - name: Publish original execution reuse receipt
         if: ${{ success() && steps.evidence.outputs.reuse == 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-reuse-browser-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-browser/reuse.json
@@ -462,7 +462,7 @@ jobs:
       - name: Publish backend image
         continue-on-error: true
         if: ${{ success() && steps.backend_export.outcome == 'success' && steps.evidence.outputs.reuse != 'true' && contains(fromJSON('["push","pull_request","workflow_dispatch"]'), github.event_name) && github.run_attempt == 1 }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-backend-2
           path: |
@@ -525,7 +525,7 @@ jobs:
         run: python3 scripts/ci_evidence.py prepare --suite java
       - name: Publish inputs before executing candidate tests
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-prepared-java-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-java/pending.json
@@ -550,7 +550,7 @@ jobs:
       - name: Publish executed evidence
         continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-evidence-java-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-java/evidence.json
@@ -558,7 +558,7 @@ jobs:
           retention-days: 1
       - name: Publish original execution reuse receipt
         if: ${{ success() && steps.evidence.outputs.reuse == 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-reuse-java-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-java/reuse.json
@@ -619,7 +619,7 @@ jobs:
         run: python3 scripts/ci_evidence.py prepare --suite docker
       - name: Publish inputs before executing candidate tests
         if: ${{ steps.evidence.outputs.reuse != 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-prepared-docker-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-docker/pending.json
@@ -656,7 +656,7 @@ jobs:
       - name: Publish executed evidence
         continue-on-error: true
         if: ${{ success() && steps.evidence.outputs.reuse != 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-evidence-docker-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-docker/evidence.json
@@ -664,7 +664,7 @@ jobs:
           retention-days: 1
       - name: Publish original execution reuse receipt
         if: ${{ success() && steps.evidence.outputs.reuse == 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-reuse-docker-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-evidence-docker/reuse.json
