@@ -49,12 +49,12 @@ export const referenceApi = {
         }
         return apiGet(uri);
     },
-    pageTranslations(page, language = null) {
+    pageTranslations(page, language = null, options = {}) {
         let uri = `/api/references/site-elements/translations/${encodeURIComponent(page)}`;
         if (language != null) {
             uri += `?language=${encodeURIComponent(language)}`;
         }
-        return apiGet(uri);
+        return apiGet(uri, options);
     }
 
 };
