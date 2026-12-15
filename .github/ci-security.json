@@ -4,6 +4,10 @@
   "approval_actors": [
     "Sethani"
   ],
+  "testing_approval_actors": [
+    "Veerybird",
+    "JenniferBoshuizen"
+  ],
   "integration_branches": [
     "testing",
     "production"
