@@ -245,6 +245,9 @@ def pending(backend, sha, release):
     verify_identity(plan, {r: dict(c, running=True) if r in ('api', 'web', 'backup') else c for r, c in before.items()})
     recovery = json.loads((directory / 'recovery.json').read_text())
     unchanged_infrastructure(recovery['containers'], before)
+    if plan.get('mode') in ('frontend', 'frontend-rollback'):
+        from frontend_deployment import resume
+        return resume(backend, plan, directory, before, release)
     return finish(backend, plan, directory, before, release)
 
 
@@ -292,7 +295,6 @@ def deploy(backend, sha, release):
     resumed = pending(backend, sha, release)
     if resumed is not None:
         return resumed
-    directory = operation(root, sha)
     before = backend.containers()
     if not all(c['running'] for c in before.values()):
         raise ValueError('Existing runtime is not healthy enough for an ordinary release')
@@ -314,6 +316,11 @@ def deploy(backend, sha, release):
             migrated = True
     if not migrated:
         state.attested(root, marker, actual)
+        from frontend_deployment import route, deploy as deploy_frontend
+        selected = route(root, marker, sha, release)
+        if selected['mode'] == 'frontend':
+            return deploy_frontend(backend, marker, before, sha, release, selected)
+    directory = operation(root, sha)
     recovery = retain_current(backend, directory, before, approved)
     write_json(directory / 'recovery.json', {'containers': before, 'images': recovery})
     if (root / ACTIVE).exists():
@@ -342,8 +349,8 @@ def recover_api(backend, expected_sha, apply=False):
     root = backend.root
     marker = (root / state.MARKER).read_bytes()
     plan = json.loads(marker)
-    if plan.get('version') != 2 or plan['sha'] != expected_sha:
-        raise ValueError('Recovery requires the exact successful v2 release; legacy markers need reviewed migration')
+    if plan.get('version') not in (2, 3) or plan['sha'] != expected_sha:
+        raise ValueError('Recovery requires the exact successful v2/v3 release; legacy markers need reviewed migration')
     before = backend.containers()
     verify_identity(plan, {r: dict(c, running=True) if r == 'api' else c for r, c in before.items()})
     state.attested(root, plan, {r: before[r]['index'] for r in state.ROLES})
@@ -367,11 +374,12 @@ def recover_api(backend, expected_sha, apply=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', choices=('deploy', 'bootstrap', 'recover-api'))
+    parser.add_argument('operation', choices=('deploy', 'bootstrap', 'recover-api', 'rollback-frontend'))
     parser.add_argument('sha')
     parser.add_argument('--root', default='.')
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--legacy-equivalence-file', type=Path)
+    parser.add_argument('--target-operation')
     args = parser.parse_args()
     backend = Backend(args.root)
     with locked(backend.root):
@@ -383,8 +391,11 @@ def main():
         elif args.operation == 'bootstrap':
             exception = json.loads(args.legacy_equivalence_file.read_text()) if args.legacy_equivalence_file else None
             result = bootstrap(backend, args.sha, args.apply, exception)
-        else:
+        elif args.operation == 'recover-api':
             result = recover_api(backend, args.sha, args.apply)
+        else:
+            from frontend_deployment import rollback
+            result = rollback(backend, args.sha, args.target_operation, args.apply)
     print(json.dumps(result))
 
 

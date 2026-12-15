@@ -48,11 +48,17 @@ remain available to already loaded pages. No Cloudflare management credential or
 automatic broad cache purge is introduced. Existing cached HTML or an upstream
 failure can still fail acceptance and must be investigated.
 
-Only successful acceptance writes the atomic v2 `.deployed-application.json`.
+Only successful acceptance writes the atomic `.deployed-application.json`.
 It binds source, release/CI execution receipt, images, platform/configuration
-digests, asset hashes, active selectors and database mounts. Legacy v1 markers
-remain readable; bare/manual marker writing cannot establish a v2 baseline.
+digests, asset hashes, active selectors and database mounts. The #82 extension
+writes v3 with independent frontend/backend components; v1/v2 remain readable.
+Bare/manual marker writing cannot establish a verified baseline.
 Never edit a marker merely to agree with the running image.
+
+Frontend-only routing and owner-controlled compatible website rollback are
+documented in [frontend-deployment.md](frontend-deployment.md). Full operations
+retain the API/backup/web behavior described here; web-only operations preserve
+API/database/backup/tunnel instances and recreate only web.
 
 Restricted local evidence is retained under `data/deployment-operations/`.
 If activation succeeds but a subsequent check fails, the previous successful marker
@@ -110,7 +116,8 @@ Use the existing owner SSH access, not an expanded automated key. Preview first:
 python3 scripts/deploy_runtime.py recover-api <successful-v2-sha> --root /opt/stacks/vampire-database
 ```
 
-After explicit approval, add `--apply`. Recovery requires the exact retained API
+After explicit approval, add `--apply`. Both v2 and v3 successful markers are
+supported. Recovery requires the exact retained API
 index/platform/configuration, unchanged selectors, source and storage. It recreates
 only API with no build or pull, reloads Nginx and repeats DNS/database-backed
 readiness. Other containers and successful marker bytes must remain unchanged.

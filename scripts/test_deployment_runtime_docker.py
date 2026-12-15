@@ -82,24 +82,38 @@ except OSError: sys.exit(2)
             manifest = release_assets.build(ROOT, sha, directory / 'releases')
             run(['docker', 'network', 'create', '--internal', network]); created_networks.append(network)
             run(['docker', 'network', 'create', ingress]); created_networks.append(ingress)
-            names = {role: token + '-' + role for role in ('api', 'db', 'web')}
-            for role in ('api', 'db'):
+            names = {role: token + '-' + role for role in ('api', 'db', 'backup', 'web')}
+            storage = directory / 'synthetic-db-storage'; storage.mkdir()
+            (storage / 'unchanged.txt').write_text('Synthetic persistent database bytes')
+            for role in ('api', 'db', 'backup'):
                 cmd = ['docker', 'run', '-d', '--pull', 'never', '--network', network, '--network-alias', role,
-                       '--name', names[role], original['index']]
-                if role == 'db': cmd += ['python', '-c', 'import time;time.sleep(600)']
+                       '--name', names[role]]
+                if role == 'db': cmd += ['--mount', f'type=bind,source={storage},target=/var/lib/synthetic-data']
+                cmd += [original['index']]
+                if role != 'api': cmd += ['python', '-c', 'import time;time.sleep(600)']
                 run(cmd); containers.append(names[role])
-            run(['docker', 'create', '--pull', 'never', '--network', network, '--name', names['web'],
-                 '-p', '127.0.0.1::80',
-                 '--mount', f'type=bind,source={directory / "releases" / manifest["tree"]},target=/usr/share/nginx/html,readonly',
-                 '--mount', f'type=bind,source={directory / "releases"},target=/var/lib/vampiredatabase/frontend-releases,readonly',
-                 '--mount', f'type=bind,source={ROOT / "docker/nginx/tunnel.conf"},target=/etc/nginx/conf.d/default.conf,readonly',
-                 'nginx:1.31-alpine']); containers.append(names['web'])
-            run(['docker', 'network', 'connect', ingress, names['web']])
-            run(['docker', 'start', names['web']])
-            data = json.loads(run(['docker', 'inspect', names['web']]))[0]
-            port = data['NetworkSettings']['Ports']['80/tcp'][0]
-            assert port['HostIp'] == '127.0.0.1'
-            origin = 'http://127.0.0.1:' + port['HostPort']
+            def serve_assets(selected):
+                if names['web'] in containers:
+                    run(['docker', 'rm', '-f', names['web']]); containers.remove(names['web'])
+                run(['docker', 'create', '--pull', 'never', '--network', network, '--name', names['web'],
+                     '-p', '127.0.0.1::80',
+                     '--mount', f'type=bind,source={directory / "releases" / selected["tree"]},target=/usr/share/nginx/html,readonly',
+                     '--mount', f'type=bind,source={directory / "releases"},target=/var/lib/vampiredatabase/frontend-releases,readonly',
+                     '--mount', f'type=bind,source={ROOT / "docker/nginx/tunnel.conf"},target=/etc/nginx/conf.d/default.conf,readonly',
+                     'nginx:1.31-alpine']); containers.append(names['web'])
+                run(['docker', 'network', 'connect', ingress, names['web']])
+                run(['docker', 'start', names['web']])
+                data = json.loads(run(['docker', 'inspect', names['web']]))[0]
+                port = data['NetworkSettings']['Ports']['80/tcp'][0]
+                assert port['HostIp'] == '127.0.0.1'
+                result = 'http://127.0.0.1:' + port['HostPort']
+                for _ in range(60):
+                    try:
+                        with urllib.request.urlopen(result + '/index.html', timeout=2) as response:
+                            if response.status == 200: return result
+                    except OSError: time.sleep(.2)
+                raise ValueError('Synthetic website did not become ready')
+            origin = serve_assets(manifest)
             def fetch(path):
                 with urllib.request.urlopen(origin + path, timeout=5) as response: return response.read()
             for _ in range(60):
@@ -111,6 +125,32 @@ except OSError: sys.exit(2)
             assert database_api(compose, attempts=2, pause=lambda _: time.sleep(.2))
             release_assets.verify_public(manifest, origin, fetch)
             run(['node', str(ROOT / 'scripts/test-release-assets-browser.mjs'), origin], cwd=ROOT)
+            # #82: real web recreation/rollback must leave all backend identities
+            # and persistent synthetic storage unchanged, without another build.
+            def preserved():
+                result = {}
+                for role in ('api', 'db', 'backup'):
+                    value = json.loads(run(['docker', 'inspect', names[role]]))[0]
+                    result[role] = {k: value[k] for k in ('Id', 'Image', 'Mounts')}
+                return result
+            before = preserved()
+            source = directory / 'website-source'; source.mkdir()
+            for args in (['init', '-q'], ['config', 'user.name', 'Synthetic'], ['config', 'user.email', 'synthetic@example.invalid'],
+                         ['config', 'core.autocrlf', 'false']):
+                run(['git', *args], cwd=source)
+            (source / 'frontend/js').mkdir(parents=True)
+            variants = []
+            for version in ('A', 'B'):
+                (source / 'frontend/index.html').write_text('<script type="module" src="/js/version.js"></script>' + version)
+                (source / 'frontend/js/version.js').write_text('export const version="' + version + '";')
+                run(['git', 'add', '.'], cwd=source); run(['git', 'commit', '-qm', 'Synthetic website ' + version], cwd=source)
+                variants.append(release_assets.build(source, git(source, 'rev-parse', 'HEAD').decode().strip(), directory / 'releases'))
+            for selected in (variants[0], variants[1], variants[0]):
+                origin = serve_assets(selected)
+                release_assets.verify_public(selected, origin, fetch)
+                assert preserved() == before, 'Frontend activation/rollback recreated backend or storage'
+                assert (storage / 'unchanged.txt').read_text() == 'Synthetic persistent database bytes'
+                assert database_api(compose, attempts=2, pause=lambda _: time.sleep(.2))
             # A static UP must not hide an unavailable application database.
             run(['docker', 'exec', names['api'], 'python', '-c', "from pathlib import Path;Path('/tmp/database-down').touch()"])
             try: database_api(compose, attempts=1, pause=lambda _: None)
