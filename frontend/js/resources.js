@@ -82,6 +82,12 @@ export const boonApi = {
 
 export const eventApi = {
     ...createRestResource("/api/event"),
+    annualAttendance(options = {}) {
+        return apiGet("/api/event/attendance-overview", options);
+    },
+    annualAttendanceCsv(options = {}) {
+        return apiGet("/api/event/attendance-overview/csv", {...options, headers: {Accept: "text/csv"}});
+    },
     list(options = {}) {
         return apiGet("/api/event", options);
     },
