@@ -1,18 +1,21 @@
 version: 2
 updates:
   - package-ecosystem: "docker-compose"
+    open-pull-requests-limit: 0
     directory: "/"
     target-branch: "dev-ben"
     schedule:
       interval: "weekly"
 
   - package-ecosystem: "maven"
+    open-pull-requests-limit: 0
     directory: "/"
     target-branch: "dev-ben"
     schedule:
       interval: "weekly"
 
   - package-ecosystem: "github-actions"
+    open-pull-requests-limit: 0
     directory: "/"
     target-branch: "dev-ben"
     schedule:
