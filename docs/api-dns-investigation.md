@@ -58,6 +58,29 @@ reported as unavailable, not as proof that no fault exists.
 
 ## Next decision
 
+The privileged post-recovery reference captured on 19 December shows matching UDP
+and TCP DNS NAT/listener ports for all four containers. Direct API DNS succeeds
+with rcode 0 in about 5 ms. The report's journal category summaries contain no
+matching errors. This is a healthy reference, not an explanation of the removed
+failed namespace. New collector reports also record journal entry counts to
+distinguish no entries from entries without matching errors.
+
+The optional `--watch` mode prepares evidence for a recurrence. It writes one
+initial reference and polls API's `getent hosts db` once a minute. Two consecutive
+failures/timeouts trigger one full namespace/journal snapshot, then the watcher
+exits. It also exits after at most seven days. Docker unavailability or a missing
+API is reported as unknown, not assumed to be the observed DNS fault. A captured
+probe failure is evidence for analysis, not a claim that the original fault was
+reproduced. There are at most two new mode-0600 reports, with no overwrite.
+
+Starting a background watcher needs a separate owner-approved operational action.
+A temporary transient systemd unit can run a root-owned reviewed copy, bounded
+by both the watch deadline and RuntimeMaxSec, without enabling a permanent timer
+or surviving reboot. Do not execute a user-writable collector in a root service.
+The watcher does not recover anything, restart any container or change firewall,
+DNS, secrets, source, image or attestation. Do not enable automatic recovery until
+the evidence and its separate authorization have been reviewed.
+
 Inspect the privileged report before proposing a permanent change. Keep API DNS
 failure distinct from database failure or authentication rejection. Any engine
 upgrade, firewall change, automatic recovery service or infrastructure activation

@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -10,6 +11,51 @@ import diagnose_api_dns as dns
 
 
 class DiagnosticsTest(unittest.TestCase):
+    def test_watch_captures_two_reports_then_stops_without_recovery(self):
+        now, reports = [0], []
+        def pause(seconds):
+            now[0] += seconds
+        with patch.object(dns, "collect", return_value={"privileged": True}) as collect, \
+             patch.object(dns, "write_report", side_effect=lambda path, value: reports.append((path, dict(value)))), \
+             patch.object(dns, "api_resolves", side_effect=[False, False]):
+            outcome = dns.watch(Path("/unused"), "test-project", "24 hours ago", Path("capture.json"),
+                                30, 10, clock=lambda: now[0], pause=pause)
+        self.assertEqual("captured", outcome)
+        self.assertEqual(2, collect.call_count)
+        self.assertEqual(2, len(reports))
+        self.assertEqual(Path("capture.json"), reports[0][0])
+        self.assertIn("-dns-failure-", reports[1][0].name)
+        self.assertIn("trigger", reports[1][1])
+
+    def test_watch_expires_on_healthy_unknown_or_unconfirmed_failure(self):
+        now, reports = [0], []
+        with patch.object(dns, "collect", return_value={}) as collect, \
+             patch.object(dns, "write_report", side_effect=lambda *args: reports.append(args)), \
+             patch.object(dns, "api_resolves", side_effect=[True, None, False, True]):
+            outcome = dns.watch(Path("/unused"), "test-project", "24 hours ago", Path("capture.json"),
+                                30, 10, clock=lambda: now[0], pause=lambda seconds: now.__setitem__(0, now[0] + seconds))
+        self.assertEqual("expired", outcome)
+        self.assertEqual(30, now[0])
+        self.assertEqual(1, collect.call_count)
+        self.assertEqual(1, len(reports))
+        with patch.object(dns, "collect") as collect:
+            for duration, interval in ((604801, 60), (30, 0), (10, 60)):
+                with self.assertRaises(ValueError):
+                    dns.watch(Path("/unused"), "test-project", "24 hours ago", Path("capture.json"), duration, interval)
+            collect.assert_not_called()
+
+    def test_probe_distinguishes_dns_failure_timeout_and_unavailable_docker(self):
+        identifier = "a" * 64
+        for result, expected in (({"status": "unavailable", "exit": 2}, False),
+                                 ({"status": "timeout"}, False), ({"status": "unavailable", "exit": 1}, None),
+                                 ({"status": "ok", "exit": 0}, True)):
+            with self.subTest(result=result), patch.object(dns, "command", side_effect=[({"status": "ok"}, identifier), (result, "")]):
+                self.assertIs(expected, dns.api_resolves("test-project"))
+        with patch.object(dns, "command", return_value=({"status": "unavailable"}, "")):
+            self.assertIsNone(dns.api_resolves("test-project"))
+        with patch.object(dns.subprocess, "run", side_effect=subprocess.TimeoutExpired("synthetic-command", 20)):
+            self.assertEqual(({"status": "timeout"}, ""), dns.command(["synthetic-command"]))
+
     def test_namespace_rules_only_select_actual_docker_dns_targets(self):
         rules = """-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp --dport 53 -j DNAT --to-destination 127.0.0.11:40001
 -A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp --dport 53 -j DNAT --to-destination 127.0.0.11:40002

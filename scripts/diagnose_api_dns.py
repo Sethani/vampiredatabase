@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import time
 
 ROLES = ("api", "db", "backup", "web")
 DNS = "127.0.0.11"
@@ -45,7 +46,9 @@ def command(args):
         if len(value.stdout) > 8_000_000:
             return {"status": "oversized"}, ""
         return {"status": "ok" if value.returncode == 0 else "unavailable", "exit": value.returncode}, value.stdout
-    except (OSError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired:
+        return {"status": "timeout"}, ""
+    except OSError:
         return {"status": "unavailable"}, ""
 
 
@@ -75,7 +78,9 @@ def listener_ports(text):
 def journal_summary(text):
     counts = collections.Counter()
     first, last = None, None
+    entries, matched = 0, 0
     for line in text.splitlines():
+        entries += 1
         try:
             entry = json.loads(line)
             message = entry.get("MESSAGE", "")
@@ -86,6 +91,7 @@ def journal_summary(text):
                 categories = ["other_error"]
             for category in categories:
                 counts[category] += 1
+            matched += bool(categories)
             timestamp = entry.get("__REALTIME_TIMESTAMP", "")
             if categories and isinstance(timestamp, str) and timestamp.isdigit():
                 value = int(timestamp)
@@ -93,7 +99,8 @@ def journal_summary(text):
         except (ValueError, TypeError, AttributeError):
             counts["unreadable_entry"] += 1
     # Never export MESSAGE, command lines, usernames, URLs or arbitrary log fields.
-    return {"categories": dict(counts), "first_event_us": first, "last_event_us": last}
+    return {"entries": entries, "matched_entries": matched, "limit_reached": entries >= 5000,
+            "categories": dict(counts), "first_event_us": first, "last_event_us": last}
 
 
 def namespace(pid):
@@ -171,13 +178,54 @@ def write_report(path, report):
         json.dump(report, file, indent=2)
 
 
+def api_resolves(project):
+    access, ids = command(["docker", "ps", "-q", "--filter", "label=com.docker.compose.project=" + project,
+                           "--filter", "label=com.docker.compose.service=api"])
+    if access["status"] != "ok" or not re.fullmatch(r"[a-f0-9]{12,64}", ids.strip()):
+        return None  # Docker unavailable/missing API is not evidence of this DNS fault.
+    access, _ = command(["docker", "exec", ids.strip(), "getent", "hosts", "db"])
+    if access.get("exit") == 2 or access["status"] == "timeout":
+        return False  # Preserve failed/timed-out DNS probes; capture is not a diagnosis or recovery.
+    return True if access["status"] == "ok" else None
+
+
+def watch(root, project, since, output, duration, interval, clock=time.monotonic, pause=time.sleep):
+    if not 10 <= interval <= 3600 or not interval <= duration <= 604800:
+        raise ValueError("Capture is bounded to seven days with a 10–3600 second polling interval")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,62}", project):
+        raise ValueError("Invalid project")
+    output = Path(output)
+    deadline = clock() + duration
+    write_report(output, collect(root, project, since))
+    # At most two private reports: initial baseline and first confirmed DNS failure.
+    # This process has no recovery operation and stops after capture or the deadline.
+    while clock() < deadline:
+        if api_resolves(project) is False:
+            pause(min(2, max(0, deadline - clock())))
+            if clock() < deadline and api_resolves(project) is False:
+                stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+                target = output.with_name(output.stem + "-dns-failure-" + stamp + ".json")
+                report = collect(root, project, since)
+                report["trigger"] = "Two consecutive API getent db failures/timeouts; snapshot describes state at capture time."
+                write_report(target, report)
+                return "captured"
+        pause(min(interval, max(0, deadline - clock())))
+    return "expired"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("/opt/stacks/vampire-database"))
     parser.add_argument("--project", default="vampiredatabase-prod")
     parser.add_argument("--since", default="24 hours ago")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--watch", action="store_true", help="Capture baseline and first confirmed API DNS failure; never recover")
+    parser.add_argument("--duration", type=int, default=604800, help="Maximum watch seconds, at most seven days")
+    parser.add_argument("--interval", type=int, default=60, help="Watch polling interval in seconds")
     args = parser.parse_args()
+    if args.watch:
+        print("Read-only DNS capture finished: " + watch(args.root.resolve(), args.project, args.since, args.output, args.duration, args.interval))
+        return
     report = collect(args.root.resolve(), args.project, args.since)
     write_report(args.output, report)
     print("Read-only DNS report saved; privileged diagnostics: " + str(report["privileged"]))
