@@ -19,6 +19,8 @@ BCRYPT = re.compile(rb"\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}")
 DENIED_PATHS = ("db/migration/seed/", "db/snapshot/", "sampleusers/dev/", "sampleusers/test/", "private-import/")
 # Published Netty TLS capability-probe constant, never an application signing identity.
 # Verified against netty-4.1.130.Final/handler/src/main/java/io/netty/handler/ssl/SslUtils.java.
+# Quarkus 4: also verified 4.2.20.Final against its checksum-verified sources JAR
+# and identical upstream tag source. All three matches are the public TLS probe key.
 # Also verified the Ubuntu GnuTLS 3.8.3-1.1ubuntu3.5 binary against upstream crypto-selftests-pk.c.
 # Exact resource AND complete file digest; dependency/base-image upgrades require reclassification.
 PROBE_CLASSES = {
@@ -26,6 +28,9 @@ PROBE_CLASSES = {
     "io.netty.netty-handler-4.1.130.Final.jar/io/netty/handler/ssl/OpenSsl.class": "71c40bdd0a3129cd75be73a54f1396854f8e95d939128159d7a0c5ad42d50987",
     "io.netty.netty-handler-4.1.130.Final.jar/io/netty/handler/ssl/JdkSslServerContext.class": "2e1dc9ec03df3319f132b3bce617a30ff46ecbb020546b17e8ca21e8fc25cdd5",
     "io.netty.netty-handler-4.1.130.Final.jar/io/netty/handler/ssl/SslUtils.class": "60c37c1acdb2c363a7b4c34f726a2a415746cc1085af9602befbb392fc3b568c",
+    "io.netty.netty-handler-4.2.20.Final.jar/io/netty/handler/ssl/JdkSslServerContext.class": "df7257ef515c2ad574a4059a973375429f26976515339c23ecbdbe0962f12de1",
+    "io.netty.netty-handler-4.2.20.Final.jar/io/netty/handler/ssl/SslUtils.class": "ac727f21b9e766055e84ea47e6ba1ba4ff3493499e28094613e0c5c68fe6a1a0",
+    "io.netty.netty-handler-4.2.20.Final.jar/io/netty/handler/ssl/OpenSsl.class": "37dffa8a07f8788799ce6cb4ebfe6ff29cb66247146717b1d09212c126630048",
 }
 
 # Externally stored legacy badge images must never reappear in distributed layers.
