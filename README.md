@@ -14,6 +14,20 @@ PostgreSQL 18: [docs/postgres-upgrade.md](docs/postgres-upgrade.md) describes th
 
 Production-data bug reproduction (#44): [docs/snapshot-testing.md](docs/snapshot-testing.md) describes a private local copy with original users/permissions, test-only passwords, separate signing keys and browser checks. Start with `npm run snapshot:up`, then `npm run snapshot:test`. Use `snapshot:refresh -- --from-baseline --revision working-tree` to check a fix against the same data.
 
+## Local Java build
+
+Use Java 25 and the Maven wrapper to select the pinned Maven 3.10.3 distribution.
+Run `./mvnw -B -ntp -DskipITs=false verify` on Linux/macOS, or
+`.\mvnw.cmd -B -ntp -DskipITs=false verify` in Windows PowerShell. Full tests
+require a local Docker Engine for isolated PostgreSQL Testcontainers fixtures.
+
+Install `unzip` before using the Unix wrapper with the pinned ZIP checksum.
+Without it, the wrapper selects a different archive format and checksum validation
+rejects that archive. Keep checksum validation enabled. Wrapper scripts have
+explicit platform line endings, and the Unix launcher is executable in Git.
+The wrapper does not replace system Maven or change the separately pinned Docker
+build image.
+
 ## Environment Model
 
 Development:
