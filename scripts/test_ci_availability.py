@@ -8,9 +8,11 @@ import os
 from pathlib import Path
 import socket
 import ssl
+import stat
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -200,6 +202,65 @@ class AvailabilityTest(unittest.TestCase):
             self.secret.chmod(0o644)
             with self.assertRaises(monitor.MonitorError):
                 monitor.credential(self.secret)
+
+    def test_group_readable_ordinary_handoff_and_state_are_still_rejected(self):
+        if os.name != "posix":
+            return
+        self.secret.chmod(0o440)
+        with patch.dict(os.environ, {"CREDENTIALS_DIRECTORY": str(self.root)}):
+            with self.assertRaises(monitor.MonitorError):
+                monitor.credential(self.secret)
+            with self.assertRaises(monitor.MonitorError):
+                monitor.private_read(self.secret, 256)
+
+    def test_managed_format_requires_root_exact_mode_fixed_path_and_readonly_mount(self):
+        if os.name != "posix":
+            return
+        path = Path("/run/credentials/vampire-availability.service/healthchecks.url")
+        directory = path.parent
+        valid = SimpleNamespace(st_uid=0, st_mode=stat.S_IFREG | 0o440)
+        safe_directory = SimpleNamespace(st_uid=0, st_mode=stat.S_IFDIR | 0o750)
+        with patch.dict(os.environ, {"CREDENTIALS_DIRECTORY": str(directory)}), \
+             patch.object(Path, "resolve", return_value=directory), \
+             patch.object(Path, "stat", return_value=safe_directory), \
+             patch.object(os, "fstatvfs", return_value=SimpleNamespace(f_flag=os.ST_RDONLY)) as filesystem:
+            self.assertTrue(monitor.managed_credential(path, valid, 123))
+            for mode in (0o444, 0o460, 0o640, 0o660):
+                self.assertFalse(monitor.managed_credential(path, SimpleNamespace(st_uid=0, st_mode=stat.S_IFREG | mode), 123))
+            self.assertFalse(monitor.managed_credential(path, SimpleNamespace(st_uid=9999, st_mode=valid.st_mode), 123))
+            self.assertFalse(monitor.managed_credential(directory/'other.url', valid, 123))
+            self.assertFalse(monitor.managed_credential(Path('/tmp/healthchecks.url'), valid, 123))
+            filesystem.return_value = SimpleNamespace(f_flag=0)
+            self.assertFalse(monitor.managed_credential(path, valid, 123))
+
+    def test_managed_format_rejects_directory_redirection_and_write_access(self):
+        if os.name != "posix":
+            return
+        path = Path('/run/credentials/vampire-availability.service/healthchecks.url')
+        value = SimpleNamespace(st_uid=0, st_mode=stat.S_IFREG | 0o440)
+        with patch.dict(os.environ, {'CREDENTIALS_DIRECTORY':str(path.parent)}), \
+             patch.object(Path, 'resolve', return_value=Path('/tmp/redirect')):
+            self.assertFalse(monitor.managed_credential(path, value, 123))
+        for owner, mode in ((0,0o777),(9999,0o750)):
+            with patch.dict(os.environ, {'CREDENTIALS_DIRECTORY':str(path.parent)}), \
+                 patch.object(Path, 'resolve', return_value=path.parent), \
+                 patch.object(Path, 'stat', return_value=SimpleNamespace(st_uid=owner,st_mode=stat.S_IFDIR|mode)):
+                self.assertFalse(monitor.managed_credential(path, value, 123))
+
+    def test_real_readonly_managed_credential_fixture_when_supplied(self):
+        fixture = os.environ.get("VD_TEST_MANAGED_CREDENTIAL")
+        if not fixture:
+            return  # Exercised in the isolated local read-only Linux fixture image.
+        path = Path(fixture)
+        self.assertNotEqual(0, os.geteuid())
+        self.assertEqual(0, path.stat().st_uid)
+        self.assertEqual(0o440, stat.S_IMODE(path.stat().st_mode))
+        self.assertEqual(36, len(monitor.credential(path)))
+        with self.assertRaises(monitor.MonitorError):
+            monitor.private_read(path, 256)
+        with patch.dict(os.environ, {"CREDENTIALS_DIRECTORY": "/tmp"}):
+            with self.assertRaises(monitor.MonitorError):
+                monitor.credential(path)
 
     def test_symlink_inputs_and_state_are_rejected(self):
         if os.name == "nt":
