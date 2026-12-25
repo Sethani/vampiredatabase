@@ -103,8 +103,11 @@ remain dependent on Docker or an application process.
 ## Activation checkpoint — do not execute without owner approval
 
 1. Review the exact candidate/diff, synthetic results and artifact SHA-256 manifest.
-   Keep the Quarkus candidate separate. Existing branch/App/release rules still
-   apply to source publication; standalone operational activation is its own approval.
+   Keep the Quarkus candidate separate. Complete the applicable owner-approved
+   source PR/release route under existing branch/App rules, then obtain explicit
+   approval for this operational installation. Local preparation grants neither
+   approval and must not trigger hosted CI without a current budget checkpoint.
+   Installing this standalone observer does not itself rebuild/recreate the API.
 2. Transfer only the reviewed scripts, two units and nonsecret digest manifest
    to an owner-selected staging directory. Transfer the private URL separately
    through the protected SSH handoff; do not include it in a source bundle.
