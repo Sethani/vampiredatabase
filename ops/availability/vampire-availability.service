@@ -1,0 +1,37 @@
+[Unit]
+Description=Vampire Database public database-backed availability observer
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=vampire-availability
+StateDirectoryMode=0700
+LoadCredential=healthchecks.url:/etc/vampire-availability/healthchecks.url
+ExecStart=/usr/bin/python3 -I -B /opt/vampire-availability/availability_monitor.py --state-directory /var/lib/vampire-availability --credential-file %d/healthchecks.url
+TimeoutStartSec=40s
+TimeoutStopSec=5s
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+InaccessiblePaths=-/run/docker.sock -/var/run/docker.sock -/opt/stacks -/opt/backups
+MemoryMax=128M
+TasksMax=8
