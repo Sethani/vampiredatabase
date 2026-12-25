@@ -100,6 +100,14 @@ created. Backups, application Compose, DNS capture and deployment remain untouch
 The timer starts 45 seconds after boot and then every 60 seconds. It does not
 remain dependent on Docker or an application process.
 
+The source handoff files and persistent state remain owner-only (0600/0400).
+Systemd may expose its in-unit credential copy as root-owned 0440. This format is
+accepted only for `healthchecks.url` in this service's (or its explicit context
+diagnostic's) non-writable `/run/credentials/...` directory, matching the supplied
+`CREDENTIALS_DIRECTORY`, on a read-only mount. A group-readable ordinary file or
+state file is still rejected. Do not chmod systemd's credential mount or weaken
+the unit to work around validation errors.
+
 ## Activation checkpoint — do not execute without owner approval
 
 1. Review the exact candidate/diff, synthetic results and artifact SHA-256 manifest.

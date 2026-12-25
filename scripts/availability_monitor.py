@@ -36,7 +36,33 @@ class MonitorError(ValueError):
     """Only a generic public error is printed at the command boundary."""
 
 
-def private_read(path, limit):
+def managed_credential(path, info, fd):
+    """Accept systemd's root-owned 0440 copy only in its read-only credential mount.
+
+    This does not broaden access: the kernel must already permit this process to
+    open the file. Ordinary handoff/state files retain owner-only validation.
+    """
+    if os.name != "posix" or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o440:
+        return False
+    directory = Path(os.environ.get("CREDENTIALS_DIRECTORY", ""))
+    path = Path(path)
+    if (not directory.is_absolute() or path.parent != directory or path.name != "healthchecks.url"
+            or directory.parent != Path("/run/credentials")
+            or directory.name not in ("vampire-availability.service", "vampire-availability-diagnostic.service")):
+        return False
+    try:
+        if directory.resolve(strict=True) != directory:
+            return False
+        parent = directory.parent.stat()
+        current = directory.stat()
+        return (parent.st_uid == 0 and not parent.st_mode & 0o022
+                and current.st_uid in (0, os.geteuid()) and not current.st_mode & 0o022
+                and bool(os.fstatvfs(fd).f_flag & os.ST_RDONLY))
+    except OSError:
+        return False
+
+
+def private_read(path, limit, *, systemd_credential=False):
     original = Path(path).lstat()
     if not stat.S_ISREG(original.st_mode):
         raise MonitorError("Redirected or nonregular input")
@@ -48,7 +74,8 @@ def private_read(path, limit):
             raise MonitorError("Input changed during open")
         if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
             raise MonitorError("Unsafe input")
-        if os.name == "posix" and info.st_mode & 0o077:
+        if (os.name == "posix" and info.st_mode & 0o077
+                and not (systemd_credential and managed_credential(path, info, stream.fileno()))):
             raise MonitorError("Input permissions too broad")
         data = stream.read(limit + 1)
     if len(data) > limit:
@@ -57,7 +84,7 @@ def private_read(path, limit):
 
 
 def credential(path):
-    value = private_read(path, 256).decode("ascii").strip()
+    value = private_read(path, 256, systemd_credential=True).decode("ascii").strip()
     if not re.fullmatch(r"https://hc-ping\.com/[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}", value):
         raise MonitorError("Invalid credential")
     return value.rsplit("/", 1)[1].lower()
