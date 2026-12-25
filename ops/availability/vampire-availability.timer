@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Vampire Database public availability every minute
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=60s
+AccuracySec=1s
+Unit=vampire-availability.service
+
+[Install]
+WantedBy=timers.target

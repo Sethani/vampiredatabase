@@ -4,6 +4,8 @@
 
 Production runs on the Debian VPS; [docs/vps-migration.md](docs/vps-migration.md) is the operational runbook. The Certbot/Windows production commands below are legacy/rollback material, not the current VPS procedure. Never run destructive production resets for bug reproduction.
 
+Public database-backed availability monitoring has a separate [setup and activation runbook](docs/availability-monitoring.md). Source changes do not activate monitoring; the reviewed operational installation requires owner approval.
+
 For GitHub bug investigation (#45), execution permissions, isolated synthetic accounts and browser regression tests, read [docs/bug-investigation.md](docs/bug-investigation.md). Start with `npm ci`, `npx playwright install chromium`, then `npm run browser:test`; use `npm run browser:up` for interactive investigation.
 
 Offsite database backup (#41): [docs/offsite-backup.md](docs/offsite-backup.md) describes the laptop's hourly Tailscale pull, keeping one checksum-verified `latest.dump` in `OneDrive\Backups\VampireDatabase`.
