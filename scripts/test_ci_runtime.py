@@ -167,6 +167,8 @@ class DeploymentFlowTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+        self.environment = b'UNRELATED=keep\r\nCLOUDFLARED_IMAGE=cloudflare/cloudflared@sha256:' + b'1' * 64 + b'\r\n'
+        (self.root / '.env').write_bytes(self.environment)
         self.backend = FakeBackend(self.root)
         self.original = json.dumps({'version': 1, 'sha': 'f' * 40, 'images': {r: self.backend.old[r]['index'] for r in state.ROLES}})
         (self.root / state.MARKER).write_text(self.original)
@@ -180,6 +182,9 @@ class DeploymentFlowTest(unittest.TestCase):
                    patch('deploy_runtime.release_assets.verify_public', side_effect=lambda _: self.backend.events.append('public-ready')),
                    patch('deploy_runtime.state.write', side_effect=lambda *a: self.backend.events.append('marker'))]
         for p in patches: p.start(); self.addCleanup(p.stop)
+
+    def tearDown(self):
+        self.assertEqual(self.environment, (self.root / '.env').read_bytes())
 
     def retain(self, *args): self.backend.events.append('retain-before-build'); return {}
     def deploy(self): return runtime.deploy(self.backend, self.sha, {'tree': self.manifest['tree']})
@@ -231,6 +236,22 @@ class DeploymentFlowTest(unittest.TestCase):
 
 
 class RecoveryTest(unittest.TestCase):
+    def test_failed_api_recovery_leaves_pending_maintenance_intent_without_touching_pin_or_marker(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); backend = FakeBackend(root)
+            plan = {'version': 2, 'sha': 'a' * 40, 'roles': {r: identity(str(i + 1)) for i, r in enumerate(state.ROLES)}}
+            backend.new = copy.deepcopy(backend.old); backend.new['api']['id'] = 'api-recovered'
+            (root / state.MARKER).write_text(json.dumps(plan)); original = (root / state.MARKER).read_bytes()
+            environment = b'CLOUDFLARED_IMAGE=cloudflare/cloudflared@sha256:' + b'1' * 64 + b'\n'
+            (root / '.env').write_bytes(environment)
+            with patch('deploy_runtime.state.attested'), patch('deploy_runtime.state.read'), \
+                 patch('deploy_runtime.database_api', side_effect=ValueError('not ready')), \
+                 patch('deploy_runtime.image.identity', return_value=plan['roles']['api']):
+                with self.assertRaises(ValueError): runtime.recover_api(backend, plan['sha'], True)
+            self.assertEqual('pending', json.loads((root / runtime.MAINTENANCE_ACTIVITY).read_text())['phase'])
+            self.assertEqual(environment, (root / '.env').read_bytes())
+            self.assertEqual(original, (root / state.MARKER).read_bytes())
+
     def test_missing_exact_image_stops_before_api_recreation(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary); backend = FakeBackend(root)

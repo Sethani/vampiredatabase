@@ -89,6 +89,8 @@ class WebOnlyFlowTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name); (self.root / 'data').mkdir()
+        self.environment = b'UNRELATED=keep\r\nCLOUDFLARED_IMAGE=cloudflare/cloudflared@sha256:' + b'1' * 64 + b'\r\n'
+        (self.root / '.env').write_bytes(self.environment)
         self.backend = FakeBackend(self.root)
         self.backend.new = copy.deepcopy(self.backend.old)
         self.backend.new['web']['id'] = 'web-recreated'
@@ -110,6 +112,9 @@ class WebOnlyFlowTest(unittest.TestCase):
                    patch('frontend_deployment.state.write', side_effect=lambda *a: self.backend.events.append('attested')),
                    patch('frontend_deployment.git', return_value=self.old_sha.encode())]
         for p in patches: p.start(); self.addCleanup(p.stop)
+
+    def tearDown(self):
+        self.assertEqual(self.environment, (self.root / '.env').read_bytes())
 
     def deploy(self):
         return frontend.deploy(self.backend, self.marker, self.backend.containers(), self.sha,
@@ -154,6 +159,15 @@ class WebOnlyFlowTest(unittest.TestCase):
 
     def test_owner_rollback_is_not_resumed_as_an_automatic_full_deploy(self):
         with self.assertRaises(ValueError): frontend.resume(self.backend, {'mode': 'frontend-rollback'}, self.root, {}, {})
+
+    def test_owner_rollback_apply_preserves_environment_and_other_services(self):
+        op = 'e' * 12 + '-' + 'f' * 12
+        target = self.root / 'data/deployment-operations' / op; target.mkdir(parents=True)
+        previous = dict(self.marker, phase='complete', operation=op)
+        (target / 'plan.json').write_text(json.dumps(previous))
+        result = frontend.rollback(self.backend, self.old_sha, op, True)
+        self.assertEqual('frontend-rollback', result['mode'])
+        self.assertTrue(all(e.endswith(' web') for e in self.backend.events if e.startswith('compose:up')))
 
 
 if __name__ == '__main__':

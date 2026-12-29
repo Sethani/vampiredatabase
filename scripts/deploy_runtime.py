@@ -25,6 +25,7 @@ import release_assets
 
 ACTIVE = 'data/deployment-active.json'
 BOOTSTRAP = 'data/deployment-bootstrap.json'
+MAINTENANCE_ACTIVITY = 'data/maintenance-activity.json'
 
 
 def write_json(path, value):
@@ -52,6 +53,29 @@ def locked(root):
     with path.open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield
+
+
+@contextlib.contextmanager
+def maintenance_activity(root, operation_name, sha, target_operation=None):
+    """Durable intent under .deploy.lock; failed/interrupted operations stay unsafe.
+
+    This is not deployment authorization or attestation. Only an exact retry can
+    replace pending intent; the existing deployment/recovery checks still apply.
+    """
+    path = Path(root) / MAINTENANCE_ACTIVITY
+    if path.parent.is_symlink():
+        raise ValueError('Redirected maintenance activity directory')
+    intent = {'version': 1, 'operation': operation_name, 'sha': sha,
+              'target_operation': target_operation, 'phase': 'pending'}
+    if path.exists() or path.is_symlink():
+        if path.is_symlink():
+            raise ValueError('Redirected maintenance activity')
+        prior = json.loads(path.read_text())
+        if prior.get('phase') != 'complete' and prior != intent:
+            raise ValueError('Unresolved operator activity requires exact retry or owner review')
+    write_json(path, intent)
+    yield
+    write_json(path, dict(intent, phase='complete'))
 
 
 class Backend:
@@ -359,16 +383,17 @@ def recover_api(backend, expected_sha, apply=False):
         raise ValueError('Exact recovery image unavailable or changed')
     if not apply:
         return {'sha': expected_sha, 'index': wanted['index'], 'apply': False}
-    backend.compose(['up', '-d', '--no-deps', '--no-build', '--pull', 'never', '--force-recreate', 'api'])
-    backend.compose(['exec', '-T', 'web', 'nginx', '-s', 'reload'])
-    database_api(backend.compose)
-    after = backend.containers()
-    if any(before[r]['id'] != after[r]['id'] for r in ('db', 'backup', 'web', 'cloudflared')):
-        raise ValueError('Recovery touched another service')
-    verify_identity(plan, after)
-    if marker != (root / state.MARKER).read_bytes():
-        raise ValueError('Recovery changed the successful attestation')
-    state.read(root)
+    with maintenance_activity(root, 'recover-api', expected_sha):
+        backend.compose(['up', '-d', '--no-deps', '--no-build', '--pull', 'never', '--force-recreate', 'api'])
+        backend.compose(['exec', '-T', 'web', 'nginx', '-s', 'reload'])
+        database_api(backend.compose)
+        after = backend.containers()
+        if any(before[r]['id'] != after[r]['id'] for r in ('db', 'backup', 'web', 'cloudflared')):
+            raise ValueError('Recovery touched another service')
+        verify_identity(plan, after)
+        if marker != (root / state.MARKER).read_bytes():
+            raise ValueError('Recovery changed the successful attestation')
+        state.read(root)
     return {'sha': expected_sha, 'index': wanted['index'], 'apply': True, 'attestation_unchanged': True}
 
 
