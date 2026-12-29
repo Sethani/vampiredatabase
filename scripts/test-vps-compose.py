@@ -147,6 +147,16 @@ class VpsComposeTest(unittest.TestCase):
         self.assertEqual(model['volumes'], self.vps['volumes'])
         self.assertEqual(model['networks'], self.vps['networks'])
 
+    def test_maintenance_pin_changes_only_connector_image(self):
+        pin = 'cloudflare/cloudflared:2026.12.2@sha256:' + 'a' * 64
+        with tempfile.TemporaryDirectory(prefix='synthetic-tunnel-maintenance-') as directory:
+            file = Path(directory) / 'synthetic.env'
+            file.write_text('CLOUDFLARED_IMAGE=' + pin + '\n')
+            model = render(BASE_FILES + ['docker-compose.vps.yml'], file)
+        self.assertEqual(pin, model['services']['cloudflared']['image'])
+        model['services']['cloudflared']['image'] = self.vps['services']['cloudflared']['image']
+        self.assertEqual(model, self.vps)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
