@@ -1,10 +1,10 @@
 package nl.sol.vampiredatabase.generated.model;
 
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
+import tools.jackson.databind.annotation.JsonDeserialize;
 import jakarta.validation.constraints.*;
 import jakarta.validation.Valid;
 
