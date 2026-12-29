@@ -1,7 +1,5 @@
 package nl.sol.vampiredatabase.config;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
@@ -22,6 +20,9 @@ import nl.sol.vampiredatabase.auth.repository.UserRepository;
 import nl.sol.vampiredatabase.auth.service.PasswordService;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @ApplicationScoped
 public class SampleUserSeedRunner {
@@ -126,7 +127,7 @@ public class SampleUserSeedRunner {
   private JsonNode readJson(Path path) {
     try {
       return objectMapper.readTree(path.toFile());
-    } catch (IOException exception) {
+    } catch (JacksonException exception) {
       throw new IllegalStateException("Could not parse sample user file: " + path, exception);
     }
   }
