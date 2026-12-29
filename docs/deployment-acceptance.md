@@ -25,6 +25,11 @@ are neither transferred to Actions nor printed in diagnostics. Different indexes
 with the same platform/configuration are equivalent only when explicitly reviewed;
 normal deployment and recovery use the exact retained image identity.
 
+Independent connector maintenance uses the separate
+[cloudflared maintenance contract](cloudflared-maintenance.md): it shares the
+deployment lock, preserves application evidence, and must skip incomplete
+deployment/recovery operations. It never writes application attestations.
+
 An operation writes immutable image selectors to `data/deployment-active.json`.
 Compose recreates only API, backup and web, with building and pulling disabled.
 PostgreSQL and Cloudflare containers, database mounts, credentials, backups and
