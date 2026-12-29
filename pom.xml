@@ -11,8 +11,8 @@
 
     <properties>
         <bcrypt.version>0.10.2</bcrypt.version>
-        <build-helper-maven-plugin.version>3.6.1</build-helper-maven-plugin.version>
-        <compiler-plugin.version>3.14.1</compiler-plugin.version>
+        <build-helper-maven-plugin.version>3.9.0</build-helper-maven-plugin.version>
+        <compiler-plugin.version>3.16.0</compiler-plugin.version>
         <exec-maven-plugin.version>3.6.1</exec-maven-plugin.version>
         <jooq.version>3.21.10</jooq.version>
         <maven.compiler.release>25</maven.compiler.release>
@@ -25,9 +25,9 @@
         <openapi.generated.directory>${project.basedir}/generated-sources/openapi</openapi.generated.directory>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-        <quarkus.platform.version>3.32.3</quarkus.platform.version>
+        <quarkus.platform.version>4.0.2</quarkus.platform.version>
         <skipITs>true</skipITs>
-<surefire-plugin.version>3.6.1</surefire-plugin.version>
+<surefire-plugin.version>3.7.0</surefire-plugin.version>
 <testcontainers.version>1.21.4</testcontainers.version>
         <jooq.db.url>jdbc:postgresql://localhost:5432/vampiredatabase</jooq.db.url>
         <jooq.db.username>vampire</jooq.db.username>
@@ -272,6 +272,9 @@
                             <generateApiDocumentation>false</generateApiDocumentation>
                             <generateModelDocumentation>false</generateModelDocumentation>
                             <generateSupportingFiles>false</generateSupportingFiles>
+                            <importMappings>
+                                <importMapping>JsonDeserialize=tools.jackson.databind.annotation.JsonDeserialize</importMapping>
+                            </importMappings>
                             <configOptions>
                                 <dateLibrary>java8</dateLibrary>
                                 <hideGenerationTimestamp>true</hideGenerationTimestamp>

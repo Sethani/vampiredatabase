@@ -28,14 +28,16 @@ validation has standing owner authorization. Application Production releases sti
 this repository's `testing` source branch. Duplicate open integration PRs sharing a head/target
 block acceptance rather than sharing an ambiguous authorization.
 
-The owner approval check is separate so revocation blocks merging immediately, without waiting
-for a second CI assessment. The operator bridge uses an authenticated fresh **owner workflow
+The authorization check retains its existing `VD <target> owner approval` name so native
+App-bound protections do not need changing. Revocation blocks merging immediately, without waiting
+for a second CI assessment. The operator bridge uses an authenticated fresh **scoped workflow
 dispatch**, not editable comments, labels, author assertions, self-reviews or an admin bypass.
-The App records the exact head, base, full tree, policy digest, scope and PR number. Nonowner
-dispatches and reruns cannot replay approval. Latest recorded revocation wins, including over standing
+The App records the exact head, base, full tree, policy digest, scope and PR number, plus
+the authenticated actor, actor role, decision and approval run. Unauthorized dispatches and reruns
+cannot replay approval. Latest recorded revocation wins, including over standing
 metadata authorization for that candidate. Native review count is zero deliberately: the App
-enforces owner authorization and permits the owner to approve their own PR without requiring
-Jennifer for every change. It does not silently delegate release authority to collaborators.
+enforces explicit scoped authorization and permits owner approval without requiring Jennifer
+for every change. Ordinary write access does not confer approval authority.
 
 Workflow/build/test/control changes require `policy` scope; ordinary application changes use
 `application`. Issue templates and ordinary documentation retain metadata standing authorization.
@@ -52,15 +54,139 @@ python scripts/security_operator.py approve --pr NUMBER --scope policy
 After explicit owner approval, repeat with the displayed immutable identities:
 
 ```text
-python scripts/security_operator.py approve --pr NUMBER --scope policy --reviewed-tree TREE --reviewed-policy DIGEST --apply
+python scripts/security_operator.py approve --pr NUMBER --scope policy --reviewed-head HEAD --reviewed-base BASE --reviewed-tree TREE --reviewed-policy DIGEST --apply
 ```
 
 Wait for the dispatched owner workflow and target checks. A concurrency-cancelled dispatch recorded no decision; if the same reviewed candidate is unchanged, send a fresh authorized dispatch rather than rerunning an old approval workflow.
 
-`--decision revoke` records a revocation. A changed candidate needs a new review. The bridge
-requires CLI authentication as an actor in the reviewed `approval_actors` list (initially Sethani).
-Do not run an approval operator supplied by an untrusted PR. In Codex, a chat approval authorizes
+`--decision revoke` records a revocation. A changed candidate needs a new review, even when
+different head/base commits happen to produce the same tree. The bridge must run from a clean
+checkout whose HEAD is the fetched Production revision; script paths are resolved relative to
+that checkout, not the caller's working directory. Do not run an approval operator supplied by
+an untrusted PR. The #125 GUI must independently verify its trusted released checkout before
+executing this tool, show `approval_preview.actor` and `actor_role`, and return all four reviewed
+identities on confirmation. Each developer uses their own GitHub CLI authentication; neither
+the GUI nor the bridge receives an App private key or production secret. In Codex, a chat approval authorizes
 recording only that concrete approved PR/candidate; never mass-approve backlog work.
+
+### Named Testing delegation (#126)
+
+This source change proposes delegation; it is not live until a separately owner-approved
+Production policy release installs it in the default-branch publisher.
+
+| Actor configuration | Testing application scope | Testing policy scope | Production explicit approval | Gate refresh/manual baseline |
+| --- | --- | --- | --- | --- |
+| `approval_actors`: Sethani | Approve/revoke | Approve/revoke | Approve/revoke | Allowed |
+| `testing_approval_actors`: Veerybird, JenniferBoshuizen | Approve/revoke | Denied | Denied | Denied |
+| Other collaborators, including repository writers | Denied | Denied | Denied | Denied |
+
+The owner confirmed both Jennifer accounts for the proposed list. Actor lists are explicit,
+case-insensitive GitHub logins, with no wildcard, role/team inference or overlap between owner
+and delegate lists. The existing `approval_actors` list remains owner-only everywhere, including
+Production deployment, bootstrap and manual CI baseline certification. Missing delegate
+configuration means no delegation, preserving existing owner-only releases.
+
+Both the bridge and trusted App publisher compute the candidate's actual target and scope;
+supplying `application` in workflow inputs cannot authorize a policy change. Delegates may
+approve or revoke an eligible ordinary Testing decision, including one previously issued by
+the owner. They cannot act on policy scope or Production, nor combine an approval dispatch
+with baseline certification. The publisher validates authority again when reading a decision,
+so removed delegates cannot supply current grants. Invalid or revoked current decisions cannot
+fall back to standing metadata authorization. Standing metadata rules remain owner policy;
+delegates do not gain explicit Production approval through that exception.
+
+New decision records retain the legacy `owner` field for compatibility and add `actor`,
+`actor_role` and `decision`; `owner` alone must not be interpreted as evidence that a delegate
+has the owner role. Existing owner records remain valid only for a currently configured owner.
+Both required check names and their binding to the dedicated App remain unchanged.
+
+Read-only native permission review found Veerybird, JenniferBoshuizen and goblinbot have
+repository `write`, while Sethani has `admin`. The Testing rules require the two App-bound
+checks, an up-to-date base, PR merge and resolved review threads; they do not reserve the merge
+action to the approval actor. A writer may merge an already authorized eligible PR; that is
+distinct from granting authorization. The Production approval remains owner-only even if a
+writer performs the native merge after owner authorization. No collaborator roles, rulesets,
+environments or secrets are changed by this implementation. This is a settings inspection,
+not a claim that live delegated merges have been tested.
+
+Rollout checkpoints:
+
+1. Owner reviews the actor list, role matrix and local synthetic tests. This PR itself changes
+   policy and therefore requires the owner for Testing approval; delegates cannot approve its
+   own activation. Merge through the normal Testing route and required full CI.
+2. Obtain separate explicit owner approval for the Production policy release and activation.
+   Only the released default-branch publisher is authoritative; installing the #125 GUI or
+   merging into Testing activates nothing. No new App permission or native bypass is needed.
+3. Give each developer a clean trusted released checkout and their own `gh` login. Update
+   #125's preview/confirmation contract to include reviewed head/base/tree/policy and actor role.
+4. With separate owner authorization for live probes, create disposable ordinary Testing PRs.
+   Each Jennifer account must approve and revoke using its own authentication. Confirm the
+   recorded actor/role and App ID, and that revocation blocks merging. Probe direct attempts at
+   Testing policy scope, Production approval, baseline operations, stale refs and an unrelated
+   collaborator; all must fail. Do not merge probe application changes or release them.
+5. After live acceptance, record actual activation status in #126. Until then keep it In review.
+   Rollback is a separately approved policy release clearing `testing_approval_actors`, followed
+   by reevaluation of open PRs; do not bypass protections or rewrite history.
+
+## Pending prerequisites and actual failures (#137)
+
+This behavior is proposed until the normal owner-approved Production policy release.
+Check names, App binding, protected environments and authorization identities are unchanged.
+
+| Condition | Required App acceptance check | Publisher workflow |
+| --- | --- | --- |
+| Missing approval for the exact current candidate, no CI execution yet, or known unfinished CI state | Incomplete `queued`, no conclusion and no proof | Success after publishing |
+| Draft PR, GitHub still calculating its merge candidate, or refs changed during evaluation | Incomplete `queued`, no proof | Success after publishing |
+| Completed CI failure/cancellation, invalid/stale/mismatched evidence, malformed authorization, invalid authority or current explicit revocation | Completed failure, no proof | Failure, retaining normal workflow-failure notifications |
+| Exact authorization and all trusted evidence verified | Completed success with bounded proof | Success |
+| API, publication, credential or protected-environment error | No success is inferred; update to failure where publication is possible | Failure |
+
+The App uses `queued`, not the literal `pending` API status, because GitHub reserves
+`pending`, `waiting` and `requested` check-run statuses for GitHub Actions. It never uses
+`neutral`, `skipped` or `success` to represent an unmet prerequisite. Both required checks
+must still be satisfied, and incomplete checks cannot supply certified reusable evidence.
+An outstanding acceptance check is updated/completed in place; a new evaluation after a
+completed result supersedes it with a new check, so previous success cannot hide pending
+or failure. Pending output has no conclusion or acceptance proof.
+
+Ordinary absent/stale candidate authorization waits for a new exact decision. A malformed
+App authorization record, unauthorized actor or current revocation fails; none falls back
+to metadata standing authorization. CI is examined even while approval is missing, so a
+real test/evidence failure is not disguised as awaiting approval.
+
+The existing PR, CI-completion and fresh scoped-dispatch triggers reevaluate current refs.
+Approval dispatch does not run CI, alter its evidence epoch or renew its freshness. Eligible
+existing execution records are verified again with the same exact tree/policy, immutable
+input, App provenance and freshness requirements. No application tests are dispatched by
+the publisher. If GitHub has not calculated a merge ref yet, the subsequent CI completion
+or a fresh owner refresh reevaluates it without starting tests.
+
+Notification investigation: #136's missing-approval App checks were failures while the
+publisher workflow itself succeeded. The 15 December 2026 15:43 UTC `ci_activity`
+notification corresponds to genuine CSV-test failure in CI run `49578370475`. Publisher
+run `49531605244` at 11:40 UTC has no retained job log, but its check annotation confirms
+`Unable to fetch the information for the environment 'ci-gate' targeted by this job.`
+That was a startup environment failure, before script execution. These observations do
+not establish delivery of any particular email. Notification preferences are unchanged.
+
+Local synthetic tests verify pending payloads cannot parse as success/reuse certificates,
+pending-to-success reevaluation uses existing evidence without CI dispatch, actual CI and
+evidence failures override missing approval, revocations and role limits remain blocking,
+and only genuine failures propagate a failing publisher exit. Native settings remain
+strict, with both required checks bound to App ID `6197592`.
+
+After the separately approved Production policy release, finish live acceptance using a
+disposable metadata PR: verify a queued App check blocks merge while a prerequisite is
+absent, then becomes successful when valid prerequisites arrive, and verify an exact
+revocation blocks merge and produces an actual failed publisher run. Do not send test
+email or change notification settings automatically; confirm a configured recipient's
+failure notification separately. Preserve standing metadata authorization and do not
+release or merge probe application changes. Local tests and retained real notifications
+do not substitute for this live check or prove email delivery.
+
+References: [Check runs API](https://docs.github.com/en/rest/checks/runs),
+[required check behavior](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks),
+[workflow notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs).
 
 ## Evidence and avoiding duplicate work
 

@@ -8,15 +8,16 @@ export const translate = async (translationKey, page, language = null) => {
 export const loadTranslationsMap = async (
     page,
     hasMenu = false,
-    language = null
+    language = null,
+    requestOptions = {}
 ) => {
     const requests = [
-        getTranslations("global", language),
-        getTranslations(page, language)
+        getTranslations("global", language, requestOptions),
+        getTranslations(page, language, requestOptions)
     ];
 
     if (hasMenu) {
-        requests.push(getTranslations("menu", language));
+        requests.push(getTranslations("menu", language, requestOptions));
     }
 
     const results = await Promise.all(requests);
@@ -94,7 +95,11 @@ export const translatePage = async (
 
 const cache = new Map();
 
-async function getTranslations(page, language) {
+async function getTranslations(page, language, requestOptions) {
+    // A caller-owned signal/authorization policy must not reuse another request.
+    if (Object.keys(requestOptions).length) {
+        return referenceApi.pageTranslations(page, language, requestOptions);
+    }
     const key = `${page}:${language ?? "default"}`;
 
     if (!cache.has(key)) {

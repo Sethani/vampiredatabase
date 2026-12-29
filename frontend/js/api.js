@@ -22,7 +22,7 @@ export async function apiFetch(path, options = {}) {
 
     const requestPath = withQuery(path, query);
     const requestHeaders = new Headers(headers);
-    requestHeaders.set("Accept", "application/json");
+    if (!requestHeaders.has("Accept")) requestHeaders.set("Accept", "application/json");
 
     if (auth) {
         const token = getAccessToken();
@@ -33,7 +33,8 @@ export async function apiFetch(path, options = {}) {
 
     const requestBody = serializeBody(body, requestHeaders);
 
-    if (requestBody && !requestHeaders.has("Content-Type")) {
+    // The browser must add the multipart boundary for FormData uploads.
+    if (requestBody && !(requestBody instanceof FormData) && !requestHeaders.has("Content-Type")) {
         requestHeaders.set("Content-Type", "application/json");
     }
 

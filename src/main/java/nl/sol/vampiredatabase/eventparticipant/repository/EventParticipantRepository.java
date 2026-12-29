@@ -44,6 +44,25 @@ public class EventParticipantRepository
     return findCurrentByRelation(dsl, EVENT_ENTITY_ID_FIELD, eventEntityId, callerUserId);
   }
 
+  public List<EventParticipantVersion> findCurrentByEventIds(
+      DSLContext dsl, java.util.Collection<UUID> eventIds, UUID callerUserId) {
+    if (eventIds.isEmpty()) return List.of();
+    return dsl.select(selectFields())
+        .from(EVENT_PARTICIPANT)
+        .join(METADATA)
+        .on(METADATA.ITEM_TYPE.eq("event_participant"))
+        .and(METADATA.ITEM_ID.eq(EVENT_PARTICIPANT.ID))
+        .and(METADATA.SEEN_UNTIL.eq(openEnded()))
+        .leftJoin(lastEditUser())
+        .on(lastEditUserIdField().eq(METADATA.CREATED_BY))
+        .leftJoin(nextEditUser())
+        .on(nextEditUserIdField().eq(METADATA.DELETED_BY))
+        .where(EVENT_ENTITY_ID_FIELD.in(eventIds))
+        .and(CURRENT_IND_FIELD.eq(true))
+        .and(visibleTo(callerUserId))
+        .fetch(this::mapRecord);
+  }
+
   public java.util.List<EventParticipantVersion> findByEventIdAt(
       org.jooq.DSLContext dsl,
       UUID eventEntityId,

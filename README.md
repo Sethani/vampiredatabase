@@ -4,6 +4,8 @@
 
 Production runs on the Debian VPS; [docs/vps-migration.md](docs/vps-migration.md) is the operational runbook. The Certbot/Windows production commands below are legacy/rollback material, not the current VPS procedure. Never run destructive production resets for bug reproduction.
 
+Public database-backed availability monitoring has a separate [setup and activation runbook](docs/availability-monitoring.md). Source changes do not activate monitoring; the reviewed operational installation requires owner approval.
+
 For GitHub bug investigation (#45), execution permissions, isolated synthetic accounts and browser regression tests, read [docs/bug-investigation.md](docs/bug-investigation.md). Start with `npm ci`, `npx playwright install chromium`, then `npm run browser:test`; use `npm run browser:up` for interactive investigation.
 
 Offsite database backup (#41): [docs/offsite-backup.md](docs/offsite-backup.md) describes the laptop's hourly Tailscale pull, keeping one checksum-verified `latest.dump` in `OneDrive\Backups\VampireDatabase`.
@@ -13,6 +15,20 @@ Personal database administration (#42): [docs/database-access.md](docs/database-
 PostgreSQL 18: [docs/postgres-upgrade.md](docs/postgres-upgrade.md) describes the rehearsed major upgrade, new storage volume, preserved credentials/auditing and rollback boundary. Dev/Test use PostgreSQL 18; production changes only through the explicitly authorized operator.
 
 Production-data bug reproduction (#44): [docs/snapshot-testing.md](docs/snapshot-testing.md) describes a private local copy with original users/permissions, test-only passwords, separate signing keys and browser checks. Start with `npm run snapshot:up`, then `npm run snapshot:test`. Use `snapshot:refresh -- --from-baseline --revision working-tree` to check a fix against the same data.
+
+## Local Java build
+
+Use Java 25 and the Maven wrapper to select the pinned Maven 3.10.3 distribution.
+Run `./mvnw -B -ntp -DskipITs=false verify` on Linux/macOS, or
+`.\mvnw.cmd -B -ntp -DskipITs=false verify` in Windows PowerShell. Full tests
+require a local Docker Engine for isolated PostgreSQL Testcontainers fixtures.
+
+Install `unzip` before using the Unix wrapper with the pinned ZIP checksum.
+Without it, the wrapper selects a different archive format and checksum validation
+rejects that archive. Keep checksum validation enabled. Wrapper scripts have
+explicit platform line endings, and the Unix launcher is executable in Git.
+The wrapper does not replace system Maven or change the separately pinned Docker
+build image.
 
 ## Environment Model
 

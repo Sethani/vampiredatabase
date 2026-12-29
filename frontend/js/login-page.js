@@ -16,14 +16,7 @@ const language =
 const normalizedLanguage = String(language).toUpperCase();
 
 applyAnonymousTheme();
-const translationsByKey = await loadTranslationsMap(PAGE, false, normalizedLanguage);
-await translatePage(PAGE, document, false, null, translationsByKey);
-
-const titleKey = document.body.dataset.translationTitleKey;
-setDocumentTitle(titleKey
-    ? translateLabel(translationsByKey, titleKey, document.title)
-    : document.title);
-setPageReady();
+let translationsByKey = new Map();
 
 const form = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");
@@ -34,11 +27,6 @@ const registerStatus = document.getElementById("register-status");
 const loginModeButton = document.getElementById("show-login");
 const registerModeButton = document.getElementById("show-register");
 let activeMode = "login";
-
-const existingUser = await loadCurrentUser();
-if (existingUser) {
-    window.location.replace(HOME_PATH);
-}
 
 document.querySelectorAll("[data-lang]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -143,7 +131,32 @@ registerForm.addEventListener("submit", async (event) => {
     }
 });
 
+setDocumentTitle(document.title);
+setPageReady();
 switchMode(activeMode);
+
+// Optional translations and session recovery must never block the form handlers.
+void initializeTranslations();
+void loadCurrentUser().then(existingUser => {
+    if (existingUser) window.location.replace(HOME_PATH);
+});
+
+async function initializeTranslations() {
+    try {
+        translationsByKey = await loadTranslationsMap(PAGE, false, normalizedLanguage, {
+            auth: false,
+            signal: AbortSignal.timeout(10000)
+        });
+        await translatePage(PAGE, document, false, null, translationsByKey);
+        const titleKey = document.body.dataset.translationTitleKey;
+        if (titleKey) setDocumentTitle(translateLabel(translationsByKey, titleKey, document.title));
+    } catch {
+        // The HTML contains usable English labels. Keep authentication available.
+        const notice = document.getElementById("login-translation-status");
+        notice.textContent = "Translations are temporarily unavailable. You can still sign in.";
+        notice.hidden = false;
+    }
+}
 
 function switchMode(mode) {
     activeMode = mode === "register" ? "register" : "login";

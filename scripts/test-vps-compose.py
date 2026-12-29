@@ -6,6 +6,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+from deploy_runtime import selectors
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE_FILES = ["docker-compose.tunnel.yml", "docker-compose.tunnel-container.yml"]
@@ -56,10 +57,13 @@ class VpsComposeTest(unittest.TestCase):
         self.assertEqual(bindings, [("db", "127.0.0.1", "15432", 5432, "tcp")])
 
     def test_external_badges_shared_without_using_source_tree(self):
-        for service, target in [('api', '/app/frontend/badges'), ('web', '/usr/share/nginx/html/badges')]:
+        for service, target in [('api', '/app/frontend/badges'), ('web', '/var/lib/vampiredatabase/badges')]:
             mount = next(v for v in self.vps['services'][service]['volumes'] if v['target'] == target)
             self.assertEqual(Path(mount['source']).resolve(), (ROOT / 'data/badges').resolve())
             self.assertEqual(mount['type'], 'bind')
+            self.assertEqual(mount.get('read_only', False), service == 'web')
+        self.assertFalse(any(v['target'].startswith('/usr/share/nginx/html/')
+                             for v in self.vps['services']['web']['volumes']))
 
     def test_container_tunnel_environment_remains_unpublished(self):
         for service, config in self.base["services"].items():
@@ -120,6 +124,28 @@ class VpsComposeTest(unittest.TestCase):
         self.assertEqual(secret[0]['source'],'vps-backup-heartbeat')
         self.assertIn(secret[0]['target'],['vps-backup-heartbeat','/run/secrets/vps-backup-heartbeat'])
         self.assertEqual(backup,self.vps['services']['backup'])
+
+    def test_pinned_runtime_preserves_database_tunnel_credentials_and_external_badges(self):
+        plan = {'sha': 'b' * 40, 'operation': 'b' * 12 + '-' + 'c' * 12,
+                'roles': {role: {'index': 'sha256:' + str(i + 1) * 64} for i, role in enumerate(('api', 'backup', 'web'))},
+                'assets': {'tree': 'a' * 40}}
+        with tempfile.TemporaryDirectory(prefix='synthetic-pinned-compose-') as directory:
+            env = Path(directory) / 'empty.env'; env.write_text('')
+            active = Path(directory) / 'active.json'; active.write_text(json.dumps(selectors(ROOT, plan)))
+            model = render(BASE_FILES + ['docker-compose.vps.yml', str(active)], env)
+        for role in ('db', 'cloudflared'):
+            self.assertEqual(model['services'][role], self.vps['services'][role])
+        for role in ('api', 'backup'):
+            self.assertEqual(model['services'][role]['environment'], self.vps['services'][role]['environment'])
+            self.assertEqual(model['services'][role]['volumes'], self.vps['services'][role]['volumes'])
+            self.assertEqual(plan['roles'][role]['index'], model['services'][role]['image'])
+            self.assertEqual('never', model['services'][role]['pull_policy'])
+        before = next(m for m in self.vps['services']['web']['volumes'] if m['target'] == '/var/lib/vampiredatabase/badges')
+        after = next(m for m in model['services']['web']['volumes'] if m['target'] == '/var/lib/vampiredatabase/badges')
+        self.assertEqual(before, after)
+        self.assertTrue(all(m['read_only'] for m in model['services']['web']['volumes']))
+        self.assertEqual(model['volumes'], self.vps['volumes'])
+        self.assertEqual(model['networks'], self.vps['networks'])
 
 
 if __name__ == "__main__":

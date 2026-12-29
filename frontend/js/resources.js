@@ -49,12 +49,12 @@ export const referenceApi = {
         }
         return apiGet(uri);
     },
-    pageTranslations(page, language = null) {
+    pageTranslations(page, language = null, options = {}) {
         let uri = `/api/references/site-elements/translations/${encodeURIComponent(page)}`;
         if (language != null) {
             uri += `?language=${encodeURIComponent(language)}`;
         }
-        return apiGet(uri);
+        return apiGet(uri, options);
     }
 
 };
@@ -82,6 +82,12 @@ export const boonApi = {
 
 export const eventApi = {
     ...createRestResource("/api/event"),
+    annualAttendance(options = {}) {
+        return apiGet("/api/event/attendance-overview", options);
+    },
+    annualAttendanceCsv(options = {}) {
+        return apiGet("/api/event/attendance-overview/csv", {...options, headers: {Accept: "text/csv"}});
+    },
     list(options = {}) {
         return apiGet("/api/event", options);
     },

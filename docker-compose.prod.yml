@@ -10,7 +10,7 @@ services:
       - "443:443"
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
-      - ${BADGE_DATA_PATH:-./data/badges}:/usr/share/nginx/html/badges
+      - ${BADGE_DATA_PATH:-./data/badges}:/var/lib/vampiredatabase/badges:ro
       - letsencrypt-conf:/etc/letsencrypt
       - letsencrypt-www:/var/www/certbot
     environment:

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Annual attendance</title>
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <script>document.documentElement.dataset.appState = "loading";</script>
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/layout-responsive.css">
+    <link id="theme-stylesheet" rel="stylesheet" href="/css/theme-business.css">
+</head>
+<body data-page="annual-attendance" data-translation-title-key="annual-attendance" data-authenticated-only="true" data-active-only="true">
+<div id="app-boot" class="app-boot" aria-live="polite">
+    <p class="app-boot-message app-boot-nojs">This page doesn't run without javascript</p>
+    <p class="app-boot-message app-boot-loading">Loading<span class="app-boot-dots">...</span></p>
+</div>
+<div id="app-shell" hidden>
+    <header class="hero app-hero">
+        <div>
+            <p class="eyebrow" data-translation-key="events">Events</p>
+            <h1 data-translation-key="annual-attendance">Annual attendance</h1>
+            <p class="lede" data-translation-key="attendance-overview-hint">Guest attendance for the events and people you may see.</p>
+        </div>
+        <nav id="top-menu"></nav>
+    </header>
+    <main class="content attendance-content">
+        <section class="card stack">
+            <form id="attendance-filters" class="toolbar">
+                <label><span data-translation-key="event-domain">Domain</span><select id="attendance-domain" required></select></label>
+                <button id="attendance-year-previous" type="button" aria-label="Previous year" data-translation-aria-label-key="previous-year">&lt;</button>
+                <label><span data-translation-key="year">Year</span><input id="attendance-year" type="number" min="1" max="9998" required></label>
+                <button id="attendance-year-next" type="button" aria-label="Next year" data-translation-aria-label-key="next-year">&gt;</button>
+                <button type="submit" data-translation-key="show-attendance">Show attendance</button>
+                <button id="attendance-download" type="button" data-translation-key="download-csv" disabled>Download CSV</button>
+                <a href="/events.html" data-translation-key="events">Events</a>
+            </form>
+            <p id="attendance-status" class="status" role="status" aria-live="polite"></p>
+            <div class="toolbar">
+                <button id="attendance-events-previous" type="button" data-translation-key="previous-events">Previous events</button>
+                <span id="attendance-events-range" class="hint" aria-live="polite"></span>
+                <button id="attendance-events-next" type="button" data-translation-key="next-events">Next events</button>
+            </div>
+            <div id="attendance-table-shell" class="attendance-table-shell" role="region" aria-label="Annual guest attendance" data-translation-aria-label-key="annual-attendance" tabindex="0">
+                <table id="attendance-table" class="data-table attendance-table"></table>
+            </div>
+            <div class="toolbar">
+                <button id="attendance-people-previous" type="button" data-translation-key="previous-people">Previous people</button>
+                <span id="attendance-people-range" class="hint" aria-live="polite"></span>
+                <button id="attendance-people-next" type="button" data-translation-key="next-people">Next people</button>
+            </div>
+        </section>
+    </main>
+</div>
+<script type="module" src="/js/annual-attendance-page.js"></script>
+</body>
+</html>

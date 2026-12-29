@@ -5,13 +5,13 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import yaml
 import ci_proof
 import repository_policy as policy
 import security_operator as operator
-from repository_gate import Gate
+from repository_gate import AwaitingPrerequisite, Gate
 import repository_gate
 from ci_test_fixtures import FixedDatetime
 from test_ci_policy import Repository
@@ -159,10 +159,10 @@ class OwnerDecisionTest(unittest.TestCase):
     def test_comments_never_authorize_and_latest_app_revocation_wins(self):
         gate = Gate.__new__(Gate)
         gate.app_id, gate.repository = 90001, "test/repo"
-        gate.settings = {"evidence_epoch": EPOCH}
+        gate.settings = {"evidence_epoch": EPOCH, "approval_actors": ["Sethani"]}
         current = dict(head_sha="a" * 40, base_sha="b" * 40, tree="c" * 40, policy="d" * 64,
                        scope="policy", number=12, base_ref="production", tier="full")
-        value = {**current, "repository": gate.repository, "epoch": EPOCH}
+        value = {**current, "repository": gate.repository, "epoch": EPOCH, "owner": "Sethani"}
         approved = {"id": 1, "name": "VD production owner approval", "app": {"id": 90001},
                     "status": "completed", "conclusion": "success",
                     "output": {"text": policy.APPROVAL_MARKER + json.dumps(value)}}
@@ -294,6 +294,26 @@ class ExecutionBoundaryTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gate.execution(current, pr)
 
+    def test_only_absent_or_known_unfinished_ci_is_pending(self):
+        gate, current, _, _ = self.fixture()
+        for status in ("queued", "in_progress", "waiting", "pending", "requested"):
+            gate.fixture_run.update(status=status, conclusion=None)
+            with self.subTest(status=status), self.assertRaises(AwaitingPrerequisite):
+                gate.execution(current, {"number": 1})
+        for status, conclusion in (("completed", "failure"), ("completed", "cancelled"),
+                                   ("completed", "timed_out"), ("unknown", None),
+                                   ("in_progress", "failure")):
+            gate.fixture_run.update(status=status, conclusion=conclusion)
+            with self.subTest(status=status, conclusion=conclusion), self.assertRaises(ValueError):
+                gate.execution(current, {"number": 1})
+        gate.fixture_run.update(status="completed", conclusion="success", run_attempt=2)
+        with self.assertRaises(ValueError):
+            gate.execution(current, {"number": 1})
+        original = gate.api
+        gate.api = lambda path: {"total_count": 0, "workflow_runs": []} if "/runs?" in path else original(path)
+        with self.assertRaises(AwaitingPrerequisite):
+            gate.execution(current, {"number": 1})
+
     def test_reruns_and_nonowners_cannot_replay_approval_or_mint_tokens(self):
         with tempfile.TemporaryDirectory() as temporary:
             event = Path(temporary) / "event.json"
@@ -308,6 +328,171 @@ class ExecutionBoundaryTest(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         repository_gate.main()
                     mint.assert_not_called()
+
+
+class AcceptanceOutcomeTest(unittest.TestCase):
+    def setUp(self):
+        self.gate = Gate.__new__(Gate)
+        self.gate.repository, self.gate.app_id, self.gate.default = "test/repo", 90001, "f" * 40
+        self.gate.settings = {"evidence_epoch": EPOCH, "approval_actors": ["Sethani"],
+                              "testing_approval_actors": ["Veerybird"], "integration_branches": ["testing", "production"]}
+        self.current = dict(head_sha="a" * 40, base_sha="b" * 40, tree="c" * 40, policy="d" * 64,
+                            checkout_sha="e" * 40, scope="application", number=12, base_ref="testing", tier="full")
+        self.pr = {"number": 12, "state": "open", "draft": False, "mergeable": True,
+                   "head": {"sha": self.current["head_sha"]},
+                   "base": {"sha": self.current["base_sha"], "ref": "testing"}}
+        self.checks, self.writes = [], []
+        self.gate.fetch = Mock(return_value="e" * 40)
+        self.gate.execution = Mock(return_value=proof_fixture())
+        self.gate.standing_approval = Mock()
+        self.gate.api = self.api
+        self.candidate = patch("repository_gate.policy.candidate", return_value=self.current)
+        self.candidate.start()
+        self.addCleanup(self.candidate.stop)
+        self.environment = patch.dict(os.environ, CI_GATE_APP_ID="90001")
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+
+    def api(self, path, method="GET", body=None):
+        if path == "pulls/12" and method == "GET":
+            return copy.deepcopy(self.pr)
+        if "/check-runs?" in path and method == "GET":
+            return {"total_count": len(self.checks), "check_runs": copy.deepcopy(self.checks)}
+        if path == "check-runs" and method == "POST":
+            result = {"id": len(self.checks) + 1, "app": {"id": 90001}, **copy.deepcopy(body)}
+            self.checks.append(result)
+        elif path.startswith("check-runs/") and method == "PATCH":
+            result = next(c for c in self.checks if c["id"] == int(path.split("/")[-1]))
+            result.update(copy.deepcopy(body))
+        else:
+            raise AssertionError("Unexpected API operation: " + method + " " + path)
+        self.writes.append((path, method, copy.deepcopy(body)))
+        return result
+
+    def approval(self, **overrides):
+        value = {**self.current, "repository": self.gate.repository, "epoch": EPOCH,
+                 "owner": "Sethani", "decision": "approve", **overrides}
+        check = {"id": len(self.checks) + 1, "name": "VD testing owner approval",
+                 "head_sha": self.current["head_sha"], "app": {"id": 90001},
+                 "status": "completed", "conclusion": "failure" if value["decision"] == "revoke" else "success",
+                 "output": {"text": policy.APPROVAL_MARKER + json.dumps(value)}}
+        self.checks.append(check)
+        return check
+
+    def latest(self):
+        return max((c for c in self.checks if c["name"] == ci_proof.CHECKS["testing"]), key=lambda c: c["id"])
+
+    def assert_pending(self):
+        check = self.latest()
+        self.assertEqual("queued", check["status"])
+        self.assertNotIn("conclusion", check)
+        self.assertEqual("", check["output"]["text"])
+        with self.assertRaises(ValueError):
+            ci_proof.parse(check, EPOCH, NOW)
+        return check["id"]
+
+    def test_approval_and_ci_arrival_complete_one_pending_check_without_running_tests(self):
+        self.assertEqual("pending", self.gate.pull(12))
+        pending_id = self.assert_pending()
+        self.assertEqual("pending", self.gate.pull(12))
+        self.assertEqual(pending_id, self.assert_pending())
+        self.approval()
+        self.assertEqual("success", self.gate.pull(12))
+        self.assertEqual(pending_id, self.latest()["id"])
+        self.assertEqual("success", self.latest()["conclusion"])
+        self.assertEqual(proof_fixture(), ci_proof.parse(self.latest(), EPOCH, NOW))
+        self.assertTrue(any(method == "PATCH" for _, method, _ in self.writes))
+        # All mutations are App check publications; none dispatch CI/application tests.
+        self.assertTrue(all(path.startswith("check-runs") for path, _, _ in self.writes))
+
+    def test_unfinished_ci_with_or_without_approval_is_pending(self):
+        self.gate.execution.side_effect = AwaitingPrerequisite("ci")
+        self.assertEqual("pending", self.gate.pull(12))
+        self.assert_pending()
+        self.approval()
+        self.assertEqual("pending", self.gate.pull(12))
+        self.assert_pending()
+        self.gate.execution.side_effect = None
+        self.assertEqual("success", self.gate.pull(12))
+
+    def test_real_failures_override_missing_approval_and_never_publish_proof(self):
+        for error in (ValueError("failed CI"), ValueError("stale evidence"), ValueError("tree mismatch"),
+                      ValueError("invalid immutable inputs"), OSError("API unavailable")):
+            self.gate.execution.side_effect = error
+            with self.subTest(error=str(error)):
+                self.assertEqual("failure", self.gate.pull(12))
+                self.assertEqual("failure", self.latest()["conclusion"])
+                self.assertEqual("", self.latest()["output"]["text"])
+
+    def test_revocation_invalid_authority_and_malformed_records_are_failures(self):
+        for fields in ({"decision": "revoke"}, {"owner": "Other"},
+                       {"owner": "Veerybird", "actor_role": "owner"}):
+            with self.subTest(fields=fields):
+                self.approval(**fields)
+                self.assertEqual("failure", self.gate.pull(12))
+                self.assertEqual("failure", self.latest()["conclusion"])
+        self.approval()["output"]["text"] = "malformed"
+        self.assertEqual("failure", self.gate.pull(12))
+        self.current.update(tier="metadata")
+        self.approval(decision="revoke")
+        self.assertEqual("failure", self.gate.pull(12), "Revocation cannot fall back to standing policy")
+
+    def test_stale_candidate_authorization_waits_for_a_new_exact_decision(self):
+        self.approval(base_sha="0" * 40)
+        self.assertEqual("pending", self.gate.pull(12))
+        self.assert_pending()
+        self.approval(owner="Veerybird", actor="Veerybird", actor_role="testing-delegate")
+        self.assertEqual("success", self.gate.pull(12))
+        self.current.update(scope="policy")
+        self.approval(owner="Veerybird", actor="Veerybird", actor_role="testing-delegate")
+        self.assertEqual("failure", self.gate.pull(12))
+
+    def test_changed_candidate_or_unknown_merge_is_pending_not_authorized(self):
+        self.approval()
+        self.gate.execution.side_effect = lambda *args: self.pr["base"].update(sha="0" * 40) or proof_fixture()
+        self.assertEqual("pending", self.gate.pull(12))
+        self.assert_pending()
+        self.pr["mergeable"] = None
+        self.gate.fetch.reset_mock()
+        self.assertEqual("pending", self.gate.pull(12))
+        self.gate.fetch.assert_not_called()
+
+    def test_pending_supersedes_old_success_and_cannot_supply_reuse_evidence(self):
+        self.approval()
+        self.assertEqual("success", self.gate.pull(12))
+        self.gate.execution.side_effect = AwaitingPrerequisite("ci")
+        self.assertEqual("pending", self.gate.pull(12))
+        self.assert_pending()
+        run = {"id": 100, "head_sha": "a" * 40, "created_at": proof_fixture()["run_created_at"],
+               "status": "completed", "conclusion": "success", "path": ".github/workflows/ci.yml",
+               "event": "pull_request", "run_attempt": 1, "head_branch": "feature", "workflow_id": 55,
+               "head_repository": {"full_name": "test/repo"}}
+        with self.assertRaises(ValueError):
+            ci_proof.certified(self.api, run, EPOCH, NOW)
+
+    def test_pending_publisher_succeeds_but_actual_failure_preserves_workflow_notifications(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            event = Path(temporary) / "event.json"
+            event.write_text("{}")
+            for outcome in ("pending", "success", "failure"):
+                with self.subTest(outcome=outcome), \
+                     patch.dict(os.environ, GITHUB_REPOSITORY="test/repo", GITHUB_REF="refs/heads/production",
+                                GITHUB_EVENT_NAME="push", GITHUB_EVENT_PATH=str(event), CI_GATE_APP_ID="90001",
+                                GITHUB_RUN_ATTEMPT="1", CI_GATE_INSTALLATION_ID="123", GITHUB_REPOSITORY_ID="456",
+                                CI_GATE_PRIVATE_KEY="synthetic-test-key"), \
+                     patch("repository_gate.ci_proof.config", return_value={"integration_branches": ["testing", "production"]}), \
+                     patch("repository_gate.installation_token", return_value="synthetic-token"), \
+                     patch("repository_gate.request") as request, patch("repository_gate.Gate") as constructor:
+                    gate = constructor.return_value
+                    gate.pages.return_value = [self.pr]
+                    gate.pull.return_value = outcome
+                    if outcome == "failure":
+                        with self.assertRaises(ValueError):
+                            repository_gate.main()
+                    else:
+                        repository_gate.main()
+                    gate.approve.assert_not_called()
+                    request.assert_called_once_with("/installation/token", "synthetic-token", "DELETE")
 
 
 if __name__ == "__main__":
