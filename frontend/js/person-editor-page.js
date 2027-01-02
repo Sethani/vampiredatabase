@@ -471,11 +471,12 @@ async function removePerson() {
 }
 
 function buildPayload() {
+    // Omit locked fields: the server preserves rows outside the caller's write access.
     return {
         indexDataSecurityId: state.person.indexDataSecurityId || undefined,
         privacyInd: Boolean(state.person.privacyInd),
         infos: state.infos
-            .filter((row) => row.indexId && row.value?.trim())
+            .filter((row) => !isPrivacyPierced(row) && row.indexId && row.value?.trim())
             .map((row) => ({
                 id: row.id || undefined,
                 indexId: row.indexId,
@@ -485,7 +486,7 @@ function buildPayload() {
                 privacyInd: Boolean(row.privacyInd)
             })),
         tags: state.tags
-            .filter((row) => row.indexId)
+            .filter((row) => !isPrivacyPierced(row) && row.indexId)
             .map((row) => normalizeTagPayload(row))
     };
 }
